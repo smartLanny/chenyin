@@ -1,0 +1,15 @@
+{
+  "name": "chenyin",
+  "private": true,
+  "description": "沉音：手机浏览器里的单机魂类动作游戏（非商用同人 demo）",
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "start": "node test/serve.js",
+    "check": "node tools/check.js",
+    "smoke": "node test/smoke.js",
+    "test": "npm run check && npm run smoke"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

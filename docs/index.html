@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!-- 非商用同人 demo。代码、字体、美术的许可各不相同，见 LICENSES.txt -->
+<html lang="zh-Hans"><head><meta charset="utf-8">
+<title>沉音</title>
+<meta name="description" content="沉音，手机浏览器里的原创黑暗奇幻单机魂类动作游戏。五个角色各有兵器、连招、技能和绝技：弹反、举盾、线钩、吞咒、盐铳打断。连点出连招，按住蓄力，弹反后处决，绕到背后可以背刺，缆锚能在短钩和长链之间变形。还有一个法师。闪步和翻滚由负重决定，有韧性、处决、装备、升级、归钟存档、遗声掉落、头目和诅咒。触屏摇杆加按键，也支持键盘。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0f1418">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f1418'/%3E%3Cg fill='none' stroke='%23c9a24b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 22h12l-2-4v-5a4 4 0 0 0-8 0v5z'/%3E%3Cpath d='M16 25v2M16 5v3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css">
+</head><body>
+<canvas id="c"></canvas>
+<div id="touch"></div>
+<div id="hud" class="off">
+  <div id="tags"></div><div id="lock"><i></i></div>
+  <div id="tl"><div class="bar hp"><i id="hpb"></i><i id="hpf"></i></div><div class="bar st"><i id="stf"></i></div><div class="bar pz1"><i id="pof"></i></div><div class="row"><span id="heals"></span><b id="score">0</b><small>遗声</small></div></div>
+  <div id="bossb"><span></span><div class="bar"><i class="lag"></i><i class="f"></i></div><div class="bar p2"><i class="po"></i></div><p class="pz"><i></i><i></i></p><b></b></div>
+  <div id="banner"><small></small><h2></h2><p></p></div><div id="toast"></div><div id="word"></div><div id="place"></div><div id="hint"></div><div id="item"></div>
+  <button id="bPack" aria-label="行囊"><svg viewBox="0 0 24 24"><path d="M6 9h12l1.4 11H4.6zM9 9V7a3 3 0 016 0v2M10 13h4"/></svg></button><button id="bPause" aria-label="暂停"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div id="eg"><i></i><i></i></div>
+  <div id="stick"><i></i></div>
+  <button id="ctx"></button>
+  <div id="pad">
+    <div id="kA" class="k" data-k="a"><svg viewBox="0 0 48 48"><path d="M24 44V25M15 6v11a9 9 0 0018 0V6"/></svg><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg></div>
+    <div id="kD" class="k" data-k="d"><svg viewBox="0 0 48 48"><path d="M15 24h25M31 14l10 10-10 10M7 15c4 0 7 1 10 3M7 33c4 0 7-1 10-3"/></svg><em>滚</em></div>
+    <div id="kS" class="k" data-k="s"><svg viewBox="0 0 48 48"><path d="M10 38L30 18"/></svg><em>技</em><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg></div>
+    <div id="kU" class="k" data-k="u"><svg viewBox="0 0 48 48"><path d="M24 5l4.5 13.5L42 24l-13.5 4.5L24 43l-4.5-14.5L6 24l13.5-5.5z"/></svg><em>绝</em><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg></div>
+    <div id="kH" class="k" data-k="h"><svg viewBox="0 0 48 48"><path d="M6 20h20a6 6 0 10-6-6M6 28h29a6 6 0 11-6 6M6 36h12"/></svg><em>息</em><b>3</b></div>
+    <div id="kL" class="k" data-k="l"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="12"/><path d="M24 5v9M24 34v9M5 24h9M34 24h9"/></svg></div>
+  </div>
+  <div id="dead"><h2>声绝</h2><p></p><p class="tip"></p><p class="ls"></p><small>点一下，归钟会把你喊回来</small></div>
+</div>
+<div id="cine"><p></p><small>再点一下跳过</small></div>
+<div id="scr"></div>
+<div id="black"></div>
+<div id="load"><h1>沉音</h1><div class="bar"><i></i></div><p>正在搭起阕城</p></div>
+<script src="three.js"></script><script src="util.js"></script><script src="gfx.js"></script><script src="kit.js"></script><script src="hub_map.js"></script><script src="zhao_map.js"></script><script src="intro_map.js"></script><script src="xuan_map.js"></script><script src="world.js"></script><script src="rig.js"></script><script src="chars.js"></script><script src="gear.js"></script><script src="moves.js"></script><script src="vic.js"></script><script src="du.js"></script><script src="heroes.js"></script><script src="bosses.js"></script><script src="mu.js"></script><script src="fx.js"></script><script src="magic.js"></script><script src="actors.js"></script><script src="run.js"></script><script src="ai.js"></script><script src="minds.js"></script><script src="titan.js"></script><script src="bao.js"></script><script src="shades.js"></script><script src="horse.js"></script><script src="rider.js"></script><script src="ling.js"></script><script src="robe.js"></script><script src="su.js"></script><script src="dang.js"></script><script src="bandit.js"></script><script src="feng_beast.js"></script><script src="feng_man.js"></script><script src="feng.js"></script><script src="audio.js"></script><script src="ui.js"></script><script src="rush.js"></script>
+<script src="icons.js"></script><script src="end.js"></script><script src="chest.js"></script><script src="folk.js"></script><script src="guide.js"></script><script src="roadmen.js"></script><script src="roadset.js"></script><script src="road.js"></script><script src="lock.js"></script><script src="mural.js"></script><script src="intro.js"></script><script src="trap.js"></script><script src="xuan_foe.js"></script><script src="wuding.js"></script><script src="xuan_play.js"></script><script src="xuan.js"></script><script src="main.js"></script>
+</body></html>

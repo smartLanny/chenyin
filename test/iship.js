@@ -1,0 +1,6 @@
+// the pictures at the end, win and lose: node test/iship.js
+const{start}=require('./n');(async()=>{const N=[];const r=await start({w:390,h:844});r.p.on('pageerror',e=>console.log('ERR',e.message));const sh=async()=>{const n='sh'+N.length;await r.shot(n);N.push(n)};
+await r.ev(()=>{G.newRoad('xun');G.ui.start('xun')});await r.run(14);await r.ev(()=>{const p=G.P;G.run.R.inq.l=2;G.run.R.inq.seal=6;p.reset(0,10,152,Math.PI);G.readInput=()=>{p.mx=p.mz=0}});await r.run(4);
+await r.ev(()=>{const a=G.run.bs.dang.a;a.hp=5;a.state='free';a.hurt(50,10,G.P,-1,0,{})});for(let i=0;i<4;i++){await r.run(1.2);await sh()}await r.run(3.4);await sh();
+await r.ev(()=>{G.P.reset(34,1,142.4,Math.PI)});await r.run(1);await sh();await r.ev(()=>G.run.ctx.f());for(const t of[2,2,2.6,2,1.9]){await r.run(t);await sh()}
+await r.ev(()=>{G.newRoad('shi');G.ui.start('shi');const b=document.querySelector('[data-y]');if(b)b.click()});await r.run(14);await r.ev(()=>{const p=G.P;p.reset(0,10,152,Math.PI)});await r.run(4);await r.ev(()=>{G.P.inv=0;G.P.hurt(9999,1,G.run.bs.dang.a,0,1,{})});await r.run(3.6);for(const t of[.8,1.4,1.4,1.4,2.2,2.2,3,2.4]){await sh();await r.run(t)}await sh();r.grid(N,10,'sh');await r.b.close()})()

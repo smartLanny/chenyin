@@ -1,0 +1,20 @@
+// 老存档还能不能接着玩：test/saves/ 里每个文件都是玩家浏览器里真实存过的样子。改了存档结构就往里加一份新的，旧的不要删
+const { start } = require('./n'), fs = require('fs'), path = require('path');
+const DIR = path.join(__dirname, 'saves');
+(async () => {
+  const r = await start(), p = r.p; let bad = 0;
+  for (const f of fs.readdirSync(DIR).filter(f => f.endsWith('.json'))) {
+    const was = JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')), id = was.cur, R = was.road[id];
+    await p.evaluate(s => { addEventListener('pagehide', e => e.stopImmediatePropagation(), true); G.save = () => {}; localStorage.setItem('chenyin.save.v2', s); }, JSON.stringify(was));
+    await p.reload(); await p.waitForFunction('G.ready===true'); await p.evaluate('G.manual=true');
+    await r.ev("document.querySelector('[data-a=go]').click()"); await r.run(2);
+    const now = await r.ev(id => { G.run.save(); return { mode: G.mode, id: G.P.id, R: JSON.parse(localStorage.getItem('chenyin.save.v2')).road[id] }; }, id);
+    const miss = [];
+    if (now.mode !== 'game' || now.id !== id) miss.push('没有接着玩');
+    for (const k of ['lv', 'souls', 'bell', 'curse', 'cyc']) if (JSON.stringify(now.R[k]) !== JSON.stringify(R[k])) miss.push(`${k}: ${JSON.stringify(R[k])} -> ${JSON.stringify(now.R[k])}`);
+    for (const k of ['boss', 'bells', 'doors', 'got']) for (const q in R[k]) if (R[k][q] && !now.R[k][q]) miss.push(`${k}.${q} 丢了`);
+    for (const i of R.inv) if (!now.R.inv.includes(i)) miss.push(`行囊里的 ${i} 丢了`);
+    console.log(miss.length ? 'FAIL' : 'ok  ', f, miss.join('；')); bad += miss.length;
+  }
+  if (bad) process.exitCode = 1; await r.b.close();
+})();

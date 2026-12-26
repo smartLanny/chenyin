@@ -1,0 +1,39 @@
+// the stand-in player itself, handed to the page by fb.js, foe.js, rush.js and the others
+const inpage=([sk,mode])=>{const P=()=>G.P,rnd=Math.random;const B=G.bot={log:[],by:{},took:0,at:0,deaths:0,exec:0,dodged:0,parried:0,blocked:0,cr:0,maxd:0,stk:0};
+ const path=(from,to)=>{const N=G.nav,s=G.nearNode(from),t=G.nearNode(to);const g=new Float32Array(N.length).fill(1e9),pr=new Int32Array(N.length).fill(-1),op=[s.i],cl=new Uint8Array(N.length);g[s.i]=0;while(op.length){let bi=0;for(let i=1;i<op.length;i++)if(g[op[i]]<g[op[bi]])bi=i;const c=op.splice(bi,1)[0];if(cl[c])continue;cl[c]=1;if(c===t.i)break;for(const e of N[c].e)if(!e.k&&g[c]+e.c<g[e.n]){g[e.n]=g[c]+e.c;pr[e.n]=c;op.push(e.n)}}if(g[t.i]>1e8)return null;const o=[];let q=t.i;while(q!==-1){o.push(N[q]);q=pr[q]}return o.reverse()};B.path=path;
+ B.goals=mode==='boss'?[{x:0,z:17,y:10.5,wind:1}]:[{x:-7.6,z:75.6,y:0,bell:1},{x:-1,z:79.4,y:0,loot:1},{x:3.2,z:47.6,y:2,bell:1},{x:-9.8,z:36.8,y:2,loot:1},{x:10.4,z:36.6,y:2,loot:1},{x:24.4,z:26,y:5},{x:27.6,z:32,y:5,loot:1},{x:0,z:22,y:7,loot2:1},{x:0,z:33,y:2},{x:3.2,z:47.6,y:2,bell:1},{x:0,z:17,y:10.5,wind:1}];B.gi=0;B.path_=null;B.rt=0;
+ let react=null,cdA=0,think=0,want=null,strafe=1;const threat=(o)=>{if(o.state!=='atk'||!o.mv)return null;const t=o.wt+(o.mv.at||0)-o.t;const act=o.mv.ac/o.sp;return t>-act?t:null};
+ const hurt=P().hurt.bind(P());const oh=P().hurt;P().hurt=function(d,p,by,...r){const h0=this.hp,v=oh.call(this,d,p,by,...r);if(v===2)B.dodged++;if(v===3)B.parried++;if(v===4)B.blocked++;if(v===1){const k=(by&&by.id||'?')+(by&&by.mv?':'+by.M.L.indexOf(by.mv):'');B.by[k]=(B.by[k]||0)+Math.round(h0-this.hp);B.took+=h0-this.hp;if(this.held)B.held=(B.held||0)+1;this.held=0;if(this.hp<=0){B.deaths++;B.gi=B.goals.length-1;B.path_=null;B.log.push('died '+k+' @'+B.t.toFixed(0)+' '+this.x.toFixed(0)+','+this.z.toFixed(0))}}return v};
+ let seen=new WeakMap();
+ G.readInput=dt=>{const p=P(),M=G.run;p.mx=p.mz=0;p.sprint=false;B.t=(B.t||0)+dt;if(p.dead||G.paused)return;cdA-=dt;
+  let en=null,bd=1e9;for(const a of G.actors)if(a.mon&&!a.dead&&!a.gone&&!a.still&&Math.abs(a.y-p.y)<(a.boss?6:3)&&(a.boss?M.fight:a.ai&&(a.ai.tg||hyp(a.x-p.x,a.z-p.z)<9))){const d=hyp(a.x-p.x,a.z-p.z)-a.r;if(d<bd){bd=d;en=a}}
+  if(en&&bd<(en.def.titan?24:15)){B.path_=null;if(p.lock!==en)G.setLock(en,1);const dx=en.x-p.x,dz=en.z-p.z,l=hyp(dx,dz)||1,ux=dx/l,uz=dz/l;p.faceT=Math.atan2(dx,dz);
+   // the giant: hands, rings, bells and breath
+   if(en.def.titan){const ai=en.ai,T=ai.danger(p);B.td=(B.td||0)-dt;if(en.state==='atk'&&en.mv.id==='breath'&&p.state==='free'){const s=en.t<en.wt+.9?-ai.sd:ai.sd;if((p.x)*s<1.2&&B.sm!==en.atkN){if(B.sq!==en.atkN){B.sq=en.atkN;if(rnd()>sk+.2)B.sm=en.atkN}p.mx=s;p.mz=0;p.sprint=true;return}}
+     if(T!=null&&T<.17&&B.td<=0){B.td=.3;if(rnd()<sk){const hand=en.state==='atk'&&(en.mv.id==='tap'||en.mv.id==='palm')&&G.shocks.length===0;if(p.id==='shi'&&p.stam>30&&rnd()<.6){p.hold=true;B.gu=.5;p.want('skill')}else if(p.id==='xun'&&hand&&rnd()<.45)p.want('skill');else if(p.id==='zhu'&&p.stam>16&&rnd()<.5)p.want('skill');else{const a=Math.atan2(-p.x,-87-p.z)+(hand||en.state!=='atk'?(rnd()<.5?1:-1)*1.4:0);p.mx=Math.sin(a);p.mz=Math.cos(a);p.want('dodge')}return}}}
+   // a ring on the floor: walk out of it, and if there is no time left, throw yourself out
+   if(G.fengHaz&&(p.state==='free'||p.state==='atk')){let z=null;for(const q of G.fengHaz.zaps)if(!q.o.foe&&!q.o.self){const r=q.o.r||2.3,d=hyp(q.x-p.x,q.z-p.z);if(d<r+.35){if(q.rd===undefined)q.rd=rnd()<sk;if(q.rd&&(!z||q.t<z.t))z={x:q.x,z:q.z,t:q.t}}}for(const w of G.fengHaz.WG)if(w.st===2&&w.at>=0&&w.at-w.t<.62){const d=hyp(w.x-p.x,w.z-p.z);if(d<2.7){if(w.rd!==w.T0+w.x){w.rd=w.T0+w.x;w.go=rnd()<sk}if(w.go&&(!z||w.at-w.t<z.t))z={x:w.x,z:w.z,t:w.at-w.t}}}
+     if(z&&z.t<.5){let ax=p.x-z.x,az=p.z-z.z,l=hyp(ax,az);if(l<.3){ax=uz;az=-ux;l=1}p.mx=ax/l;p.mz=az/l;p.sprint=true;if(z.t<.16)p.want('dodge');return}}
+   // any threat from anyone near
+   for(const o of G.actors)if(o.mon&&!o.dead&&!o.def.titan){const t=threat(o);if(t===null){seen.delete(o);continue}if(seen.has(o)&&seen.get(o).m===o.mv&&seen.get(o).n===o.vol)continue;const d=hyp(o.x-p.x,o.z-p.z)-o.r-p.r;const rng=(o.mv.shock?o.mv.shock.r:o.mv.re*o.s)+(o.mv.lun||0)+1;if(o.mv.proj?d>14:d>rng+(o.mv.jump||0))continue;const lead=p.id==='du'&&!(p.rl>0)&&!o.mv.proj&&d<7?.36:.17;if(t<lead){seen.set(o,{m:o.mv,n:o.vol});if(rnd()<sk){
+      if(p.id==='shi'&&p.stam>30&&rnd()<.6){p.hold=true;B.gu=.55;p.want('skill')}else if(p.id==='xun'&&!o.mv.shock&&rnd()<.4)p.want('skill');else if(p.id==='zhu'&&p.stam>16&&rnd()<.5)p.want('skill');else if(p.id==='jiang'&&!o.mv.shock&&rnd()<.35)p.want('skill');else if(p.id==='du'&&lead>.3){if(rnd()<.6){p.want('skill');B.gn=(B.gn||0)+1}else{seen.delete(o);B.no=o;B.sk=1}}else{const a=Math.atan2(o.x-p.x,o.z-p.z)+(rnd()<.5?1:-1)*(1.2+rnd()*.7);p.mx=Math.sin(a);p.mz=Math.cos(a);p.want('dodge')}react=.3;return}}}
+   const reach=p.id==='zhu'?8:(p.M.L[0].re)+.9;if(p.state==='charge'){const t=threat(en);p.hA=!(p.cgL&&bd<reach)&&!(t!==null&&t<.5);if(t!==null&&t<.2){p.hA=false;const a=p.faceT+1.5;p.mx=Math.sin(a);p.mz=Math.cos(a);p.want('dodge')}else if(bd>reach-.4){p.mx=ux;p.mz=uz}return}p.hA=false;if(B.gu>0){B.gu-=dt;p.hold=true;return}p.hold=false;
+   if(react>0){react-=dt}
+   if(p.hp<p.hpM*.45&&p.heals>0&&p.state!=='heal'){const v=en.boss?(en.state==='atk'&&en.t>en.wt+en.mv.ac&&bd>1.5||en.state==='broken'):en.state!=='atk';if(v&&p.state==='free'){p.want('heal');return}if(bd<6){p.mx=-ux;p.mz=-uz;return}}
+   const vict=p.victim();if(vict){if(cdA<0){p.want('attack');cdA=.3}return}
+   if(p.res>=100&&bd<4&&en.state!=='down'){p.want('ult')}
+   const safe=p.id==='du'&&en.duel?(en.state==='broken'||en.state==='reel'||en.state==='stance'&&0||en.state==='atk'&&en.t>en.wt+en.mv.ac*.6&&!en.linked()||en.state==='free'&&en.ai.cd>.55):en.state!=='atk'||en.t>en.wt||en.wt-en.t>.5;
+   if(bd>reach){const k=1;p.mx=ux*k;p.mz=uz*k;if(p.id==='jiang'&&bd>4&&bd<9&&cdA<0&&rnd()<.02)p.want('skill')}
+   else if(p.stam>26&&safe&&cdA<0){if(B.hv===undefined||p.state==='free')B.hv=rnd();if(p.state==='atk'&&p.tag==='L'&&p.ci>=2&&B.hv<.3){p.want('heavy');B.hv=1;B.K=(B.K||0)+1}else if(en.state==='broken'||B.hv>.12||p.state!=='free')p.want('attack');else{p.hA=true;p.heavy();B.hv=1;B.chg=1;B.Ch=(B.Ch||0)+1}cdA=.12;if(p.stam<44)B.rest=1}
+   else{strafe*=rnd()<dt*.6?-1:1;p.mx=uz*strafe*.8;p.mz=-ux*strafe*.8;if(bd<1.5){p.mx-=ux*.6;p.mz-=uz*.6}}
+   if(p.id==='zhu'&&bd<3.4&&p.state==='free'){p.mx-=ux;p.mz-=uz}
+   return}
+  p.hold=false;const g=B.goals[B.gi];if(!g)return;if(p.state!=='free')return;
+  if(p.hp<p.hpM*.5&&p.heals>0){p.want('heal');return}
+  const gd=hyp(g.x-p.x,g.z-p.z);const c=M.ctx;if(gd<3&&c&&c.f&&(g.bell&&c.k==='bell'||g.loot&&c.k==='loot'||g.wind&&c.k==='wind'||c.k==='gate')){B.log.push(c.n+' @'+B.t.toFixed(0)+' lv'+G.roadLv(M.R)+' '+M.R.souls);c.f();B.gi++;return}
+  if(gd<1.1&&!g.wind&&!g.bell&&!g.loot){B.gi++;return}if(gd<.5&&(g.loot||g.bell)){B.gi++;B.log.push('no ctx '+JSON.stringify(g));return}
+  if(!B.path_||(B.rt-=dt)<0){B.path_=path(p,g);B.rt=3;B.pi=0;if(!B.path_){B.log.push('no path to '+JSON.stringify(g)+' from '+p.x.toFixed(1)+','+p.y+','+p.z.toFixed(1));B.gi++;return}}
+  let n=B.path_[B.pi];while(n&&hyp(n.x-p.x,n.z-p.z)<.7){B.pi++;n=B.path_[B.pi]}const q=n||g;const dx=q.x-p.x,dz=q.z-p.z,l=hyp(dx,dz)||1;p.mx=dx/l;p.mz=dz/l;if(p.mvd<.4){B.stk+=dt;if(B.stk>1.2){B.path_=null;const a=rnd()*6.28;p.mx=Math.sin(a);p.mz=Math.cos(a);if(B.stk>2.2){B.stk=0;B.log.push('stuck '+p.x.toFixed(1)+','+p.y.toFixed(1)+','+p.z.toFixed(1))}}}else B.stk=0};
+ G.ui.bell=()=>{const R=G.run.R;let k=['vit','str','end'],i=0;while(1){const c=G.lvCost(G.roadLv(R));if(R.souls<c)break;R.souls-=c;R.lv[k[(R.lv.vit<=R.lv.str?0:1)]]++}G.run.refit();G.P.hp=G.P.hpM};G.ui.curse=()=>{};
+};
+module.exports=inpage;

@@ -1,0 +1,6 @@
+const{start}=require('./n');
+exports.go=async(o={},road={})=>{const r=await start({w:+process.env.W||o.w||390,h:+process.env.H||o.h||844});r.p.on('pageerror',e=>console.log('ERR',e.message,(e.stack||'').split('\n').slice(1,4).join('|')));r.p.on('console',m=>{if(m.type()==='error')console.log('CON',m.text().slice(0,300))});
+ const id=o.id||'xun';const t=Date.now();await r.ev(async([id,road])=>{const R=G.newRoad(id);Object.assign(R,{intro:2,city:'xuan',tut:99,bells:{gd:1},bell:'gd',les:Object.fromEntries(['go','ev','bs','at','lk','sk','ex','br','ch','ul'].map(k=>[k,1]))},road);await G.ui.start(id)},[id,road]);if(o.v)console.log('载入',Date.now()-t,'ms');await r.run(.5);
+ r.clean=()=>r.ev(()=>{for(const f of G.run.foes)if(f.a){f.a.remove();f.a=null}G.run.foes=[];for(const e of['banner','toast'])document.getElementById(e)&&(document.getElementById(e).style.display='none')});
+ r.at=v=>r.ev(v=>{G.P.reset(v[0],G.ground(v[0],v[2],v[1],1.5,1.5)??v[1],v[2],v[3]);G.P.state='free';G.snapCam()},v);
+ r.cam=v=>r.ev(v=>{document.querySelectorAll('body>*:not(canvas)').forEach(e=>e.style.display='none');const c=G.cam;c.fov=v[6]||55;c.position.set(v[0],v[1],v[2]);c.lookAt(v[3],v[4],v[5]);c.updateProjectionMatrix();c.updateMatrixWorld();G.U.uCut.value=0},v);return r};

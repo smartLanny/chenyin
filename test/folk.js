@@ -1,0 +1,11 @@
+// the guide in the hub: come near, talk, choose, level, close. node folk.js [w h] [fighter]
+const S=require('./n');(async()=>{const W=+process.argv[2]||390,H=+process.argv[3]||844,id=process.argv[4]||'xun';const r=await S.start({w:W,h:H,dpr:1.5});const errs=[];r.p.on('pageerror',e=>errs.push(e.message+' '+(e.stack||'').split('\n')[1]));r.p.on('console',m=>m.type()==='error'&&errs.push(m.text()));const n=[];const T='fk'+W;const sh=async k=>{await r.shot(T+k);n.push(T+k)};
+await r.go(id,{souls:4000,deaths:2,bells:{quay:1},les:{go:1,ev:1,at:1,lk:1,sk:1,ex:1,br:1,ch:1,bs:1,ul:1}});await r.run(1.5);await sh('a');
+await r.ev(()=>{const[x,y,z,w]=G.HUB.guide,p=G.P;p.reset(x+Math.sin(w)*5,y,z+Math.cos(w)*5,w+Math.PI);G.snapCam()});await r.run(1.5);await sh('b');
+await r.ev(()=>{const[x,y,z,w]=G.HUB.guide,p=G.P;p.reset(x+Math.sin(w)*1.9,y,z+Math.cos(w)*1.9,w+Math.PI);G.snapCam()});await r.run(1);console.log(await r.ev('JSON.stringify({c:G.run.ctx&&G.run.ctx.n,act:G.actors.length})'));await sh('c');
+await r.ev('G.run.ctx.f()');const said=[];for(let i=0;i<14;i++){await r.run(.5);if(i===0)await sh('d');if(i===1)await sh('e');said.push(await r.ev("document.querySelector('#talk p').textContent"));if(await r.ev("!!document.querySelector('#talk .kc button')"))break;await r.ev("document.querySelector('#talk').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))");await r.run(.25);await r.ev("document.querySelector('#talk').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))")}console.log(said.join(' | '));
+await r.run(1);await sh('f');console.log(await r.ev("[...document.querySelectorAll('#talk .kc button')].map(b=>b.textContent).join('/')"));
+await r.ev("document.querySelector('#talk .kc button').click()");await r.run(1.4);await sh('g');console.log(await r.ev('JSON.stringify({t:G.talking,p:G.paused})'));
+await r.ev("document.querySelector('[data-buy]').click()");await r.run(.9);await sh('h');await r.run(2);
+await r.ev("document.querySelector('[data-x]').click()");await r.run(1);await sh('i');console.log(await r.ev('JSON.stringify({lv:G.run.R.lv,s:G.run.R.souls,g:G.run.R.guide,paused:G.paused,t:G.talking})'));
+r.grid(n,W>H?3:5,T);console.log('errors',errs.length,errs.slice(0,5));await r.b.close()})().catch(e=>{console.log(e);process.exit(1)});
