@@ -6,7 +6,7 @@
 > 2. 先读那边的 [HANDOFF.md](https://github.com/smartLanny/chenyin/blob/next/HANDOFF.md)（做到哪了、底线、哪些地方一改就坏、怎么发布），再读 [TASKS.md](https://github.com/smartLanny/chenyin/blob/next/TASKS.md)。
 > 3. 先做 TASKS 第一部分，按顺序：键盘和鼠标，电脑大屏和横屏的界面，头目血条压住脸，把没审过的画面看一遍，寻路图断的一处，然后上线。
 > 4. PR 提到 `next`，不要提到 `main`。`main` 就是网页上正在玩的版本，合进去几分钟就更新。
-> 5. 改人物需要的设定图不在仓库里，要私下向仓库主人要一份资料包。前面这几条不需要它。
+> 5. 改人物之前先看设定图和审阅记录，在 [`design` 分支](https://github.com/smartLanny/chenyin/tree/design)。
 
 手机浏览器里的单机魂类动作游戏。雾海上的阕城，只剩死人还在应声，你是来送他们下葬的人。
 
