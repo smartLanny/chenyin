@@ -182,7 +182,8 @@ G.MINDS.ling=class{
   tick(dt){const a=this.a,h=a.ho;if(a.dead){const E=a.rig.eyes;if(a.t>.5)E[1]=0;if(a.t>1.3)E[0]=0;if(E[0]&&a.t>1.1)E[0]=.3+.7*(Math.sin(G.time*40)>0);return}
     if(!G.run||!G.run.fight||G.run.boss!==a){still(a);h.tv=0;return}
     if(!this.wk){this.wake(dt);return}
-    this.cd-=dt;const s=see(a);if(s.t.dead){still(a);h.tv=a.mtd?2:0;this.orbit(2.2);return}
+    // on foot the pause starts when the last blow is over, not when the first one begins
+    if(a.mtd||a.state==='free')this.cd-=dt;const s=see(a);if(s.t.dead){still(a);h.tv=a.mtd?2:0;this.orbit(2.2);return}
     a.mtd?this.ride(dt,s):this.foot(dt,s)}
   // ---- mounted. the rim is his road; everything he does starts from it and goes back to it
   orbit(v){const a=this.a,an=Math.atan2(a.x-C[0],a.z-C[2]),d=hyp(a.x-C[0],a.z-C[2]);a.steer(an+this.dir*(PI/2+clamp((d-10.2)*.5,-.95,.95)),v,2.7)}
