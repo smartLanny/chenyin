@@ -31,11 +31,12 @@ G.CAST=G.CAST||{};G.CAST.xuan={foes:[
  // the hanging road
  ['bearer',12.4,13.6,9.9,PI/2,{n:BP,hpK:.8}],['piper',24.6,16,8.2,-.8],['husk',8.4,20,2.6,1.2,{n:NP}],['hound',-3.4,21.8,-.1,1.6],
  // four boxes against the back wall of the rest house. one of them has feet
- ['bearer',-18.98,24,-4.1,PI,{n:BP,ph:'stand',at:[-19.2,-2,2.35],wt:.25,first:0,once:'inn',it:'doll'}],
+ ['bearer',-18.98,24,-4.1,PI,{n:BP,ph:'stand',at:[-19.2,-2,2.35],wt:.25,first:0,once:'inn'}],
  ['guard',3.8,28,-7.4,.4],
  ['gao',0,28,5.4,0,{n:'守桥人',once:'gao',it:'chanma',hpK:1}],
  ['guard',4.4,30,-24.6,.3],['guard',-4.6,30,-21,.5],['piper',-21,30,-27.6,1.2]],
- loot:[{k:'x_suo',it:'suoyi',x:28.2,y:-.6,z:32.7,c:-PI/2},{k:'x_kan',it:'xuansheng',x:27.4,y:4,z:15.1,c:-PI/2},{k:'x_zhai',n:90,x:-24.8,y:8,z:13.7,c:PI/2},{k:'x_pai',n:60,x:-20.6,y:24,z:.2},{k:'x_niu',it:'niufen',x:6.4,y:30,z:-22.9},{k:'x_que',it:'doll',x:-24.2,y:30,z:-22.4,c:PI*.8},{k:'x_lian',it:'duanlian',x:-6.6,y:33,z:-58.4,c:.5,b:'ding'}]};
+ // the little light in the rest house is what brings anybody within his reach
+ loot:[{k:'x_suo',it:'suoyi',x:28.2,y:-.6,z:32.7,c:-PI/2},{k:'x_kan',it:'xuansheng',x:-24.8,y:8,z:13.7,c:PI/2},{k:'x_pai',n:60,x:-20.6,y:24,z:.2},{k:'x_niu',it:'niufen',x:6.4,y:30,z:-22.9},{k:'x_lian',it:'duanlian',x:-6.6,y:33,z:-58.4,c:.5,b:'ding'}]};
 // ---------------------------------------------------------------- one mind for whoever is not where he seems to be
 class Lurk extends G.MonBrain{
   constructor(a,o){super(a);this.o=o;this.set()}

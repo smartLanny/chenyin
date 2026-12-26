@@ -19,7 +19,7 @@ const CARDS=[
  {k:'shear',n:'剪魂剪',d:'今晚处决和背袭重三成，处决后回一成血',f:S=>{S.m.xd=(S.m.xd||0)+.3;S.m.xh=.1;S.fit()}}];
 class Rush{
   constructor(id,only,cur){this.id=id;this.only=only||null;this.list=only?[only]:live().map(q=>q[0]);const own=G.sv.road[id];this.eq={...(own?own.eq:G.START_FOR[id])};this.time=0;this.T=cur?cur.T:0;this.i=cur?cur.i:0;this.un=cur?cur.un:0;this.m=cur?cur.m:{};this.cur=cur;this.st=[];this.df=Math.min(G.diff(),cur?cur.df??2:2);
-    this.R={lv:{...LV},souls:0,eq:this.eq,inv:[],got:{},bell:'quay',bells:{quay:1},gate:true,boss:{},curse:cur?cur.curse:null,curses:[],sealed:[],drop:null,deaths:0,time:0,cyc:0,tut:99,kills:0,doors:{},fv:4}}
+    this.R={lv:{...LV},souls:0,eq:this.eq,inv:[],got:{},bell:'quay',bells:{quay:1},gate:true,boss:{},curse:cur?cur.curse:null,curses:[],sealed:[],drop:null,deaths:0,time:0,cyc:0,tut:99,kills:0,doors:{},fv:5}}
   p(){return G.P}
   // tonight's gifts are laid over the ordinary sheet
   fit(){const M=G.run,p=G.P,m=this.m,s=G.sheetFor(this.id,this.R);s.hp+=m.hp||0;s.dmg*=1+(m.dmg||0);s.po+=m.po||0;s.dr=Math.min(.7,s.dr+(m.dr||0));s.res*=1+(m.res||0);s.rg+=m.rg||0;s.st+=m.st||0;s.xd+=m.xd||0;s.xh+=m.xh||0;s.heals+=m.xi||0;M.sheet=s;const h=p.heals;G.applySheet(p,s);p.heals=Math.min(h,p.healM);p.curse=this.R.curse}
