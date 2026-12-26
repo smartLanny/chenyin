@@ -51,13 +51,17 @@ const stick=s=>{let q=PG[0];for(const o of PG)if(o.t<q.t)q=o;const y=G.ground(s.
   for(const c of CO){c.m=add(box(c.i));c.ob=[-.85,0,.85].map(d=>{const o=G.addOb(c.x+d,FY,c.z,3.4,1.5);o.r=-9;o.d=d;return o});c.l=add(kit(k=>k.tube([[0,0,0],[0,0,.5],[0,0,1]],.026,4,0xa89a78,4)))}
   for(const q of PG)q.m=add(peg,0);D.fly=Array.from({length:8},()=>add(peg,0));D.rope=add(kit(k=>k.tube([[0,0,0],[0,0,.5],[0,0,1]],.030,5,0xa89a78,4)),0);
   // while the walls are taken away for the lens: the rock they were cut from, dark. the hill, the well and the river are left out of the picture then (see below)
-  {const g=kit(k=>{k.lathe(C.x,0,C.z,[[24,44],[24,FY+9],[22.6,FY+4],[19.4,FY+1.1],[15,FY-.05],[7.5,FY-.16]],40,0x0b0d12,4,{cap:false,j:0});k.lathe(C.x,0,C.z,[[34,FY+14],[.01,FY+14]],24,0x0b0d12,4,{cap:false,j:0})/* no moon through the roof */}),m=G.worldMat();m.defines={...m.defines,SOLID:1};m.alphaToCoverage=false;D.hull=new T.Mesh(g,m);D.hull.visible=false;D.hull.frustumCulled=false;D.hull.castShadow=true;sc.add(D.hull)}
+  {const g=kit(k=>{k.lathe(C.x,0,C.z,[[24,44],[24,FY+9],[22.6,FY+4],[19.4,FY+1.1],[15,FY-.05],[7.5,FY-.16]],40,0x0b0d12,4,{cap:false,j:0});k.lathe(C.x,0,C.z,[[34,FY+14],[.01,FY+14]],24,0x0b0d12,4,{cap:false,j:0})/* no moon through the roof */}),m=G.worldMat();m.defines={...m.defines,SOLID:1};m.alphaToCoverage=false;D.hull=new T.Mesh(g,m);D.hull.visible=false;D.hull.frustumCulled=false;D.hull.castShadow=true;sc.add(D.hull);
+   // and at other times, when the lens is pressed into the wall behind somebody: more rock, a little further out
+   const[Q0,F0]=D.crust(),s=kit(k=>{const q=k.col(0x0b0d12,0),v=i=>[Q0[i*3],Q0[i*3+1],Q0[i*3+2]];for(let i=0;i<F0.length;i+=4){const f=[0,1,2,3].map(e=>v(F0[i+e]));k.quad(...f,q,4);k.quad(...f.reverse(),q,4)/* the outside of it, for the moon */}
+     // and round the hole, so that nobody sees the back of the pier
+     const w=(a,b,y,h)=>k.quad([b,y,20.42],[a,y,20.42],[a,h,20.42],[b,h,20.42],q,4),X=D.hole.x,Y=D.hole.y;w(X-5,X-1.6,Y-3,Y+6);w(X+1.6,X+5,Y-3,Y+6);w(X-1.6,X+1.6,Y+3.2,Y+6);w(X-1.6,X+1.6,Y-3,Y-.3)});D.shell=new T.Mesh(s,m);D.shell.visible=false;D.shell.castShadow=true;sc.add(D.shell)}
   // his own. new wood, and long
   D.own=add(kit(k=>G.xBox(k,2.75,0x9a7a56,1)));D.lid=add(kit(k=>{k.box(0,0,0,.92,.09,2.72,0x8f7050,4,{tp:1});k.box(0,.09,0,.62,.05,2.5,0x9a7a56,4);k.box(0,.142,.95,.26,.012,.62,0xcdc4b0,7)}));D.ownR=add(kit(k=>{for(const s of[-1,1]){k.tube([[0,3.4,s*.8],[0,1.6,s*.8],[0,1.05,s*.8]],.034,4,0xa89a78,4);for(const e of[-1,1])k.tube([[0,1.05,s*.8],[e*.44,.62,s*.8],[e*.42,.02,s*.8],[0,-.06,s*.8]],.030,4,0x9a8c6a,4)}}),0);
  },'xuan')}
 const line=(m,a,b)=>{const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,l=hyp(x,y,z)||.01;m.position.set(a.x,a.y,a.z);m.scale.set(1,1,l);m.lookAt(b.x,b.y,b.z)};
 // ------------------------------------------------------------------ they swing, and it is all the same to them who stands there
-const swing=(dt,a,p)=>{const n=Math.max(1,Math.ceil(dt/.012)),h=dt/n;for(const c of CO){if(!c.m)continue;c.sh=Math.max(0,(c.sh||0)-dt);if(c.dl>0&&(c.dl-=dt)<=0)letFall(c,a);
+const swing=(dt,a,p)=>{const n=Math.max(1,Math.ceil(dt/.012)),h=dt/n;for(const c of CO){if(!c.m)continue;c.sh=Math.max(0,(c.sh||0)-dt);if(c.dl>0){const d0=c.dl;c.dl-=dt;if(d0>.95&&c.dl<=.95){c.sh=1.2;lane(c,1.5)}if(c.dl<=0)letFall(c,a)}
   if(c.st===3){c.u=Math.min(1,c.u+dt/1.7);c.th=lerp(c.t0,c.s*A0,EASE.io(c.u));if(c.u>=1){c.st=0;c.w=0;G.sfx&&G.sfx.wood({x:c.x,y:cy(c),z:cz(c)},.6)}continue}
   if(c.st!==1)continue;const w0=c.w;for(let i=0;i<n;i++){const am=Math.abs(c.th)+Math.abs(c.w)*.7;c.w+=(-GR/LEN*Math.sin(c.th)-(am<.34?.95:.13)*c.w)*h;c.th=clamp(c.th+c.w*h,-1.25,1.25)}
   const v=c.w*LEN,av=Math.abs(v),z=cz(c),y=cy(c);if(w0*c.w<0){c.hit.clear();if(Math.abs(c.th)>.3&&p&&hyp(p.x-c.x,p.z-z)<16)G.sfx&&G.sfx.chain&&G.sfx.chain({x:c.x,y:PV,z:c.z},.25)}
@@ -113,12 +117,13 @@ class Xie{
     const u=clamp(a.t/.55);put(lerp(q.x,q.tx,u),lerp(q.y,FY,u)+Math.sin(u*PI)*.7,lerp(q.z,q.tz,u));if(p)a.yaw=dampAng(a.yaw,Math.atan2(p.x-a.x,p.z-a.z),8,dt);if(u>=1){this.rd=null;a.state='free';a.hitT0=Math.max(a.hitT0,G.time+1.2);this.cd=.85;G.dust(a.x,FY,a.z,12,2.6,1);G.shakeAt(a,.25);G.sfx&&G.sfx.land&&G.sfx.land(a)}}
   off(x,z){const a=this.a,q=this.rd;q.c.rd=null;q.ph=2;q.x=a.x;q.y=a.y;q.z=a.z;q.tx=x;q.tz=z;a.t=0}
   // somebody has struck the box from under his feet
-  thrown(big){const a=this.a,q=this.rd;if(!q||q.ph!==1)return;q.un+=big;if(q.un<1)return;q.c.rd=null;this.rd=null;a.state='reel';a.t=0;a.lunT=0;a.po+=a.poM*.6;a.poT=5;a.hitT0=G.time+1.6;this.cd=.9;G.sfx&&G.sfx.boom(a,3);G.shakeAt(a,.5);G.ui.word('把他从棺材上震下来了');if(a.po>=a.poM)a.crack(0,0)}
+  thrown(big){const a=this.a,q=this.rd;if(a.dead||!q||q.ph!==1)return;q.un+=big;if(q.un<1)return;q.c.rd=null;this.rd=null;a.state='reel';a.t=0;a.lunT=0;a.po+=a.poM*.6;a.poT=5;a.hitT0=G.time+1.6;this.cd=.9;G.sfx&&G.sfx.boom(a,3);G.shakeAt(a,.5);G.ui.word('把他从棺材上震下来了');if(a.po>=a.poM)a.crack(0,0)}
   // the last thing he heard before he picked up the axe
   hear(){this.rg=1;this.lt=4.2;this.q=[];const a=this.a;a.po=0;this.pn=0}
   best(p){let b=null,bs=1e9;for(const c of CO)if(c.st===0&&!(c.dl>0)){const s=Math.abs(p.x+(p.vx||0)*.5-c.x)+(Math.abs(p.z-c.z)>5.4?3:0)+RD()*1.4;if(s<bs){bs=s;b=c}}return b}
-  tick(dt){const a=this.a,t=G.P,L=a.M.L;swing(dt,a,t);if(a.dead)return;if(a.state==='ride'){this.ride(dt);return}if(this.rd){/* he was brought down up there */this.rd.c.rd=null;this.rd=null}
+  tick(dt){const a=this.a,t=G.P,L=a.M.L;if(a.dead){/* from here on the hook below swings them */if(this.rd){this.rd.c.rd=null;this.rd=null}return}swing(dt,a,t);if(a.state==='ride'){this.ride(dt);return}if(this.rd){/* he was brought down up there */this.rd.c.rd=null;this.rd=null}
     if(!this.wk){a.mx=a.mz=0;const d=t?hyp(t.x-a.x,t.z-a.z):99;a.faceT=PI;if(t&&d<11.5&&t.y<FY+.9){this.hk+=dt;return}this.hk=0;const u0=this.tk;this.tk+=dt/1.5;if(u0<.40&&this.tk>=.40){G.sfx&&G.sfx.wood({x:a.x,y:a.y+1,z:a.z-1},.9);for(let i=0;i<5;i++)G.spark(a.x+(RD()-.5)*.2,a.y+1.15,a.z-1.35,(RD()-.5)*1.6,1+RD()*1.4,(RD()-.5)*1.6,.5,.07,[.72,.56,.36],1,{g:8,a:.9})}if(this.tk>=1){this.tk=0;if(++this.bt%4===0)this.tk=-1.2}return}
+    /* he stands still because he wants to, not because he cannot get at you (run.js, siege) */if(this.wt>0||this.lt>0)G.run.sg=0;
     if(this.wt>0){this.wt-=dt;a.mx=a.mz=0;a.faceT=this.wt>1.0?PI-.5:Math.atan2(t.x-a.x,t.z-a.z);if(this.wt<=0)this.cd=.25;return}
     if(a.state!=='free')return;if(!G.run.fight||G.run.boss!==a){a.mx=a.mz=0;return}if(!t||t.dead){a.mx=a.mz=0;return}
     const dx=t.x-a.x,dz=t.z-a.z,d=hyp(dx,dz)||1,ed=d-a.r-t.r,ang=Math.atan2(dx,dz),off=Math.abs(angDiff(a.yaw,ang)),go=i=>{this.last=i;this.n++;if(i===CUT){this.nc=this.n;const c=this.pk=this.best(t);if(!c)i=PEG;else{c.sh=1.2;lane(c,L[CUT].wu+.55)}}if(i===RIDE){const c=this.best(t);if(c){this.nr=this.n;this.mount(c);return}i=RAM}a.begin(L[i],'L')};
@@ -136,8 +141,8 @@ class Xie{
       if(!up&&low>1)w[HAUL]=ed<2.6?low>2?.5:0:low>3?1.6:.9;if(this.n-this.nr<4)w[RIDE]*=.12;if(heal)w[PEG]+=2;if(this.n<1){w.fill(0);w[CUT]=1/* the first thing he does with a guest */}
       if(this.last>=0)w[this.last]*=.25;let s=w.reduce((q,o)=>q+o,0)*RD();for(let i=0;i<13;i++){s-=w[i];if(w[i]&&s<=0){go(i);if(i===HEW)this.q=RD()<.6?[BACK]:RD()<.5?[STAKE]:[];else if(i===H1)this.q=RD()<.7?[H2,H3]:[H2];else if(i===TURN&&RD()<.3)this.q=[STAKE];this.cd=(g?.34:.62)+RD()*.5;return}}}
     if(ed>1.5){a.mx=dx/d;a.mz=dz/d;
-      // one of them hangs between him and you. he puts his hand on it
-      for(const c of CO)if(c.st===2){const x=c.x-a.x,z=cz(c)-a.z;if(Math.abs(x)<HALF+.5&&Math.abs(z)<a.r+1.1&&z*dz>0){shove(c,Math.sign(z)*1.1,a);a.mx*=.2;a.mz*=.2;this.cd=Math.max(this.cd,.3);break}}}else a.mx=a.mz=0}
+      // one of them hangs between him and you. he puts the mallet to it
+      for(const c of CO)if(c.st===2){const x=c.x-a.x,z=cz(c)-a.z;if(Math.abs(x)<HALF+.5&&Math.abs(z)<a.r+1.1&&z*dz>0){go(RAM);this.cd=Math.max(this.cd,.5);return}}}else a.mx=a.mz=0}
 }
 Xie.prototype.bt=0;
 G.MINDS.xie=Xie;
@@ -161,11 +166,12 @@ Object.assign(G.ICOND||{},{wuzixie:[['f','#a07f58','M19 13H45L35 58H30Z'],['f','
 G.CAST.xuan.loot.push({k:'x_xie',it:'wuzixie',x:3.1,y:FY,z:-10.2,b:'xie'});
 // ------------------------------------------------------------------ what is drawn at all. the room is under the hill: from out there nobody sees it, but for the hole. and while the lens looks in through the rock, nobody sees what is out there
 let ch=[];const seen=M=>{const p=M&&M.p,c=G.cam.position;if(!ch.length||ch[0].parent!==G.scene/* another city has stood here since */){ch=G.scene.children.filter(m=>m.isMesh&&!m.matrixAutoUpdate&&(m.material===G.wMat||m.material===G.cMat))}
-  const inn=!!p&&D.in(p),cut=inn&&(G.U.uAr.value.w>.01||!!M.fight&&!!M.boss&&M.boss.id==='xie'),on=inn||!p||c.z>20.5&&c.z<46&&Math.abs(c.x)<24&&c.y<24,mv=inn||on&&LF.ph>0/* from the ground one sees the hole, and not what hangs behind it */;D.hull.visible=cut;for(const m of ch)m.visible=m.userData.layered?on:!cut;if(!mv){for(const c of CO){c.m.visible=c.l.visible=false}for(const m of[D.own,D.lid,D.ownR,D.rope,...D.fly])m.visible=false;for(const q of PG)q.m.visible=false}else{for(const c of CO)c.m.visible=true;D.own.visible=D.lid.visible=true}};
+  const inn=!!p&&D.in(p),lin=c.z<21&&c.y<10.5&&D.air(c.x,c.y,c.z,1)<1/* somebody has just left, and the lens has not */,off=inn||lin,cut=inn&&(G.U.uAr.value.w>.01||!!M.fight&&!!M.boss&&M.boss.id==='xie'),on=inn||!p||c.z>20.5&&c.z<76&&Math.abs(c.x)<24&&c.y<24||lin,mv=inn||on&&LF.ph>0/* from the ground one sees the hole, and not what hangs behind it */;D.hull.visible=cut;D.shell.visible=off&&!cut;for(const m of ch){const y=m.userData.layered;m.visible=y==='den'?on:y==='hill'?!off:!cut;if(y==='den')m.castShadow=inn}if(!mv){for(const c of CO){c.m.visible=c.l.visible=false}for(const m of[D.own,D.lid,D.ownR,D.rope,...D.fly])m.visible=false;for(const q of PG)q.m.visible=false}else{for(const c of CO)c.m.visible=true;D.own.visible=D.lid.visible=true}};
 // ------------------------------------------------------------------ afterwards. R.xie: 1 the lid is on, 2 he hangs with the others, and the weight that was wanting is there
 const BX=D.bench,TOP=FY+.67,HY=FY+5.0;let hoist=0,lidT=0;
 const state=M=>M&&M.R&&!M.rush?won(M)?M.R.xie||0:0:0;
-G.hook('run',M=>{putBack();if(won(M))for(const c of CO){c.st=2;c.th=0}hoist=0;lidT=0;if(!M.rush&&!won(M))G.charGeo('xie',undefined,0)},'xuan');
+G.hook('run',M=>{putBack();if(won(M))for(const c of CO){c.st=2;c.th=0}hoist=0;lidT=0;if(!M.rush&&!won(M)){delete M.R.xie;/* another round: he is back at his bench, whatever became of him in the last one */G.charGeo('xie',undefined,0)}},'xuan');
+G.hook('run',()=>{if(G.city!=='xuan')ch=[]},'*');
 G.hook('down',(M,id)=>{if(id!=='xie')return;for(const q of PG)q.t=Math.min(q.t,.6);for(const c of CO)c.by=null;G.after(3.4,()=>{if(M.R.boss.xie&&!M.R.xie){M.R.xie=1;lidT=1e-3;G.sfx&&G.sfx.slide&&G.sfx.slide({x:BX[0],y:TOP,z:BX[2]},1.3);M.save()}})},'xuan');
 G.hook('look',(M,p,act,nr)=>{if(M.rush||!won(M)||M.R.xie===2||hoist||lidT&&lidT<1.6||!nr({x:BX[0],y:FY,z:BX[2]+1.3},1.7))return null;if(!M.R.xie)M.R.xie=1;
   return{k:'box',n:'替他挂上去',f:act(()=>{M.R.xie=2;M.R.doors.lift3=1;hoist=1e-3;G.sfx&&G.sfx.chain&&G.sfx.chain(p,1);M.save()},G.REACH,.9,{x:BX[0],z:BX[2]})}},'xuan');
