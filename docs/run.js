@@ -82,7 +82,7 @@ G.buildProps=()=>{const sc=G.scene,W=()=>G.fadeMat();
   for(const g of G.doors){ // iron doors: the great one under the stair, the others cut from the same bars
     const k=new G.Kit();k.single=new G.Buf();k.vox=false;const n=Math.round(g.w/.39);for(let i=0;i<n;i++){const x=(i/(n-1)-.5)*g.w,h=3.1+Math.sqrt(Math.max(0,1-(x/(g.w/2+.05))**2))*2.1;k.box(x,0,0,.075,h,.075,0x3a3f4a,6,{j:0});k.lathe(x,h,0,[[.05,0],[.001,.2]],5,0x3a3f4a,6)}for(const y of[.35,1.75,3.0])k.box(0,y,0,g.w,.1,.11,0x2f333c,6,{j:0});const f=g.s<0?-1:1;k.box(0,1.5,.06*-f,.55,.5,.12,0x6b5028,6);k.lathe(0,1.62,.13*-f,[[.001,0],[.11,.01],[.11,.05],[.001,.06]],10,0x2a2622,6);if(g.s)k.box(0,1.28,.12*f,g.w*.72,.16,.14,0x5a4334,4);
     if(g.id==='top')for(let i=0;i<9;i++){const x=(i-4)*.86;k.box(x,1.9-Math.abs(i-4)*.05,.1,.34,1.5,.02,0xd8cfba,7,{j:.06});k.box(x,2.2-Math.abs(i-4)*.05,.115,.05,1,.012,0x2a1f1c,0,{j:0})}
-    const m=g.m=new T.Mesh(k.single.geo(),W());m.position.set(g.x,g.y,g.z);m.rotation.y=g.a;m.castShadow=m.receiveShadow=true;sc.add(m);g.obs=[];const c=Math.max(4,Math.ceil(g.w/.85));for(let i=0;i<c;i++){const o=(i/(c-1)-.5)*g.w;g.obs.push(G.addOb(g.x+Math.cos(g.a)*o,g.y,g.z-Math.sin(g.a)*o,.5,6))}g.k=0}
+    const m=g.m=new T.Mesh(k.single.geo(),W());m.position.set(g.x,g.y,g.z);m.rotation.y=g.a;m.castShadow=m.receiveShadow=true;sc.add(m);g.obs=[];const c=Math.max(4,Math.ceil(g.w/.85));for(let i=0;i<c;i++){const o=(i/(c-1)-.5)*g.w;g.obs.push(G.addOb(g.x+Math.cos(g.a)*o,g.y,g.z-Math.sin(g.a)*o,.5,6));g.obs[i].bar=1}g.k=0}
   { // the basket and its rope, from the tower down to the quay
     const b=G.basket,k=new G.Kit();k.single=new G.Buf();k.vox=false;const L=[],h=3.1;for(let i=0;i<=30;i++){const t=i/30;L.push([lerp(b.x0,b.x1,t),lerp(b.y0,b.y1,t)-Math.sin(t*PI)*BSAG+h,lerp(b.z0,b.z1,t)])}k.tube(L,.05,5,0x4a4038,4);for(const[x,y,z]of[[b.x0,b.y0,b.z0],[b.x1,b.y1,b.z1]]){for(const s of[-1,1])k.tube([[x+s*1.25,y-.2,z+s*.3],[x+s*.9,y+2.2,z+s*.2],[x,y+h+.35,z]],.09,6,0x4a3629,4);k.box(x,y+h+.2,z,.5,.3,.5,0x3a3f4a,6);for(const s of[-1,1])G.addOb(x+s*1.13,y,z+s*.27,.09,2.4)/* its legs stand in the road */}
     const r=b.rope=new T.Mesh(k.single.geo(),W());r.castShadow=true;r.frustumCulled=false;sc.add(r);
@@ -103,7 +103,7 @@ G.buildProps=()=>{const sc=G.scene,W=()=>G.fadeMat();
     vec3 lo=mix(vec3(.170,.140,.115),vec3(.140,.170,.190),pc),hi=mix(vec3(.54,.45,.35),vec3(.47,.53,.55),pc);
     vec3 col=mix(lo,hi,clamp(body*.80+foot*.35,0.,1.));col+=hi*.30*smoothstep(.60,.74,b*.6+c*.4);/* across a court it is one more grey thing in the night, not a lamp */float far=smoothstep(6.,17.,z);col*=1.-.52*far;edge*=1.-.25*far;
     float al=clamp(edge*(mix(.50,.72,d)+.44*body+.2*foot),0.,.96)*k*smoothstep(1.2,4.6,z);gl_FragColor=vec4(col*al,al);}`});
-    for(const w of G.winds){const m=new T.Mesh(sheet(w.w),mat());m.position.set(w.x,w.y,w.z);m.rotation.y=w.a;m.renderOrder=4;m.material.uniforms.w.value=w.w;m.material.uniforms.d.value=w.go?0:1;m.material.uniforms.pc.value=w.c?1:0;sc.add(m);w.m=m;w.k=1;w.on=true;w.obs=[];const n=Math.ceil(w.w/.8);for(let i=0;i<=n;i++){const o=(i/n-.5)*w.w;w.obs.push(G.addOb(w.x+Math.cos(w.a)*o,w.y,w.z-Math.sin(w.a)*o,.42,5))}}}
+    for(const w of G.winds){const m=new T.Mesh(sheet(w.w),mat());m.position.set(w.x,w.y,w.z);m.rotation.y=w.a;m.renderOrder=4;m.material.uniforms.w.value=w.w;m.material.uniforms.d.value=w.go?0:1;m.material.uniforms.pc.value=w.c?1:0;sc.add(m);w.m=m;w.k=1;w.on=true;w.obs=[];const n=Math.ceil(w.w/.8);for(let i=0;i<=n;i++){const o=(i/n-.5)*w.w;w.obs.push(G.addOb(w.x+Math.cos(w.a)*o,w.y,w.z-Math.sin(w.a)*o,.42,5));w.obs[i].bar=1}}}
   // A city switch disposes these meshes. Keep the old smoke and lid ticks in the same random sequence.
   for(const {m} of G.chests)if(!m.parent&&m.geometry)m.geometry=m.material=m.customDepthMaterial=null;
   props.loot=lootOf().map(l=>{const g=G.ground(l.x,l.z,l.y,1,1);l.y=g===null?l.y:g;return l});G.buildChests(lootOf());G.emit('props',sc)};
@@ -112,7 +112,7 @@ G.windOn=(w,on)=>{w.on=on;setObs(w.obs,on,.42)};
 // ---- the journey itself
 const setMany=(o,b)=>{for(const d of G.doors){const on=b(d);d.k=on?1:0;setObs(d.obs,!on,.5)}};
 class Run{
-  constructor(id,rush){this.id=id;this.rush=rush||null;const R=this.R=rush?rush.R:G.road(id);if(!R.doors)R.doors={};if(R.fv!==5){R.fv=5;R.down=[]}
+  constructor(id,rush){this.id=id;this.rush=rush||null;const R=this.R=rush?rush.R:G.road(id);if(!R.doors)R.doors={};/* he left on ground that has moved: the summit went back and up, anywhere else he wakes at his bell */if(R.fv!==5){const q=R.at;if(q&&G.wasFloor(q.x,q.z,q.y))R.at=R.boss.bell&&q.z<-64?{...q,y:q.y+14,z:q.z-48}:null;R.fv=5;R.down=[]}
     // what was dropped where there is no road any more lies at the nearest place that can still be walked to
     {const d=R.drop;if(d&&!rush&&G.wasFloor(d.x,d.z,d.y)&&G.ground(d.x,d.z,d.y,1.5,1.5)===null){const n=G.nearNode(d);if(n)R.drop={x:n.x,y:n.y,z:n.z,n:d.n}}}
     this.time=0;this.fight=false;this.hitT=0;this.ctx=null;this.ctxT=0;this.seen=new Set();/* what the map may show: places walked, keepers met */if(!rush&&!R.sa){R.sa={};if(R.time>240)R.all=1}this.shots=0;this.bs={};this.boss=null;this.B=null;this.rem=[];G.applyNight(G.NIGHTS[0]);U.uFogY.value=-1.4;
@@ -191,7 +191,7 @@ class Run{
     for(const g of G.doors)if(!this.doorOpen(g)&&hyp(p.x-g.x,p.z-g.z)<Math.max(2.6,g.w*.42)&&Math.abs(p.y-g.y)<2.2){const s=(p.x-g.x)*Math.sin(g.a)+(p.z-g.z)*Math.cos(g.a);return g.s&&s*g.s>0?{k:'gate',n:'开门',f:act(()=>this.openDoor(g),G.REACH,.8,g)}:{k:'gate',n:g.id==='top'&&R.boss.heng?'门上牵着线，线头在灵堂那边':g.why||'从另一侧闩着',f:null}}
     {const b=G.basket,top=hyp(p.x-b.x0,p.z-b.z0)<2&&Math.abs(p.y-b.y0)<1.5,low=hyp(p.x-b.x1,p.z-b.z1)<2&&Math.abs(p.y-b.y1)<1.5;if(top||low&&R.doors.basket)return{k:'bask',n:R.doors.basket?'坐吊篮':'放下吊篮',f:act(()=>{if(!R.doors.basket){R.doors.basket=1;G.sfx&&G.sfx.gate();G.ui.toast('吊篮通了雾堤');this.save()}else this.ride(top)},G.REACH,.6,{x:top?b.x0:b.x1,z:top?b.z0:b.z1})};if(low)return{k:'bask',n:'绳子另一头没有放下来',f:null}}
     {const e=this.bs.bell;if(e&&e.a.dead&&hyp(p.x,p.z+136)<5.2&&Math.abs(p.y-44)<2)return{k:'end',n:'碰他怀里的钟',f:act(()=>G.ui.ending(),G.REACH,.7,{x:0,z:-139})}}
-    for(const w of G.winds)if(w.on&&hyp(p.x-w.x,p.z-w.z)<(w.w>8?3.6:3.2)&&Math.abs(p.y-w.y)<2.9){const B=this.bs[w.b];if(w.go&&B&&!B.a.dead)return{k:'wind',n:w.b==='bell'?'走上山顶':w.c?'走进灵堂':'穿过风幕',f:()=>this.cross(w)};if(w.go||this.fight)continue;return{k:'wind',n:'风太硬，过不去',f:null}}
+    for(const w of G.winds)if(w.on&&hyp(p.x-w.x,p.z-w.z)<(w.w>8?3.6:3.2)&&Math.abs(p.y-w.y)<2.9){const B=this.bs[w.b];if(w.go&&B&&!B.a.dead)return{k:'wind',n:w.b==='bell'?'走上山顶':w.b==='heng'?'走进灵堂':'穿过风幕',f:()=>this.cross(w)};if(w.go||this.fight)continue;return{k:'wind',n:'风太硬，过不去',f:null}}
     return null}
   lies(l){return!this.R.got[l.k]&&(!l.b||this.R.boss[l.b])}
   cross(w){const p=this.p,D=BO[w.b];if(p.state!=='free')return;this.fightAt={x:p.x,y:p.y,z:p.z};const dx=D.c[0]-w.x,dz=D.c[1]-w.z,l=hyp(dx,dz);p.state='leap';p.lp={x0:p.x,y0:p.y,z0:p.z,x1:w.x+dx/l*2.1,y1:D.y,z1:w.z+dz/l*2.1,T:.9};p.t=0;p.walkThru=1;p.yaw=Math.atan2(dx,dz);G.sfx&&G.sfx.draft(p);this.enter=w.b}

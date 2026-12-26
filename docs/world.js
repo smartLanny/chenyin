@@ -9,7 +9,7 @@ if(worker)importScripts(...['three.js','util.js','water.js','kit.js','hub_map.js
 const T=THREE;
 G.CITIES=G.CITIES||{};G.CITIES.que={n:'阕城'};
 // one city is laid at a time. everything below is made anew for it and hangs on G
-const LAID={},KEYS=['AREAS','floors','inF','yF','ground','floorsAt','obs','addOb','blocked','walk','arcY','leapOK','findLeap','drafts','bells','HUB','winds','doors','gate','basket','bossSpots','buildNav','nav','nearNode','path','terrain','buildWorld','wasFloor'];
+const LAID={},KEYS=['AREAS','floors','inF','yF','ground','floorsAt','obs','addOb','blocked','barred','walk','arcY','leapOK','findLeap','drafts','bells','HUB','winds','doors','gate','basket','bossSpots','buildNav','nav','nearNode','path','terrain','buildWorld','wasFloor'];
 G.layCity=id=>{if(G.city&&LAID[G.city])for(const k of KEYS)LAID[G.city][k]=G[k];G.city=id;if(LAID[id])Object.assign(G,LAID[id]);else{LAID[id]={};lay(id,G.CITIES[id])}};
 const lay=(id,C)=>{const Q=id==='que';
 const S0=0xa89f8f,S1=0x8d8a8c,SL=0x656b84,DK=0x4b5068,BONE=0xc6bca8,WOOD=0x74594a,BRASS=0xb89252,VERD=0x5f8f80,RED=0x7a4438,TILE=0x46536f,TILE2=0x74485a,TILE3=0x4d7a72,GLOW=0xffa24a,ICE=0x8fd0ff;
@@ -73,11 +73,14 @@ G.ground=(x,z,y,up=.75,dn=.75)=>{let b=null;for(const f of near(x,z))if(inF(f,x,
 G.floorsAt=(x,z)=>near(x,z).filter(f=>inF(f,x,z));
 // round obstacles
 const OB=G.obs=[],obc=new Map(),unOb=()=>{OB.length=0;obc.clear()};G.addOb=(x,y,z,r,h=3)=>{const o={x,y,z,r,h},q=Math.max(r,.7)+1;/* one that starts switched off (r<0) still needs its place in the grid */OB.push(o);for(let a=Math.floor((x-q)/CS);a<=Math.floor((x+q)/CS);a++)for(let b=Math.floor((z-q)/CS);b<=Math.floor((z+q)/CS);b++){const k=a*1000+b;(obc.get(k)||obc.set(k,[]).get(k)).push(o)}return o};
-G.blocked=(x,z,y,r=.35)=>{const L=obc.get(Math.floor(x/CS)*1000+Math.floor(z/CS));if(L)for(const o of L)if(o.r>0&&y<o.y+o.h&&y>o.y-1&&(x-o.x)**2+(z-o.z)**2<(o.r+r)**2)return o;return null};
+// e: whoever is walking. of all he touches, the bar he is walking into counts first, and a bar is never thinner than a body: a dodge does not slip past a barred door
+G.blocked=(x,z,y,r=.35,e)=>{const L=obc.get(Math.floor(x/CS)*1000+Math.floor(z/CS));let q=null;if(L)for(const o of L)if(o.r>0&&y<o.y+o.h&&y>o.y-1){const d=(x-o.x)**2+(z-o.z)**2;if(d>=(o.r+(o.bar&&r<.38?.38:r))**2)continue;if(!e||o.bar&&d<(e.x-o.x)**2+(e.z-o.z)**2)return o;q=q||o}return q};
+// a barred door or a curtain hangs across the straight line from e to there
+G.barred=(e,x,z)=>{const X=x-e.x,Z=z-e.z,l=X*X+Z*Z||1;return OB.some(o=>{if(!o.bar||o.r<=0||e.y>=o.y+o.h||e.y<=o.y-1)return false;const t=clamp(((o.x-e.x)*X+(o.z-e.z)*Z)/l);return(e.x+X*t-o.x)**2+(e.z+Z*t-o.z)**2<(o.r+.1)**2})};
 // move with sliding; returns true if moved
-G.walk=(e,dx,dz,r=.35)=>{const l=hyp(dx,dz);if(l<1e-5)return false;const a=Math.atan2(dx,dz);let post=null;for(const t of[0,.35,-.35,.75,-.75,1.15,-1.15,1.45,-1.45]){const k=l*Math.cos(t),x=e.x+Math.sin(a+t)*k,z=e.z+Math.cos(a+t)*k;const y=G.ground(x,z,e.y);if(y===null)continue;const ob=G.blocked(x,z,e.y,r);if(ob&&(x-ob.x)**2+(z-ob.z)**2<(e.x-ob.x)**2+(e.z-ob.z)**2){if(!t)post=ob;continue}e.x=x;e.z=z;e.y=y;e.fl=G.gF;return true}
+G.walk=(e,dx,dz,r=.35)=>{const l=hyp(dx,dz);if(l<1e-5)return false;const a=Math.atan2(dx,dz);let post=null;for(const t of[0,.35,-.35,.75,-.75,1.15,-1.15,1.45,-1.45]){const k=l*Math.cos(t),x=e.x+Math.sin(a+t)*k,z=e.z+Math.cos(a+t)*k;const y=G.ground(x,z,e.y);if(y===null)continue;const ob=G.blocked(x,z,e.y,r,e);if(ob&&(x-ob.x)**2+(z-ob.z)**2<(e.x-ob.x)**2+(e.z-ob.z)**2){if(!t)post=ob;continue}e.x=x;e.z=z;e.y=y;e.fl=G.gF;return true}
   // dead centre against a thin post every one of those steps goes a hair nearer to it: walk round it, on the side he is on already
-  if(post&&post.r<.5){const nx=e.x-post.x,nz=e.z-post.z,k=l*.6/(hyp(nx,nz)||1)*(nx*dz-nz*dx<0?-1:1),x=e.x-nz*k,z=e.z+nx*k,y=G.ground(x,z,e.y);if(y!==null){const ob=G.blocked(x,z,e.y,r);if(!ob||(x-ob.x)**2+(z-ob.z)**2>=(e.x-ob.x)**2+(e.z-ob.z)**2){e.x=x;e.z=z;e.y=y;e.fl=G.gF;return true}}}return false};
+  if(post&&post.r<.5){const nx=e.x-post.x,nz=e.z-post.z,k=l*.6/(hyp(nx,nz)||1)*(nx*dz-nz*dx<0?-1:1),x=e.x-nz*k,z=e.z+nx*k,y=G.ground(x,z,e.y);if(y!==null){const ob=G.blocked(x,z,e.y,r,e);if(!ob||(x-ob.x)**2+(z-ob.z)**2>=(e.x-ob.x)**2+(e.z-ob.z)**2){e.x=x;e.z=z;e.y=y;e.fl=G.gF;return true}}}return false};
 // great leap: best landing spot for a direction. Prefers ledges that cannot simply be walked to
 G.arcY=(y0,y1,t)=>{const ap=Math.max(y0,y1)+1.6+Math.abs(y1-y0)*.06;const a=ap-y0,b=ap-y1,tp=Math.sqrt(a)/(Math.sqrt(a)+Math.sqrt(b));return t<tp?ap-a*(1-t/tp)**2:ap-b*((t-tp)/(1-tp))**2};
 G.leapOK=(x0,y0,z0,x1,y1,z1)=>{for(let q=.1;q<.93;q+=.09){const y=G.arcY(y0,y1,q)+.55;if(G.solid(lerp(x0,x1,q),y,lerp(z0,z1,q)))return false}return true};
@@ -248,7 +251,7 @@ G.buildWorld=function(data){const k=G.kit=new G.Kit(),R=()=>k.rnd();G.anim=[];un
   // ----- 漂布巷 dyers
   {for(const[x,z,c]of[[20.6,32.2,RED],[26.8,28.3,0x2f6fb4],[21,24.3,0xc08a2e],[24,23.7,0x4c7d6a]]){k.lathe(x,5,z,[[1.05,0],[1.2,.5],[1.18,1],[1.02,1.02],[1,.8]],16,WOOD,4,{cap:false,vox:true});k.lathe(x,5.82,z,[[1.02,0]],16,c,9,{});k.lathe(x,5.3,z,[[1.2,0],[1.22,.1]],16,0x3b3f4a,6,{cap:false});G.addOb(x,5,z,1.25,1.2)}
     for(let r=0;r<4;r++){const z=33.6-r*3.5;for(const s of[-1,1])k.box(24+s*5.9,4.6,z,.16,5.2,.16,WOOD,4,{vox:false});k.tube([[18.1,9.7,z],[21,9.35,z],[24,9.25,z],[27,9.35,z],[29.9,9.7,z]],.035,4,0x5a4a3c,4);for(let i=0;i<6;i++){if(R()<.25||r<2&&i>2)continue;banner(19.3+i*1.85,9.3,z,1.35,1.6+R()*1,[RED,0x9a7a45,0x3c6a94,0xc7b8a0,0x6a3a48,0x4c8a7a][(i+r*2)%6])}}
-    post(26.4,2,45.4);post(19.3,9,15.5);post(68.6,9,7);post(29,5,28,2.7);crate(69.6,9,17.4,.8,.4);pots(20.5,2,45.4);barrel(25.6,2,40.7)}
+    post(26.4,2,45.4);post(58.3,9,16.5);post(68.6,9,7);post(29,5,28,2.7);crate(69.6,9,17.4,.8,.4);pots(20.5,2,45.4);barrel(25.6,2,40.7)}
   // ----- 校音庭 hub: ring of tuning bars
   {for(let i=0;i<14;i++){const a=(i+.5)/14*TAU;const x=Math.cos(a)*10.7,z=4+Math.sin(a)*10.7;if(Math.abs(x)<3.6||Math.abs(z-4)<6.6||z>10||(x>0&&z<1&&z>-6))continue;const h=2.6+((i*5)%7)*.42;k.box(x,12,z,.95,.5,.95,BONE,0,{vox:false});k.at(x,12.5,z,PI/2-a,()=>{k.box(0,0,0,.6,h,.2,BRASS,6);k.box(0,h*.22,0,.72,.1,.3,0x4a3f3a,6,{vox:false});k.box(0,h*.78,0,.72,.1,.3,0x4a3f3a,6,{vox:false})});G.addOb(x,12,z,.45,4)}
     // flush tuning dial, kept dark so it never reads as an attack marker

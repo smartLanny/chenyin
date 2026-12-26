@@ -55,7 +55,7 @@ class Heng{
     const near=this.cd<.35?2.1:3.5;if(s.e>near+.5){a.mx=s.ux;a.mz=s.uz}else{const b=s.e<near-1?-.7:0;a.mx=s.uz*this.st*.5+s.ux*b;a.mz=-s.ux*this.st*.5+s.uz*b;if(R()<dt*.35)this.st*=-1}}
 }
 // ---------- 守闸二郎. he is already coming down when you step in; two dogs, one clock between the three of them
-const POSTS=[[19.3,15.5],[29.6,6]];
+const POSTS=[[58.3,16.5],[68.6,7]];
 class Er{
   constructor(a){this.a=a;this.q=[];this.reset()}
   reset(){this.cd=1.4;this.q.length=0;this.open=0;this.grief=0;this.last=-1;this.n=0;this.imp=[];this.a.eyeO=0}

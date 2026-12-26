@@ -88,8 +88,8 @@ class Actor{
     return false}
   // gone from in front of him, there behind him
   blink(){{if(!this.spend(this.tier>1?8:16))return false;const t=this.lock&&hyp(this.lock.x-this.x,this.lock.z-this.z)<9?this.lock:this.pick(7.5);let to=null;
-      if(t){const a=t.mon&&t.state!=='broken'?t.yaw+PI:Math.atan2(t.x-this.x,t.z-this.z);for(const q of[0,.5,-.5,1,-1,1.6,-1.6]){const x=t.x+Math.sin(a+q)*(t.r+this.r+.75),z=t.z+Math.cos(a+q)*(t.r+this.r+.75),y=G.ground(x,z,t.y,1.2,1.2);if(y!==null&&!G.blocked(x,z,y)){to={x,y,z};break}}}
-      if(!to){const a=hyp(this.mx,this.mz)>.2?Math.atan2(this.mx,this.mz):this.yaw;let d=5;for(;d>.6;d-=.5){const x=this.x+Math.sin(a)*d,z=this.z+Math.cos(a)*d,y=G.ground(x,z,this.y,1.2,1.6);if(y!==null&&!G.blocked(x,z,y)){to={x,y,z};break}}if(!to)to={x:this.x,y:this.y,z:this.z}}
+      if(t){const a=t.mon&&t.state!=='broken'?t.yaw+PI:Math.atan2(t.x-this.x,t.z-this.z);for(const q of[0,.5,-.5,1,-1,1.6,-1.6]){const x=t.x+Math.sin(a+q)*(t.r+this.r+.75),z=t.z+Math.cos(a+q)*(t.r+this.r+.75),y=G.ground(x,z,t.y,1.2,1.2);if(y!==null&&!G.blocked(x,z,y)&&!G.barred(this,x,z)){to={x,y,z};break}}}
+      if(!to){const a=hyp(this.mx,this.mz)>.2?Math.atan2(this.mx,this.mz):this.yaw;let d=5;for(;d>.6;d-=.5){const x=this.x+Math.sin(a)*d,z=this.z+Math.cos(a)*d,y=G.ground(x,z,this.y,1.2,1.6);if(y!==null&&!G.blocked(x,z,y)&&!G.barred(this,x,z)){to={x,y,z};break}}if(!to)to={x:this.x,y:this.y,z:this.z}}
       this.bk={x0:this.x,y0:this.y,z0:this.z,...to,t};this.state='blink';this.t=0;this.inv=.34;this.bkT=1;if(t&&t.ai&&t.ai.notice)t.ai.blind=.62;G.sfx&&G.sfx.dodge(this);return true}
     return false}
   ult(){if(this.res<100||!this.canCancel('atk')&&this.state!=='charge')return false;this.res=0;const k=this.id;G.ui.word(G.KIT[k].u,1);G.sfx&&G.sfx.ult(this);
@@ -262,7 +262,7 @@ class Actor{
     if(!this.hA&&this.cg>.2||this.cg>M.cf+1.1)this.release()}
   // 千弦: six passes between whoever is near, the last one the heaviest
   tickFlash(dt){this.fT-=dt;if(this.fT<=0){const N=this.tier>2?8:6;if(this.fn>=N){this.inv=.25;this.state='free';this.vx=this.vz=0;return}const c=list.filter(o=>G.hostile(this,o)&&Math.abs(o.y-this.y)<2.4&&hyp(o.x-this.x,o.z-this.z)<10);if(!c.length&&this.fn>0){this.fn=N;this.fT=.1;return}
-      const o=c.length?(this.lock&&c.includes(this.lock)&&this.fn%2===0?this.lock:c[Math.random()*c.length|0]):null;const a=o?Math.atan2(o.x-this.x,o.z-this.z)+(Math.random()-.5)*.5:this.yaw;const D=o?hyp(o.x-this.x,o.z-this.z)+o.r+1.5:5;let b={x:this.x,y:this.y,z:this.z};for(let d=D;d>.5;d-=.4){const x=this.x+Math.sin(a)*d,z=this.z+Math.cos(a)*d,y=G.ground(x,z,this.y,1.4,1.4);if(y!==null&&!G.blocked(x,z,y)){b={x,y,z};break}}
+      const o=c.length?(this.lock&&c.includes(this.lock)&&this.fn%2===0?this.lock:c[Math.random()*c.length|0]):null;const a=o?Math.atan2(o.x-this.x,o.z-this.z)+(Math.random()-.5)*.5:this.yaw;const D=o?hyp(o.x-this.x,o.z-this.z)+o.r+1.5:5;let b={x:this.x,y:this.y,z:this.z};for(let d=D;d>.5;d-=.4){const x=this.x+Math.sin(a)*d,z=this.z+Math.cos(a)*d,y=G.ground(x,z,this.y,1.4,1.4);if(y!==null&&!G.blocked(x,z,y)&&!G.barred(this,x,z)){b={x,y,z};break}}
       const x0=this.x,z0=this.z,y0=this.y;const n=14;for(let i=0;i<=n;i++){const u=i/n;G.spark(lerp(x0,b.x,u),lerp(y0,b.y,u)+1.05,lerp(z0,b.z,u),0,0,0,.34,.34,[2.2,.7,1.7],0);if(i%2)G.spark(lerp(x0,b.x,u),lerp(y0,b.y,u)+1.05,lerp(z0,b.z,u),0,0,0,.5,.6,[.7,.2,.55],0)}
       this.x=b.x;this.y=b.y;this.z=b.z;this.yaw=a;if(this.cape)this.cape.init=false;const last=this.fn===N-1;if(o){const l=hyp(o.x-x0,o.z-z0)||1;this.land(o,last?46:19,last?60:16,(o.x-x0)/l,(o.z-z0)/l,null,{ult:1})}G.sfx&&G.sfx.shot(this,'wave');G.shake(last?.4:.16);this.fn++;this.fT=last?.32:.13}
     this.t=0}

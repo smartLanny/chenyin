@@ -28,12 +28,12 @@ const STK=P({w:[-.13,-.12,.33],d:[.3,.92,.1],lh:[.15,-.30,.38],c:[.05,-.1,.03],h
  CRY=P({w:[-.17,-.10,.32],d:[.42,.86,.18],lh:[.17,-.20,.36],c:[-.12,-.05,.03],hd:[-.36,.05,0],h:[.02,-.01,0],hr:[-.05,-.04,-.05],fw:.4,k:10}),SUN=P({w:[-.02,.20,.25],d:[.95,.12,-.1],lh:[.17,-.46,.20],c:[-.1,0,.02],hd:[-.2,.05,0],h:[.02,0,0],fw:.3}),DOWN=P({w:[-.16,-.45,.2],d:[.25,-.8,.4],lh:[.15,-.5,.2],c:[.18,0,.02],hd:[.42,.06,0],h:[.03,-.03,0],fw:.3}),
  GUP=P({w:[-.3,.02,.2],d:[-.2,.9,-.3],lh:[.2,-.2,.35],c:[-.1,-.4,0],hd:[-.1,.2,0],h:[0,-.03,0],fw:.7,k:14}),GHT=P({w:[.05,-.25,.45],d:[.4,.1,.9],lh:[.2,-.2,.35],c:[.22,.25,0],hd:[-.1,0,0],h:[0,-.08,.05],fw:.8,k:34});
 const SH=[[-7,0,79.6,1.35],[-5.8,12,8.6,1.95],[6.3,26,-61.4,-2.3],[2.4,44,-121.4,.2],[-8.7,44,-123.4,2.3]];
-const shS=M=>{const f=F(M);if(H.who==='sh')return 4;if(dawn(M))return f.sh_p===1?3:2;return won(M,'heng')&&(won(M,'robe')||!G.BOSSES.robe)&&(M.R.got.helm||f.sh_p)?2:won(M,'mu')?1:0};
+const shS=M=>{const f=F(M);if(H.who==='sh')return 4;if(dawn(M))return f.sh_p===1?3:M.R.got.helm?2:1;return won(M,'heng')&&(won(M,'robe')||!G.BOSSES.robe)&&(M.R.got.helm||f.sh_p)?2:won(M,'mu')?1:0};
 const teach=M=>[{t:'我这梆子有个好处。在往低处去的路口敲，底下的雾就退一截。',pose:STK},'退不了多久。够你下去捡样东西，再跑上来。',{t:'我多一副，给你。敲的时候喊一声，快天亮了。不喊不灵。',on:()=>key(M,'ban')}];
 const swear=M=>{const f=F(M);f.sh_p=1;M.save();return[...(f.sh_t?['……上回那个人，也是这么说的。']:[]),'行。这回我不睡。我听着。']},stay=M=>{F(M).sh_p=2;M.save();return['好，我在这儿等。','反正等惯了。']};
 const feather=M=>({t:'这个你拿着。鸡没等到，我替它等到了。',on:()=>gift(M,'plume')});
 G.folk({id:'sh',n:'打更的晌',k:'shang',r:2.15,at:()=>BUR&&BUR.at.sh||SH[shS(G.run)],when:M=>H.who?H.who==='sh':true,
- tick(a,M,dt){if(H.who==='sh'){H.shTick(a,dt);return}a.rig.gT=0;if(a.say)return;const s=shS(M);if(BUR){a.ip=DOWN;return}if(s===3){a.ip=SUN;return}if(s===2&&dawn(M)){a.ip=DOWN;return}
+ tick(a,M,dt){if(H.who==='sh'){H.shTick(a,dt);return}a.rig.gT=0;if(a.say)return;const s=shS(M);if(BUR){a.ip=DOWN;return}if(s===3){a.ip=SUN;return}if(dawn(M)){a.ip=DOWN;return}
   // three knocks, and a wait. he has never been late
   a.kt=(a.kt??2)-dt;if(a.kt<=0){a.kt=8.5;a.kn=0}a.ip=null;const u=8.5-a.kt;if(a.kn!=null&&u<1.3){a.ip=u>=.12&&[.28,.62,.78].some(q=>u>=q-.09&&u<q+.07)?HIT:STK;if(a.kn===0&&u>=.24){a.kn=1;G.sfx&&G.sfx.clap(a)}}},
  talk(M,a){const f=F(M),s=shS(M);
