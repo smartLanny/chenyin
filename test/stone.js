@@ -3,7 +3,7 @@
 // stone_roads.json holds the roads a walking body must keep: a new road has to be added there by hand
 // node test/stone.js [que|xuan]   (without a name both cities; the other one's half of the table is kept)
 const{start}=require('./n');const fs=require('fs'),st=.25;
-const scan=([LO,HI,R,mats])=>{for(const q of G.stone||[])q.r=-9;for(const d of G.doors||[])for(const q of d.obs||[])q.r=-9;for(const w of G.winds||[])for(const q of w.obs||[])q.r=-9;
+const scan=([LO,HI,R,mats])=>{for(const q of G.stone||[])q.r=-9;for(const d of G.doors||[])for(const q of d.obs||[])q.r=-9;for(const w of G.winds||[])for(const q of w.obs||[])q.r=-9;for(const q of G.city==='que'&&G.PAIR?G.PAIR.obs:[])q.r=-9;
  const D=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]],st=.25,seen=new Map(),key=(i,y,k)=>i+','+Math.round(y)+','+k,Q=[];
  const seed=(x,y,z)=>{const i=Math.round(x/st),k=Math.round(z/st),g=G.ground(i*st,k*st,y,1.5,1.5);if(g===null)return;const K=key(i,g,k);if(!seen.has(K)){seen.set(K,1);Q.push([i,g,k])}};
  for(const b of G.bells)seed(b.x+1.6,b.y,b.z+1.2);seed(G.HUB.pier[0],G.HUB.pier[1],G.HUB.pier[2]);if(G.city==='que'){seed(0,3,219);seed(0,10,158);seed(33,1,143)}

@@ -185,7 +185,7 @@ G.buildWorld=function(data){const k=G.kit=new G.Kit(),R=()=>k.rnd();G.anim=[];un
 
   if(!Q){C.build({k,R,F,AREAS,terr,samp,other,near,inF,yF});return}
   // ----- terrain
-  {const st=1.6,x0=-76,z0=-172.8,nx=104,nz=180;const H=new Float32Array((nx+1)*(nz+1));for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)H[j*(nx+1)+i]=terr(x0+i*st,z0+j*st);/* no hill inside a room */for(const g of HID)for(let j=Math.floor((g.bb[2]-z0)/st);j<=Math.ceil((g.bb[3]-z0)/st);j++)for(let i=Math.floor((g.bb[0]-x0)/st);i<=Math.ceil((g.bb[1]-x0)/st);i++)H[j*(nx+1)+i]=Math.min(H[j*(nx+1)+i],g.y-1.6);const c=hex(0x6d6a74),c2=hex(0x59605e);
+  {const st=1.6,x0=-76,z0=-172.8,nx=104,nz=180;const H=new Float32Array((nx+1)*(nz+1));for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)H[j*(nx+1)+i]=terr(x0+i*st,z0+j*st);/* no hill inside a room. pit: how far the room goes */for(const g of HID){const b=g.pit||g.bb,q=(v,o,r)=>Math[r]((v-o)/st);for(let j=q(b[2],z0,'floor');j<=q(b[3],z0,'ceil');j++)for(let i=q(b[0],x0,'floor');i<=q(b[1],x0,'ceil');i++)H[j*(nx+1)+i]=Math.min(H[j*(nx+1)+i],g.y-1.6)}const c=hex(0x6d6a74),c2=hex(0x59605e);
     for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const h=[H[j*(nx+1)+i],H[j*(nx+1)+i+1],H[(j+1)*(nx+1)+i+1],H[(j+1)*(nx+1)+i]];if(Math.max(...h)<-13)continue;const x=x0+i*st,z=z0+j*st;const q=.96+.08*hash2(i-10,j-38),cc=(h[0]>8?c:c2).map(v=>v*q);k.sub=9;k.quad([x,h[3],z+st],[x+st,h[2],z+st],[x+st,h[1],z],[x,h[0],z],cc,3);k.sub=1.7;const m=Math.min(...h);if(m>-13)k.vbox(x+st/2,Math.max(-14,m-3),z+st/2,st,Math.min(3,m+14),st)}}
 
   // ----- filler city

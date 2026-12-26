@@ -6,7 +6,7 @@ const T=THREE,Y=20.42,DK=0x4b5068,LIME=0xc6bca8,INK=0x231a19,HAIR=0x2a2526,OAK=0
 // door: half as wide as the opening, where the pipes stand.
 const V=G.PAIR={y:Y,door:{hw:1.5,z:-51.9,z1:-49.9,top:24.6},pipes:[-1,0,1].map(x=>[x,-50.6-.12*Math.abs(x),5.6-.55*Math.abs(x)]),in:[-4.2,4.2,-56.5,-51.9],lamp:[-3.3,Y,-55.75],inside:p=>p.z<-51.95&&p.z>-56.5&&Math.abs(p.x)<4.2&&Math.abs(p.y-Y)<1,hole:[-2.35,-54.75]};
 G.ext.floors.push(({rect,AREAS})=>{const o={late:1,hid:1,nd:1};AREAS.pair={n:'合葬室',wall:LIME,pave:0x817c78,c:2,/* the map keeps quiet about it until he has been in */get off(){const M=G.run;return!(M&&(M.seen&&M.seen.has('pair')||M.R.sa&&M.R.sa.pair))}};
-  rect('gallery',0,Y,-50.6,2.5,2.9,o);rect('pair',0,Y,-52.92,7.7,1.95,o);for(const s of[-1,1])rect('pair',s*3.05,Y,-54.9,1.6,2.5,o)});
+  rect('gallery',0,Y,-50.775,2.5,3.25,o);rect('pair',0,Y,-52.95,7.7,1.4,{...o,pit:V.in});for(const s of[-1,1])rect('pair',s*3.15,Y,-54.72,1.4,2.66,o)});
 G.ext.build.push(({k})=>{const r0=k.rnd,R=k.rnd=RNG(6151),n={vox:false},s0=k.sub;
   // ---- the groove from the head of the stair to the foot of the pipes, and the step it has worn
   for(const s of[-1,1]){let z=-39.7;const dk=hex(0x5b4f49);while(z>-49.1){const l=.4+R()*.9,z1=Math.max(-49.14,z-l),w=.022+R()*.03,x=s*(.42+(R()-.5)*.05),x1=s*(.42+(R()-.5)*.05),w1=.022+R()*.03,q=.7+R()*.5;k.quad([x-w,20.052,z],[x+w,20.052,z],[x1+w1,20.052,z1],[x1-w1,20.052,z1],dk.map(v=>v*q),2);z=z1-(R()<.3?.08+R()*.25:0)}

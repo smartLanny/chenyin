@@ -18,6 +18,6 @@ const { S, talk } = require('./fk1');
   // anything that is in the book of things has to be somewhere
   const lost = await r.ev(() => { const has = new Set([...document.querySelectorAll('.its [data-b]')].map(b => b.dataset.b)); for (const c in G.CAST) { for (const l of G.CAST[c].loot) has.add(l.it); for (const f of G.CAST[c].foes) f[5] && has.add(f[5].it) } return Object.keys(G.ITEMS).filter(i => !has.has(i)) });
   const other = ['arm0', 'head0', 'body0', 'wunail', 'wuhood', 'zhen', 'lingt', 'plume', 'duanjiao', 'chanma']; // worn from the start, or given by somebody
-  const none = lost.filter(i => !other.includes(i)); ok('除了合葬环，没有哪一件是拿不到的', none.join() === 'pair', none.join());
+  const none = lost.filter(i => !other.includes(i)); ok('没有哪一件是拿不到的', !none.length, none.join());
   r.grid(n, 3, 'shop'); console.log(bad ? bad + ' bad' : 'all passed'); await r.b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log(e); process.exit(1) });

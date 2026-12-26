@@ -50,7 +50,7 @@ const LOOT=[
  // under the bell that never got to the top
  {k:'shard',it:'shard',x:23.4,y:35,z:-92.6},
  // nobody is told about this one. see pair_map.js
- {k:'pair',it:'pair',x:1.0,y:21.1,z:-55.98}];
+ {k:'pair',it:'pair',x:1,y:21,z:-54.7}];
 // each city has its own: G.CAST[id]={foes,loot}. G.city says which of them stands
 const CAST=G.CAST=Object.assign(G.CAST||{},{que:{foes:FOES,loot:LOOT}}),foesOf=()=>(CAST[G.city]||CAST.que).foes,lootOf=()=>(CAST[G.city]||CAST.que).loot;
 // ---- who carries what for the whole city. x y z where they stand, c the middle of the place, in: where a night of fights sets you down

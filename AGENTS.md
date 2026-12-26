@@ -68,6 +68,7 @@ npm run smoke             # 竖屏、横屏各打开一次，点进游戏，截�
 | 声音 | `audio.js` 合成和配乐，`sfx.js` 录好的音效 |
 | 连战、宝箱、埋伏、结局 | `rush.js`、`chest.js`、`trap.js`、`end.js` |
 | 七个诅咒凑没凑齐、归钟的七格、拆封、「出殡」 | `seven.js`。数的是写死的七个 id，不要用 `R.curses.length`，悬关的不撒手不算 |
+| 穆倒下以后指路的灯，管子后面的合葬室 | `nine.js`；`pair_map.js` 是房间，`pair.js` 是门 |
 
 main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通网页里不起作用，留着就行。
 
@@ -93,6 +94,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 难度、退出、动作有没有单帧跳 | `diff`、`quit`、`heft` |
 | 某个头目的动作 | `bmv heng heng 0,1,2`，逐帧拼成 `tmp/bmv.jpg` |
 | 死亡、诅咒、重打、读档 | `flow`、`map_save` |
+| 指路的灯、合葬室 | `nine`（`PIC=1` 出图），`pair` |
 | 宝箱、埋伏、对话、新手关、船 | `chest`、`map_trap`、`folk`、`iwall`、`iback`、`kt` |
 | 换城 | `city`、`xuan_travel`、`xuan_death`、`xuan_fight` |
 | 坐吊篮、索道、棺材电梯、船 | `ride`（人站稳，没有脚步声；穿过风幕时仍然是走） |

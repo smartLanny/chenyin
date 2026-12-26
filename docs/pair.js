@@ -2,8 +2,8 @@
 // There is no prompt and no word on the screen. Struck, six of the nine ring and these three knock like a box; then they go down into the floor, the way they have gone down before
 'use strict';
 {
-const T=THREE,V=G.PAIR,D=V.door,Y=V.y,LAMP=V.lamp,E={},ORD=[1,0,2],cell=[],gd={n:0};
-let t=-1,first=1,sw=null,ring=0;
+const V=G.PAIR,Y=V.y,LAMP=V.lamp,E={},ORD=[1,0,2],cell=[];
+let t=-1,sw=null,ring=0;
 V.open=()=>t>=0;
 const mid={x:0,y:Y+1,z:-50.4,s:1.2};
 // ---- the stone between the hall and the room, as the lens and the darts know it
@@ -19,9 +19,9 @@ G.hook('props',()=>{cell.length=0;const d=G.VX.d;each((b,m)=>cell.push(d[b]&m?1:
     m.position.set(x,Y,z);m.castShadow=true;return m});
   // what is left to see of them afterwards: three rims in the floor, as there were before anybody trod on them
   E.rim=G.SET.kit(k=>{for(const[x,z]of V.pipes){k.lathe(x,Y+.004,z,[[.47,0],[.47,.022],[.40,.022]],18,0x4a4038,6,{cap:false,j:0})}});
-  E.ob=V.pipes.map(([x,z])=>G.addOb(x,Y-.4,z,.62,4))});
+  E.ob=V.obs=V.pipes.map(([x,z])=>G.addOb(x,Y-.4,z,.62,4))});
 const lay=()=>{V.pipes.forEach(([x,z,h],i)=>{const n=ORD.indexOf(i),u=t<0?0:clamp((t-.18-n*.52)/1.35),e=u*u*(3-2*u);if(E.pipe){E.pipe[i].position.set(x+(u>0&&u<1?(Math.random()-.5)*.02:0),Y-e*(h-.008),z);E.ob[i].r=u>.45?-9:.62}})};
-const set=(on,now)=>{t=on?(now?99:0):-1;stone(!on);gd.n=0;lay()};
+const set=(on,now)=>{t=on?(now?99:0):-1;stone(!on);lay()};
 G.hook('run',M=>set(!!(M&&!M.rush&&M.R.doors.pair),1));
 const open=(M,i)=>{ORD.length=0;ORD.push(i,...(i===1?[0,2]:i===0?[1,2]:[1,0]));set(1,0);M.R.doors.pair=1;M.save()};
 
