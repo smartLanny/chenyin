@@ -125,7 +125,7 @@ G.Ling=class extends G.Actor{
     if(R()<dt*40)G.dust(this.x-s*1.2,this.y,this.z-c*1.2,2,2.4,.7)}
   tick(dt){const h=this.ho;if(!this.mtd){super.tick(dt);if(!(this.hs>0))this.loose(dt);return}
     if(!(this.hs>0)&&!this.dead&&!(this.emerge>0)){this.drive(dt);this.shy=Math.max(0,(this.shy||0)-dt)}
-    super.tick(dt);if(!this.mtd)return;const m=this.mv;if(this.state==='atk'&&!(this.hs>0)&&m.rd==='run'&&this.t>this.wt&&this.t<this.wt+m.ac)this.gallop(dt);
+    super.tick(dt);if(!this.mtd)return;this.mvd=h.jam>0?0:Math.abs(h.v);const m=this.mv;if(this.state==='atk'&&!(this.hs>0)&&m.rd==='run'&&this.t>this.wt&&this.t<this.wt+m.ac)this.gallop(dt);
     if(this.state==='atk'&&m.rd==='wheel'&&this.t>this.wt&&this.t<this.wt+m.ac)this.aim+=this.whl*dt*5.4/m.ac}
   // what the man does while the horse decides
   posK(S,dt){if(!this.mtd)return this.vault?[this.vault,16]:this.state==='atk'&&this.mv.rings&&this.t>this.wt?[G.poseAt('kn',1,clamp(((this.t-this.wt)/this.mv.ac*3)%1*3.2)),40]:null;const h=this.ho,v=Math.abs(h.v);if(S==='free')return v>6?[RACE,8]:v>1.6?[TROT,8]:[this.asleep?SLUMP:REST,7];if(S==='act')return[this.aP||HAUL,10];if(S==='reel')return this.t<0||this.t<.35?[HAUL,16]:[TROT,8];if(S==='broken'&&!this.ex)return[SLUMP,9];return null}
