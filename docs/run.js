@@ -7,9 +7,10 @@ G.NIGHTS=[{id:'mu',sun:[1.42,.95,.62],sky:[.088,.122,.2],gnd:[.05,.078,.09],fc:[
 G.applyNight=n=>{U.uSunC.value.set(...n.sun);U.uSky.value.set(...n.sky);U.uGnd.value.set(...n.gnd);U.uFogC.value.set(...n.fc);U.uFogD.value.set(...n.fd);G.fin.uniforms.tintS.value.set(...n.ts);G.fin.uniforms.tintH.value.set(...n.th);G.sunDir.set(...n.dir).normalize()};
 // ---- who waits where. [kind, x, y, z, facing, options]
 const FOES=[
- ['husk',-4,0,66,PI],['husk',2,0,62.6,-1.2],['piper',5.4,0,63,-1.6],
- ['husk',5,1.4,55,0],['husk',-7.4,2,38.6,.7,{once:'mask',it:'mask',n:'戴铜面的寂民',hpK:1.9,dK:1.15}],['husk',7,2,43.6,1.8],['hound',-9,2,49,1.3],['hound',-10.8,2,46.5,1.2],
- ['husk',18,2,43,-1.57],['piper',23.5,2,44.5,-1.4],
+ ['husk',-3,0,62.4,PI],['husk',3.3,0,62.2,-1.2],['piper',5.4,0,63,-1.6],
+ // two people live round the market, so nobody hunts in it: what did stands in the lanes, on the landing above, in the room over the bellows
+ ['husk',5,.9,57,0],['husk',-36.6,6,8.8,PI/2,{once:'mask',it:'mask',n:'戴铜面的寂民',hpK:1.9,dK:1.15}],['husk',1.7,7,22.2,0],['hound',.4,7,24,0],['hound',13.4,5.7,25.7,1.3],
+ ['husk',23,3.4,37.4,0],['piper',24.6,2,44.9,-1.4],
  // two who lie beside something that shines. nobody in this city is dead
  ['husk',14.7,2,49.5,1.9,{ph:'dead',at:[15.9,47.7,1.7]}],['husk',14.5,2,45.6,-.6,{ph:'dead',prn:1,at:[15.9,47.7,1.7],wt:.45}],
  // the washers' road, and the one behind its gate
@@ -31,7 +32,7 @@ const FOES=[
  // the house of white clothes
  ['hound',22.5,12,-6,-1.6],['guard',28.8,12,-10.5,-1],['husk',25,16,-19,0],['husk',19.2,18,-27.6,.6],['husk',31,18,-35,-.6],['bearer',24,18,-37,0,{pair:2}],['bearer',25.2,18,-37.4,0,{pair:2}],['piper',30.4,18,-41.5,-.3],
  // the tower of names
- ['guard',38,12,-5.4,-1.57],['husk',38,17,-17,0],['husk',37,21,-27,.4,{once:'paper',it:'paper',n:'戴纸脸的寂民',hpK:1.7,dK:1.1}],
+ ['guard',38,12,-5.4,-1.57],['husk',38,14.35,-11.5,0],['husk',38,17,-18.2,0,{once:'paper',it:'paper',n:'戴纸脸的寂民',hpK:1.7,dK:1.1}],
  // a box that was never filled. one for the whole city
  ['jiguan',-16.9,12,9.1,PI,{once:'mim2',it:'back',hpK:1.35,dK:1.15}]];
 // little lies on the ground here. most things are still on whoever wore them last, or were left where a great one fell

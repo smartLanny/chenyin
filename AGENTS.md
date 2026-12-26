@@ -85,6 +85,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 界面 | `ui 390 844 u`、`ui 844 390 u`、`pages`、`sell`，`scr s 390x844,844x390`（十六个页面一次拍完，电脑尺寸加 `DESK=1`），再看 `tmp/u.jpg`、`tmp/pages.jpg` |
 | 地形、门、捷径 | `reach`（输出末尾是 `[]` 才对）、`nav`（寻路图有没有断）、`map_open`、`doors`、`road2`、`xuan_walk`、`yard`。动过墙和楼梯重跑 `stone`（会改写 `docs/stone.js`） |
 | 战斗规则、敌人 | `foe guard xun`、`aggro`、`feng_chk`、`fb mu xun .7 6 3` |
+| 敌人或者能说话的人站在哪 | `apart`（走到每个人身边，不能有敌人追来） |
 | 人物的衣服和头 | `hem2 h husk`（长裙走路和前两刀），`side jiang s -1 0`（主角横着跑），`head shan h`（路人的头） |
 | 小约定：狗会倒地、弹开计数、船钥匙的提示、连战九场 | `small`、`dog`、`tow qian t` |
 | 难度、退出、动作有没有单帧跳 | `diff`、`quit`、`heft` |
