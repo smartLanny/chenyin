@@ -180,7 +180,7 @@ class Kit{
     for(const [id,two,n,m,layered] of chunks){const end=a+n,b=Object.create(Buf.prototype);b.n=n;b.two=two;b.layered=layered;b.packed=true;
       b.p=p.subarray(a*3,end*3);b.nr=nr.subarray(a*4,end*4);b.c=c.subarray(a*4,end*4);b.l=l.subarray(a*4,end*4);b.ix=ix.subarray(j,j+m);
       this.ch.set(id,b);a=end;j+=m}}
-  meshes(){const m=G.wMat=G.worldMat(),c=G.cMat=G.clothMat(),out=[],dir=V3(...G.NIGHTS[0].dir).normalize();for(const b of this.ch.values()){if(!b.n)continue;const me=new T.Mesh(b.geo(),b.two?c:m);me.castShadow=me.receiveShadow=true;me.matrixAutoUpdate=false;if(b.layered)me.userData.layered=true;out.push(me)}this.ch.clear();const all=batches(out);for(const me of all)sunIndex(me,dir);return all}
+  meshes(){const m=G.wMat=G.worldMat(),c=G.cMat=G.clothMat(),out=[],dir=V3(...G.NIGHTS[0].dir).normalize();for(const b of this.ch.values()){if(!b.n)continue;const me=new T.Mesh(b.geo(),b.two?c:m);me.castShadow=me.receiveShadow=true;me.matrixAutoUpdate=false;if(b.layered)me.userData.layered=b.layered;out.push(me)}this.ch.clear();const all=batches(out);for(const me of all)sunIndex(me,dir);return all}
 }
 G.Kit=Kit;
 }

@@ -37,6 +37,7 @@ const skin=(x0,x1,y0,y1,z0,z1,s,fn)=>{const nx=Math.round((x1-x0)/s)+1,ny=Math.r
     if(o!==f[at(i,j,k+1)]<0)quad(id[at(i-1,j-1,k)],id[at(i,j-1,k)],id[at(i,j,k)],id[at(i-1,j,k)],o);
     if(o!==f[at(i,j+1,k)]<0)quad(id[at(i-1,j,k-1)],id[at(i-1,j,k)],id[at(i,j,k)],id[at(i,j,k-1)],o)}
   return[P,Q]};
+D.crust=()=>skin(-15,15,0,17.6,-20.5,20.5,1.02,(x,y,z)=>air(x,y,z,1)-1.5);
 // ------------------------------------------------------------------ taking the wall of the pier open
 const punch=k=>{const x0=H.x-H.hw,x1=H.x+H.hw,y0=H.y,y1=H.y+H.h,U=[99,-99,99,-99];let col=null;
   for(const b of k.ch.values()){const a=b.ix.a;if(!a)continue;const p=b.p;let n=0;for(let i=0;i<b.ix.length;i+=3){const v=[a[i],a[i+1],a[i+2]],X=v.map(e=>p[e*3]),Y=v.map(e=>p[e*3+1]),Z=v.map(e=>p[e*3+2]);
@@ -55,11 +56,20 @@ const punch=k=>{const x0=H.x-H.hw,x1=H.x+H.hw,y0=H.y,y1=H.y+H.h,U=[99,-99,99,-99
   for(const s of[-1,1]){const P=[[1.36,-.06],[.36,-.06],[.86,.27],[1.36,.74]].map(([x,y])=>[H.x+s*x,y0+y,20.63]);k.quad(...(s>0?[P[1],P[0],P[3],P[2]]:[P[0],P[1],P[2],P[3]]),k.col(OAK,.1),4)}};
 // ------------------------------------------------------------------ all of it, once the hill stands
 {const b0=C.build;C.build=A=>{const{k}=A;b0({...A,F:A.F.filter(f=>!f.den)});den(k)}}
-function den(k){const r0=k.rnd;k.rnd=RNG(5411);const q=RNG(977),o={vox:false};punch(k);
+// whatever of the hill and the pier stands inside the hollow or close round it goes into a heap of its own: it is there for those outside, and gone for whoever is in here
+const apart=k=>{const Ix=k.ch.values().next().value.ix.constructor,own=new G.Buf(4096);own.ix=new Ix();own.two=false;own.layered='hill';
+  for(const b of k.ch.values()){const a=b.ix.a;if(!a||b.two||b.layered)continue;const p=b.p,to=new Map();let n=0;
+    const near=(x,y,z)=>z<19.5&&z>-20&&Math.abs(x)<15&&y>1&&y<17&&air(x,y,z,1)<1.4;
+    const put=e=>{let i=to.get(e);if(i==null){to.set(e,i=own.v(p[e*3],p[e*3+1],p[e*3+2],0,1,0,0,0,0,0,0));for(let c=0;c<4;c++){own.nr[i*4+c]=b.nr[e*4+c];own.c[i*4+c]=b.c[e*4+c];own.l[i*4+c]=b.l[e*4+c]}}return i};
+    for(let i=0;i<b.ix.length;i+=3){const v=[a[i],a[i+1],a[i+2]],m=[0,1,2].map(c=>(p[v[0]*3+c]+p[v[1]*3+c]+p[v[2]*3+c])/3);
+      if(near(...m)||v.some(e=>near(p[e*3],p[e*3+1],p[e*3+2]))){own.ix.push(...v.map(put));continue}
+      a[n]=v[0];a[n+1]=v[1];a[n+2]=v[2];n+=3}b.ix.length=n}
+  k.ch.set(8e6+2,own)};
+function den(k){const r0=k.rnd;k.rnd=RNG(5411);const q=RNG(977),o={vox:false};punch(k);apart(k);
   // the grid the lens asks, and the finer one the light is worked out in: hollow inside, a shell of stone round it
   {const X=G.VX,rd=(d,i,j,l,on)=>{const e=(j*X.nz+l)*X.nx+i;on?d[e>>3]|=1<<(e&7):d[e>>3]&=~(1<<(e&7))},ix=(v,o)=>Math.floor((v-o)*2);
    for(let l=ix(-17,X.z0);l<ix(22.5,X.z0);l++)for(let i=ix(-14,X.x0);i<=ix(14,X.x0);i++)for(let j=ix(1.5,X.y0);j<=ix(15.8,X.y0);j++){const x=X.x0+(i+.5)*.5,y=X.y0+(j+.5)*.5,z=X.z0+(l+.5)*.5;
-     if(z>19.8&&Math.abs(x-H.x)<H.hw+.1&&y>H.y-.1&&y<H.y+H.h+.4){rd(k.air,i,j,l,0);rd(X.d,i,j,l,1)/* a curtain only the lens feels: it stays inside */;continue}if(z>20.4){if(y>4.4&&y<10.4&&Math.abs(x)<4.4)rd(X.d,i,j,l,1);continue}
+     if(z>19.8&&Math.abs(x-H.x)<H.hw+.1&&y>H.y-.1&&y<H.y+H.h+.4){rd(k.air,i,j,l,0);if(z<21)rd(X.d,i,j,l,1)/* a curtain only the lens feels: it stays inside. not in front of the wall, there it would push the lens of whoever stands below */;continue}if(z>20.4){if(z<21&&y>4.4&&y<10.4&&Math.abs(x)<4.4)rd(X.d,i,j,l,1);continue}
      const a=air(x,y,z,1);if(a<.12){rd(X.d,i,j,l,z>7&&y-floorY(x,z)>2.2?1:0/* under the boards, not over them */);rd(k.air,i,j,l,0)}else if(a<1.5&&y<13.9){rd(X.d,i,j,l,1);rd(k.air,i,j,l,1)}}}
   // from here on everything goes into chunks of its own, so that it can be left out of the picture while nobody is near
   const Ix=k.ch.values().next().value.ix.constructor,own=[0,1].map(two=>{const b=new G.Buf(8192);b.ix=new Ix();b.two=!!two;b.layered='den';return b});k.ch.set(8e6,own[0]);k.ch.set(8e6+1,own[1]);k.buf=(x,z,two)=>own[two?1:0];
@@ -107,10 +117,10 @@ const hb=document.body.classList,open=M=>!!M.R.doors.lift3,at=()=>Math.abs(LF.y-
 D.can=()=>LF.ph===2&&LF.y>YS-1.6&&LF.y<YS+1.3;
 const jump=(M,p)=>()=>{if(!D.can()||p.dead)return;LF.ph=0;M.riding=0;hb.remove('hop');leap(p,H.x,H.y,17.5,{T:.5,hy:.55,yaw:PI});G.sfx&&G.sfx.leap&&G.sfx.leap(p)};
 {const l0=G.Run.prototype.look;G.Run.prototype.look=function(){if(G.city==='xuan'&&!this.rush&&LF.ph===2)return D.can()?{k:'lift',n:'跳进去',f:jump(this,this.p)}:null;return l0.call(this)}}
-// what stands at the hole: the coffin, if it was told to stop here, and always the way down
-G.hook('look',(M,p,act,nr)=>{if(M.rush||!nr({x:H.x,y:H.y,z:19.9},1.5))return null;
-  if(open(M)&&at()&&!LF.on&&!LF.ph){const up=M.R.doors.lift2?2:1;return{k:'lift',n:'坐进棺材，上去',f:()=>{if(p.state!=='free')return;LF.ph=1;LF.dst=up;G.setLock(null);p.walkThru=0;p.state='leap';p.lp={x0:p.x,y0:p.y,z0:p.z,x1:W.x,y1:LF.y+.1,z1:W.z,T:.46,hy:.5,ease:0,sag:0};p.t=0;p.yaw=0}}}
-  if(open(M)&&!LF.on&&!LF.ph)return{k:'lift',n:'摇绞盘，叫棺材过来',f:act(()=>send(YS),G.REACH,.6,{x:H.x+.9,z:20.6})};
+// what stands at the hole: the coffin, if it was told to stop here, and always the way down. the winch is on the right, so the right half of the sill is for up and the left half for down
+G.hook('look',(M,p,act,nr)=>{if(M.rush||!nr({x:H.x,y:H.y,z:19.9},1.5))return null;const rt=p.x>H.x-.15;
+  if(open(M)&&at()&&!LF.on&&!LF.ph){const up=!rt?0:M.R.doors.lift2?2:1;return{k:'lift',n:up?'坐进棺材，上去':'坐进棺材，下去',f:()=>{if(p.state!=='free')return;LF.ph=1;LF.dst=up;G.setLock(null);p.walkThru=0;p.state='leap';p.lp={x0:p.x,y0:p.y,z0:p.z,x1:W.x,y1:LF.y+.1,z1:W.z,T:.46,hy:.5,ease:0,sag:0};p.t=0;p.yaw=0}}}
+  if(open(M)&&rt&&!LF.on&&!LF.ph)return{k:'lift',n:'摇绞盘，叫棺材过来',f:act(()=>send(YS),G.REACH,.6,{x:H.x+.9,z:20.6})};
   if(LF.on||LF.ph||Math.abs(LF.y-YS)<3.4&&LF.y<YS+1)return null;
   return{k:'lift',n:'跳下去',f:()=>{if(p.state!=='free')return;leap(p,H.x+.3,0,25.2,{T:.8,hy:.5,yaw:0});G.sfx&&G.sfx.leap&&G.sfx.leap(p)}}},'xuan');
 let rub=0;
