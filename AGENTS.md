@@ -87,6 +87,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 战斗规则、敌人 | `foe guard xun`、`aggro`、`feng_chk`、`fb mu xun .7 6 3` |
 | 敌人或者能说话的人站在哪 | `apart`（走到每个人身边，不能有敌人追来） |
 | 人物的衣服和头 | `hem2 h husk`（长裙走路和前两刀），`side jiang s -1 0`（主角横着跑），`head shan h`（路人的头） |
+| 物品放在哪、贾的铺子 | `shop`（每件都要有地方拿，看 `tmp/shop.jpg`） |
 | 小约定：狗会倒地、弹开计数、船钥匙的提示、连战九场 | `small`、`dog`、`tow qian t` |
 | 难度、退出、动作有没有单帧跳 | `diff`、`quit`、`heft` |
 | 某个头目的动作 | `bmv heng heng 0,1,2`，逐帧拼成 `tmp/bmv.jpg` |

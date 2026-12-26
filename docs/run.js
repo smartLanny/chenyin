@@ -36,7 +36,7 @@ const FOES=[
  // a box that was never filled. one for the whole city
  ['jiguan',-16.9,12,9.1,PI,{once:'mim2',it:'back',hpK:1.35,dK:1.15}]];
 // little lies on the ground here. most things are still on whoever wore them last, or were left where a great one fell
-// one thing to a quarter, never on the road itself: it has to be fought for, or walked out of the way for. old bags may still hold what no longer lies here (rope coin salt hemp thread burner hush pair ram shard tally brand), so those stay in G.ITEMS
+// one thing to a quarter, never on the road itself: it has to be fought for, or walked out of the way for. what no longer lies here is on 贾's shelf (road.js), all but 合葬环, and old bags may still hold any of it
 const LOOT=[
  {k:'rust',it:'rust',x:15.9,y:2,z:47.7},{k:'tendon',it:'tendon',x:32.8,y:3,z:61.2},{k:'wick',it:'wick',x:18.85,y:22,z:-15.55},
  {k:'thin',it:'thin',x:30.5,y:9,z:11.6,c:-PI/2,b:'hounds'},{k:'first',it:'first',x:-41.8,y:22,z:-10.4,b:'heng'},{k:'hoof',it:'hoof',x:16.3,y:-6.5,z:61,c:0,b:'shades'},{k:'tear',it:'tear',x:-46.3,y:1,z:59.6,c:PI/2,b:'xiao'},
