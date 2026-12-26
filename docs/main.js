@@ -124,17 +124,20 @@ function dynTick(dt){const p=G.P;const v=p&&G.mode==='game'&&!p.dead?p.victim()|
 G.stepSim=(dt)=>{const n=dt>.026?2:1;for(let i=0;i<n;i++)sim(dt/n)};
 // ---- frame
 const FR=new T.Frustum(),FM=new T.Matrix4(),FS=new T.Sphere();G.seen=(x,y,z,r)=>{FS.center.set(x,y,z);FS.radius=r;return FR.intersectsSphere(FS)};
-let lt=0,dprI=1;/* five steps of sharpness: drawn at DPR, gathered up to OUT; the last list is for the plain way */const DPR=[1.75,1.55,1.35,1.15,1],OUT=[3,2.6,2.2,1.8,1.5],DPR0=[2,1.7,1.4,1.15,1];const dp=()=>window.devicePixelRatio||1,outD=()=>G.taa.on?Math.min(dp(),OUT[dprI],Math.sqrt(3.2e6/(innerWidth*innerHeight))):Math.min(dp(),DPR0[dprI]),maxD=()=>G.taa.on?Math.min(outD(),DPR[dprI]):outD();
+let lt=0;/* five steps of sharpness: drawn at DPR, gathered up to OUT; the last list is for the plain way */const DPR=[1.75,1.55,1.35,1.15,1],OUT=[2.2,2.2,2,1.8,1.5],DPR0=[2,1.7,1.4,1.15,1];
+// a tablet has two or three times the pixels of a phone and much the same chip. there each step also has a most for the whole picture, in millions of pixels: drawn, gathered. phones stay well under all of them
+const PX=[3.2,2,1.45,1,.65],OPX=[3.2,2.7,2.2,1.7,1.25],touch=matchMedia('(pointer:coarse)').matches,most=L=>Math.sqrt(1e6*(touch?L[dprI]:3.2)/(innerWidth*innerHeight)),first=()=>touch&&innerWidth*innerHeight>6e5?2:1;let dprI=first();
+const dp=()=>window.devicePixelRatio||1,outD=()=>G.taa.on?Math.min(dp(),OUT[dprI],most(OPX)):Math.min(dp(),DPR0[dprI],touch?most(PX)*1.15:9),maxD=()=>G.taa.on?Math.min(outD(),DPR[dprI],touch?most(PX):9):outD();G.level=()=>dprI;
 G.resize=()=>{const w=innerWidth,h=innerHeight;G.setSize(w,h,maxD(),outD())};
 const shMap=s=>{const m=G.sun.shadow;if(m.mapSize.x!==s){m.mapSize.set(s,s);if(m.map){m.map.dispose();m.map=null}}};
-G.applyQ=()=>{const q=G.sv.q;G.taa.on=G.taa.ok&&G.sv.aa!==0;dprI=q===1?0:q===2?3:Math.min(dprI,2);shMap(dprI>2?1024:1536);G.resize()};
-// one step down when frames keep coming late, one step up when they have been on time for a while. a stutter while something loads does not count,
+G.applyQ=()=>{const q=G.sv.q;G.taa.on=G.taa.ok&&G.sv.aa!==0;dprI=q===1?0:q===2?4:clamp(G.sv.ql??first(),0,4)|0;shMap(dprI>2?1024:1536);G.resize()};
+// down when one frame in five comes late, one step up when they have all been on time for a while and nobody is fighting. a stutter while something loads does not count,
 // and neither does a phone that holds every page to thirty frames to save its battery
 const AD=G.adaptS={w:[],skip:90,md:'',good:0,since:99,hold:0,from:0,n:0};
-const step=k=>{dprI+=k;shMap(dprI>2?1024:1536);G.resize()};
-G.adapt=ms=>{const A=AD;if(G.sv.q!==0)return;if(ms>=90||G.mode!==A.md){A.skip=G.mode!==A.md?90:20;A.md=G.mode;A.w.length=0;return}if(A.skip>0){A.skip--;return}A.w.push(ms);if(A.w.length<50)return;const w=A.w.sort((a,b)=>a-b);let m=0;for(let i=0;i<44;i++)m+=w[i]/44;const even=w[43]-w[5]<4;w.length=0;A.since++;A.hold--;A.m=m;
-  if(m>20.5){A.good=0;if(A.hold>0&&A.cap)return;if(even&&Math.abs(m-33.3)<1.5){if(!A.n++)A.from=dprI;else if(dprI===4){step(Math.min(A.from,1)-dprI);A.cap=1;A.hold=400;A.n=0;return}}else A.n=0;if(dprI<4){if(A.since<16)A.hold=220;step(1);A.since=99}return}
-  if(A.cap){A.cap=0;A.hold=0}A.n=0;if(m<17.7&&dprI>0){if(++A.good>8&&A.hold<=0){A.good=0;A.since=0;step(-1)}}else A.good=0};
+const step=k=>{dprI=clamp(dprI+k,0,4);G.sv.ql=dprI;/* the next visit starts from here */AD.skip=20;shMap(dprI>2?1024:1536);G.resize()},calm=()=>!(G.mode==='game'&&G.run&&(G.run.fight||G.P&&G.P.lock));
+G.adapt=ms=>{const A=AD;if(G.sv.q!==0)return;/* every frame that long: far too much, not a stutter */if(ms<90)A.far=0;else if(G.mode===A.md&&(A.far=(A.far||0)+1)>40&&dprI<4){A.far=0;step(2);return}if(ms>=90||G.mode!==A.md){A.skip=G.mode!==A.md?90:20;A.md=G.mode;A.w.length=0;return}if(A.skip>0){A.skip--;return}A.w.push(ms);if(A.w.length<50)return;const w=A.w.sort((a,b)=>a-b);let m=0;for(let i=0;i<44;i++)m+=w[i]/44;const even=w[43]-w[5]<4;w.length=0;A.since++;A.hold--;A.m=m;
+  if(m>18.2){A.good=0;if(A.hold>0&&A.cap&&m<37)return;if(even&&Math.abs(m-33.3)<1.5){if(!A.n++)A.from=dprI;else if(dprI===4){step(Math.min(A.from,first())-dprI);A.cap=1;A.hold=400;A.n=0;return}}else A.n=0;if(dprI<4){if(A.since<16)A.hold=220*(A.back=Math.min(8,(A.back||.5)*2));/* it was better off before: wait longer each time */step(m>30&&!A.n?2:1);A.since=99}return}
+  if(A.cap){A.cap=0;A.hold=0}A.n=0;if(m<17.7&&dprI>0){if(++A.good>8&&A.hold<=0&&calm()){A.good=0;A.since=0;step(-1)}}else A.good=0};
 const sx=V3(),sy=V3();
 G.frame=function(dt){let k=1;if(slowT>0){slowT-=dt;k=slowK}G.dt=dt*k;if(!G.paused){G.stepSim(dt*k);dynTick(dt*k);U.uT.value+=dt*k}else if(G.menuCam&&G.P){U.uT.value+=dt;G.P.pose(dt);for(const b of G.bells)if(hyp(b.x-G.P.x,b.z-G.P.z)<5)b.bm.visible=b.bn.visible=false}
   if(G.menuCam&&G.P&&G.P.ghost)G.P.ghost.visible=false;
