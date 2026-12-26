@@ -1,5 +1,13 @@
 # 沉音
 
+> **要帮忙改的人和 AI 助手，从这里开始：**
+>
+> 1. 不要从 `main` 开工。`git switch next`，第三版在 [`next` 分支](https://github.com/smartLanny/chenyin/tree/next)上，几乎每个人物文件都换过。
+> 2. 先读那边的 [HANDOFF.md](https://github.com/smartLanny/chenyin/blob/next/HANDOFF.md)（做到哪了、底线、哪些地方一改就坏、怎么发布），再读 [TASKS.md](https://github.com/smartLanny/chenyin/blob/next/TASKS.md)。
+> 3. 先做 TASKS 第一部分，按顺序：键盘和鼠标，电脑大屏和横屏的界面，头目血条压住脸，把没审过的画面看一遍，寻路图断的一处，然后上线。
+> 4. PR 提到 `next`，不要提到 `main`。`main` 就是网页上正在玩的版本，合进去几分钟就更新。
+> 5. 改人物需要的设定图不在仓库里，要私下向仓库主人要一份资料包。前面这几条不需要它。
+
 手机浏览器里的单机魂类动作游戏。雾海上的阕城，只剩死人还在应声，你是来送他们下葬的人。
 
 **现在就玩：<https://smartlanny.github.io/chenyin/>**（手机横竖屏都行，建议戴耳机，关掉静音键）
@@ -42,8 +50,6 @@
 - 连战里还没有第二座城悬关的头目、新手关的当圹和路上的入侵者。
 
 ## 参与修改
-
-**第三版在 [`next` 分支](https://github.com/smartLanny/chenyin/tree/next)上接着做，改动请从那里开工，PR 也提到 `next`。** 先看那边的 [HANDOFF.md](https://github.com/smartLanny/chenyin/blob/next/HANDOFF.md)（做到哪了、怎么发布）和 [TASKS.md](https://github.com/smartLanny/chenyin/blob/next/TASKS.md)（要做的事）。
 
 写给人和 AI 助手的说明在 [AGENTS.md](AGENTS.md)，加地图、头目、人物的接口在 [DEVELOPING.md](DEVELOPING.md)。没有编译步骤，改完刷新就能看。
 

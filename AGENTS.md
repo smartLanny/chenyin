@@ -1,6 +1,12 @@
 # 给修改这个仓库的人和 AI 助手
 
-**不要从 `main` 开工。** 第三版在 [`next` 分支](https://github.com/smartLanny/chenyin/tree/next)上，几乎每个人物文件都换过。先 `git switch next`，读那边的 HANDOFF.md 和 TASKS.md，PR 提到 `next`。
+> **要帮忙改的人和 AI 助手，从这里开始：**
+>
+> 1. 不要从 `main` 开工。`git switch next`，第三版在 [`next` 分支](https://github.com/smartLanny/chenyin/tree/next)上，几乎每个人物文件都换过。
+> 2. 先读那边的 [HANDOFF.md](https://github.com/smartLanny/chenyin/blob/next/HANDOFF.md)（做到哪了、底线、哪些地方一改就坏、怎么发布），再读 [TASKS.md](https://github.com/smartLanny/chenyin/blob/next/TASKS.md)。
+> 3. 先做 TASKS 第一部分，按顺序：键盘和鼠标，电脑大屏和横屏的界面，头目血条压住脸，把没审过的画面看一遍，寻路图断的一处，然后上线。
+> 4. PR 提到 `next`，不要提到 `main`。`main` 就是网页上正在玩的版本，合进去几分钟就更新。
+> 5. 改人物需要的设定图不在仓库里，要私下向仓库主人要一份资料包。前面这几条不需要它。
 
 《沉音》是手机浏览器里的单机魂类动作游戏。three.js 加普通脚本，**没有编译步骤**，`docs/` 就是线上的样子，GitHub Pages 直接发布它。
 
