@@ -110,7 +110,7 @@ G.MINDS.bao=class{
       if(t<w-lead){const[x,z]=this.zone(ey.x+(ey.vx||0)*.12,ey.z+(ey.vz||0)*.12);this.tx=x;this.tz=z;this.fx.m.position.x=x;this.fx.m.position.z=z;if(t>w*.5){const H=r.H[i];H.to.x=damp(H.to.x,lx(x)*(tap?1:1.05),9,dt);H.to.z=damp(H.to.z,lz(z)-(tap?1.2:4.2),9,dt)}}
       if(on(w-lead)){const H=r.H[i];H.w=null;H.k=9;H.to.y+=1.3}
       if(on(w-D)){const x=lx(this.tx),z=lz(this.tz);r.H[i].w=null;if(tap)r.go(i,x,4.25,z-.15,D,{d:[0,-1,.06],f:[0,.06,1],c:0,e:EASE.i});else this.flat(i,x,z,D,EASE.i);r.leanT=[tap?.4:.5,x*.035,0];r.lk=16}
-      if(on(w)){r.H[i].k=8;this.dn[i]=tap?.5:M.rc+.3;this.boomAt(this.tx,this.tz,tap?1.7:2.75,tap);if(!p.dead&&hyp(p.x-this.tx,p.z-this.tz)<(tap?1.7:2.75)+p.r*.6)a.strike(p,M.d,M.p,this.tx,this.tz);if(!tap&&this.two&&a.state==='atk')this.wave(this.tx,this.tz,7.5,12,24,10)}}
+      if(on(w)){r.H[i].k=8;this.dn[i]=tap?.5:M.rc+.3;this.boomAt(this.tx,this.tz,tap?1.7:2.75,tap);if(!p.dead&&hyp(p.x-this.tx,p.z-this.tz)<(tap?1.7:2.75)+p.r*.6)a.strike(p,M.d,M.p,a.x,a.z);if(!tap&&this.two&&a.state==='atk')this.wave(this.tx,this.tz,7.5,12,24,10)}}
     else if(id==='wipe'||id==='wipe2'){const i=this.act;if(t<w&&t>w-.3){const k=(t-w+.3)/.3;r.H[i].to.x=Math.sin(this.a0*(1+.06*k))*14.6}
       if(t>=w&&L0<w+M.ac){const u=clamp((t-w)/M.ac),e=u*u*(3-2*u)*.6+u*.4,an=lerp(this.a0,this.a1,e),H=r.H[i];H.w=null;H.k=60;H.to.set(Math.sin(an)*14.6,1.0,2+Math.cos(an)*14.6);H.dt.set(Math.sin(an),-.03,Math.cos(an)).normalize();H.ft.set(this.sw,.25,-.1).normalize();r.leanT=[.46,-this.sw*.35*(u*2-1),0];r.lk=12;r.j=.03;this.dn[i]=0;
         const x=p.x-X0,z=p.z-Z0-2,pr=hyp(x,z),pa=Math.atan2(x,z),h=1.5/Math.max(pr,1),lo=Math.min(this.w0,an)-h,hi=Math.max(this.w0,an)+h;if(!a.hit.has(p)&&!p.dead&&pr>7.6&&pr<19&&pa>lo&&pa<hi){a.hit.add(p);const c=Math.cos(an),s=Math.sin(an);const gx=-this.sw*c+Math.sin(pa)*1.7,gz=this.sw*s+Math.cos(pa)*1.7,gl=hyp(gx,gz);a.land(p,M.d,M.p,gx/gl,gz/gl,null,{dir:[-this.sw*c,0,this.sw*s]})}
@@ -123,7 +123,7 @@ G.MINDS.bao=class{
       if(on(w-.36)){r.no.y+=0;r.head(r.no.x,r.no.y+1.1,r.no.z-1.2,.22,EASE.o)}
       if(on(w-.14)){const x=lx(this.tx),z=lz(this.tz)-2.3;r.leanT=[.34,x*.03,0];r.lk=20;r.hdT=[.04,x*.012,r.side*.12];r.hk=24;r.nw={a:r.no.clone(),b:V3(x-r.nb.x,.9-r.nb.y,z-r.nb.z),t:0,T:.14,e:EASE.i};this.hw=[x,z]}
       if(t>w-.05&&t<w+M.rc-.5&&this.hw&&!r.nw){r.no.set(this.hw[0]-r.nb.x,.9-r.nb.y+.06*Math.sin(t*3),this.hw[1]-r.nb.z)}
-      if(on(w)){this.hdn=M.rc-.35;this.boomAt(this.tx,this.tz,2.9);if(!p.dead&&hyp(p.x-this.tx,p.z-this.tz)<2.9+p.r*.6)a.strike(p,M.d,M.p,this.tx,this.tz-1);G.burst(this.tx,Y0+4.5,this.tz-2,24,5,[2.3,1.1,.3],{life:1,size:.12,up:1,g:4})}
+      if(on(w)){this.hdn=M.rc-.35;this.boomAt(this.tx,this.tz,2.9);if(!p.dead&&hyp(p.x-this.tx,p.z-this.tz)<2.9+p.r*.6)a.strike(p,M.d,M.p,a.x,a.z);G.burst(this.tx,Y0+4.5,this.tz-2,24,5,[2.3,1.1,.3],{life:1,size:.12,up:1,g:4})}
       if(on(w+M.rc-.5)){this.hdn=0;this.hw=null;r.head(0,.7,3.0,.9);r.hdT=[.05,0,0];r.hk=3;r.side=0}}
     else if(id==='slam'){if(on(.42)){for(let i=0;i<2;i++){const H=r.H[i],q=i?-1:1;H.w=null}r.leanT=[-.2,0,0]}
       if(t>.42&&t<w-.14){const u=EASE.io(clamp((t-.42)/(w-.75))),y=6.4*u,z=1.6*u;r.bell[1]=r.bellT[1]=y+(t>w-.4?Math.sin(t*50)*.06:0);r.bell[2]=r.bellT[2]=z;r.bell[3]=r.bellT[3]=-.12*u;for(let i=0;i<2;i++){const H=r.H[i],q=i?-1:1;H.to.set(q*2.95,2.7+y,4.7+z);H.k=40}r.hdT=[-.45,0,0]}
