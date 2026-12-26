@@ -16,7 +16,7 @@ const FOES=[
  ['husk',31.1,4.42,39.2,-1.7,{ph:'corner',at:[29.4,39.4,1.95],n:'蹲门的寂民',dK:1.25}],['husk',30,3,56.4,3.1],['hound',29.6,1,82,-1.4],
  // the reed bridge
  ['piper',0,0,0,0,{ph:'cross',s:1}],['piper',0,0,0,0,{ph:'cross',s:-1}],
- ['husk',21.4,5,30.6,.6],['husk',27.4,5,27.4,-.6],['piper',26,5,23.6,0],['drum',24,5,25,0,{once:'shard',it:'shard',n:'守染缸的鼓甲',hpK:1.3}],
+ ['husk',21.4,5,30.6,.6],['husk',27.4,5,27.4,-.6],['piper',26,5,23.6,0],['drum',24,5,25,0,{once:'brig',it:'brig',n:'守染缸的鼓甲',hpK:1.3}],
  ['hound',11,6,25.1,1.3],['husk',-1.5,7,22,1.5],
  ['husk',-22,1.4,37.6,1],['hound',-29,1,34,1],['hound',-30.5,1,31.5,1.2],['husk',-35,1,33,1.2],['drum',-38.5,1,26,1,{once:'elite',n:'守炉的鼓甲',it:'lead',hpK:1.5,dK:1.15,sc:1}],
  ['husk',-34,1,50,0,{off:'xiao'}],['piper',-30,1,60,-.5,{off:'xiao'}],['husk',-39,1,57,1,{off:'xiao'}],
@@ -32,15 +32,15 @@ const FOES=[
  ['hound',22.5,12,-6,-1.6],['guard',28.8,12,-10.5,-1],['husk',25,16,-19,0],['husk',19.2,18,-27.6,.6],['husk',31,18,-35,-.6],['bearer',24,18,-37,0,{pair:2}],['bearer',25.2,18,-37.4,0,{pair:2}],['piper',30.4,18,-41.5,-.3],
  // the tower of names
  ['guard',38,12,-5.4,-1.57],['husk',38,17,-17,0],['husk',37,21,-27,.4,{once:'paper',it:'paper',n:'戴纸脸的寂民',hpK:1.7,dK:1.1}],
- // boxes that were never filled
- ['jiguan',22,2,45.6,PI,{once:'mim1',it:'tally'}],['jiguan',-16.9,12,9.1,PI,{once:'mim2',it:'back',hpK:1.35,dK:1.15}],['jiguan',38.4,21,-31.6,0,{once:'mim3',it:'brand',hpK:1.75,dK:1.3}]];
+ // a box that was never filled. one for the whole city
+ ['jiguan',-16.9,12,9.1,PI,{once:'mim2',it:'back',hpK:1.35,dK:1.15}]];
 // little lies on the ground here. most things are still on whoever wore them last, or were left where a great one fell
+// one thing to a quarter, never on the road itself: it has to be fought for, or walked out of the way for. old bags may still hold what no longer lies here (rope coin salt hemp thread burner hush pair ram shard tally brand), so those stay in G.ITEMS
 const LOOT=[
- {k:'rope',it:'rope',x:-1,y:0,z:79.6},{k:'rust',it:'rust',x:15.9,y:2,z:47.7},{k:'tendon',it:'tendon',x:32.8,y:3,z:61.2},{k:'wick',it:'wick',x:18.85,y:22,z:-15.55},{k:'coin',it:'coin',x:39.6,y:17,z:-16.4},{k:'salt',it:'salt',x:-10,y:26,z:-62.5,c:PI/2},
+ {k:'rust',it:'rust',x:15.9,y:2,z:47.7},{k:'tendon',it:'tendon',x:32.8,y:3,z:61.2},{k:'wick',it:'wick',x:18.85,y:22,z:-15.55},
  {k:'thin',it:'thin',x:30.5,y:9,z:11.6,c:-PI/2,b:'hounds'},{k:'first',it:'first',x:-41.8,y:22,z:-10.4,b:'heng'},{k:'hoof',it:'hoof',x:16.3,y:-6.5,z:61,c:0,b:'shades'},{k:'tear',it:'tear',x:-46.3,y:1,z:59.6,c:PI/2,b:'xiao'},
  // the ones laid down with some care, in boxes
- {k:'brig',it:'brig',x:-10.7,y:2,z:34.9,c:PI/4},{k:'plate',it:'plate',x:-42.5,y:1,z:21.5,c:PI/2},{k:'hemp',it:'hemp',x:11.8,y:18,z:-27.6,c:0},{k:'thread',it:'thread',x:9,y:20,z:-41.1,c:-PI/2},
- {k:'burner',it:'burner',x:-22.1,y:-6,z:63.5,c:PI/4},{k:'doll1',it:'doll',x:-21.2,y:1,z:97.3,c:2.4},{k:'hush',it:'hush',x:-3.2,y:7,z:24.4,c:PI/2},{k:'pair',it:'pair',x:19.7,y:12,z:-12.2,c:PI/4},{k:'ram',it:'ram',x:-6,y:14,z:-27.1,c:PI/2}];
+ {k:'plate',it:'plate',x:-42.5,y:1,z:21.5,c:PI/2},{k:'doll1',it:'doll',x:-21.2,y:1,z:97.3,c:2.4}];
 // each city has its own: G.CAST[id]={foes,loot}. G.city says which of them stands
 const CAST=G.CAST=Object.assign(G.CAST||{},{que:{foes:FOES,loot:LOOT}}),foesOf=()=>(CAST[G.city]||CAST.que).foes,lootOf=()=>(CAST[G.city]||CAST.que).loot;
 // ---- who carries what for the whole city. x y z where they stand, c the middle of the place, in: where a night of fights sets you down
@@ -57,7 +57,7 @@ G.BOSSES={
 const BO=G.BOSSES;for(const k in BO)BO[k].id=k;
 G.bossName=id=>BO[id].nd||G.MONSTERS[BO[id].k].n;G.bossList=()=>Object.values(BO).filter(D=>(D.city||'que')===G.city).sort((a,b)=>a.ord-b.ord);
 // ---- saved progress, one road per fighter
-const fresh=id=>({lv:{vit:0,str:0,end:0},souls:0,eq:{...G.START_FOR[id]},inv:[...new Set(Object.values(G.START_FOR[id]).filter(Boolean))],got:{},bell:'quay',bells:{},gate:false,boss:{},curse:null,curses:[],sealed:[],drop:null,deaths:0,time:0,cyc:0,tut:0,kills:0,doors:{},fv:4});
+const fresh=id=>({lv:{vit:0,str:0,end:0},souls:0,eq:{...G.START_FOR[id]},inv:[...new Set(Object.values(G.START_FOR[id]).filter(Boolean))],got:{},bell:'quay',bells:{},gate:false,boss:{},curse:null,curses:[],sealed:[],drop:null,deaths:0,time:0,cyc:0,tut:0,kills:0,doors:{},fv:5});
 G.road=id=>G.sv.road[id]||(G.sv.road[id]=fresh(id));G.newRoad=id=>(G.sv.road[id]=fresh(id));
 G.roadLv=R=>1+R.lv.vit+R.lv.str+R.lv.end;
 G.sheetFor=(id,R,eq)=>{const s=G.sheet(id,eq||R.eq,R.lv,R.curse);if(R.curse!=='hunger')s.heals+=R.sealed.length;return s};
@@ -102,7 +102,7 @@ G.windOn=(w,on)=>{w.on=on;setObs(w.obs,on,.42)};
 // ---- the journey itself
 const setMany=(o,b)=>{for(const d of G.doors){const on=b(d);d.k=on?1:0;setObs(d.obs,!on,.5)}};
 class Run{
-  constructor(id,rush){this.id=id;this.rush=rush||null;const R=this.R=rush?rush.R:G.road(id);if(!R.doors)R.doors={};if(R.fv!==4){R.fv=4;R.down=[]}
+  constructor(id,rush){this.id=id;this.rush=rush||null;const R=this.R=rush?rush.R:G.road(id);if(!R.doors)R.doors={};if(R.fv!==5){R.fv=5;R.down=[]}
     this.time=0;this.fight=false;this.hitT=0;this.ctx=null;this.ctxT=0;this.seen=new Set();/* what the map may show: places walked, keepers met */if(!rush&&!R.sa){R.sa={};if(R.time>240)R.all=1}this.shots=0;this.bs={};this.boss=null;this.B=null;this.rem=[];G.applyNight(G.NIGHTS[0]);U.uFogY.value=-1.4;
     const s=this.sheet=G.sheetFor(id,R),look=G.lookOf(R.eq);const B=this.bell();const p=this.p=G.P=new G.Actor(id,{isP:1,pal:look,x:B.x,y:B.y,z:B.z,yaw:PI,name:'你'});p.palK=look;G.applySheet(p,s);p.tier=G.tierOf(id,G.roadLv(R));p.curse=R.curse;this.place(B);if(!rush)this.resume();
     this.foes=rush?[]:foesOf().map(([k,x,y,z,yaw,o={}])=>{let g=G.ground(x,z,y,1.6,1.6);
@@ -142,7 +142,7 @@ class Run{
     // two who carried together: the one who is left does not take it well
     if(v.pair)for(const f of this.foes)if(f.a&&f.a!==v&&f.a.pair===v.pair&&!f.a.dead)G.after(.45,()=>f.a.ai.grieve&&f.a.ai.grieve(v));
     // after a finishing blow the voices wait until the picture has been seen
-    if(v.ex)G.after(.5,drop);else drop();if(v.once){R.got[v.once]=1;this.save()}if(v.f0&&v.f0.o.it){const it=v.f0.o.it;G.after(v.ex?1.5:1,()=>this.take({k:v.once,it,x:v.x,y:v.y,z:v.z}))}else if((v.id==='bearer'||v.id==='guard')&&Math.random()<.12)G.after(v.ex?1.5:1,()=>this.take({it:'doll',x:v.x,y:v.y,z:v.z}));if(G.P.lock===v)G.relock(v)}
+    if(v.ex)G.after(.5,drop);else drop();if(v.once){R.got[v.once]=1;this.save()}if(v.f0&&v.f0.o.it){const it=v.f0.o.it;G.after(v.ex?1.5:1,()=>this.take({k:v.once,it,x:v.x,y:v.y,z:v.z}))}else if((v.id==='bearer'||v.id==='guard')&&!R.inv.includes('doll')&&Math.random()<.06)G.after(v.ex?1.5:1,()=>this.take({it:'doll',x:v.x,y:v.y,z:v.z}));if(G.P.lock===v)G.relock(v)}
   // the paper man with his name on it goes instead
   burnDoll(){const R=this.R,p=this.p;if(R.more>0)R.more--;else{R.inv=R.inv.filter(i=>i!=='doll');for(const k of['ring','ring2'])if(R.eq[k]==='doll')R.eq[k]=null;this.refit()}G.after(.35,()=>{for(let i=0;i<40;i++)G.spark(p.x+(Math.random()-.5)*.7,p.y+.2+Math.random()*.9,p.z+(Math.random()-.5)*.7,(Math.random()-.5)*.6,.8+Math.random()*1.6,(Math.random()-.5)*.6,.9+Math.random()*.8,.1+Math.random()*.16,i%3?[2.2,1.1,.35]:[.5,.45,.4],i%3?0:1,{dr:.4,a:.8});G.light(p.x,p.y+.8,p.z,[2.2,1.1,.4],7,1.4,1.4)})}
   bossDown(B){const R=this.R,v=B.a,D=B.D;this.fight=false;G.shots.length=G.shocks.length=0;G.slow(.2,1.3);G.setLock(null);G.audio.section('result');G.sfx&&G.sfx.bossDie();for(const k of B.kin)if(!k.dead)k.lieDown&&k.lieDown();this.after=2.4;this.fell=B;if(D.k==='bao'){this.after=0;G.after(1.15,()=>G.endFall(this,B))}
