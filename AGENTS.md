@@ -89,6 +89,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 小约定：狗会倒地、弹开计数、船钥匙的提示、连战九场 | `small`、`dog`、`tow qian t` |
 | 难度、退出、动作有没有单帧跳 | `diff`、`quit`、`heft` |
 | 某个头目的动作 | `bmv heng heng 0,1,2`，逐帧拼成 `tmp/bmv.jpg` |
+| 落点的红圈、出招时往前走多远 | `ring`（每一招都量，圈和震开的地方差多少），只量一个写 `ring mu` |
 | 死亡、诅咒、重打、读档 | `flow`、`map_save` |
 | 宝箱、埋伏、对话、新手关、船 | `chest`、`map_trap`、`folk`、`iwall`、`iback`、`kt` |
 | 换城 | `city`、`xuan_travel`、`xuan_death`、`xuan_fight` |
