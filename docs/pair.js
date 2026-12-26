@@ -3,7 +3,7 @@
 'use strict';
 {
 const V=G.PAIR,Y=V.y,LAMP=V.lamp,E={},ORD=[1,0,2],cell=[];
-let t=-1,sw=null,ring=0;
+let t=-1,sw=null,ring=0,kn=0;
 V.open=()=>t>=0;
 const mid={x:0,y:Y+1,z:-50.4,s:1.2};
 // ---- the stone between the hall and the room, as the lens and the darts know it
@@ -28,14 +28,17 @@ const open=(M,i)=>{ORD.length=0;ORD.push(i,...(i===1?[0,2]:i===0?[1,2]:[1,0]));s
 // ---- what a pipe answers when it is struck. i counts all nine from the left
 const say=(i,x,z,y=21.6)=>{if(G.time-ring<.12)return;ring=G.time;const s={x,y,z,s:1};if(i>2&&i<6){G.sfx&&G.sfx.wood(s,1.2);G.dust(x,Y,z+.45,5,.8,.4)}else{G.sfx&&G.sfx.tinkle(s,1.5);G.burst(x,y,z+.42,6,2.4,[1.6,1.2,.6],{life:.25,size:.06})}};
 const P9=Array.from({length:9},(_,i)=>[i-4,-50.6-.12*Math.abs(i-4)]);
-G.hook('tick',(M,dt)=>{const p=M.p;if(!p)return;
+G.hook('tick',(M,dt)=>{const p=M.p;if(!p)return;if(M.rush){if(t>=0)set(0);return}
   if(t>=0){if(t<9){const a=t;t+=dt;lay();ORD.forEach((i,n)=>{const s=.18+n*.52,q=V.pipes[i],o={x:q[0],y:Y,z:q[1],s:1.1};if(a<=s&&t>s){G.sfx&&G.sfx.slide(o,1.35);G.shakeAt(mid,.16)}if(t>s&&t<s+1.35&&Math.random()<dt*16)G.dust(o.x,Y,o.z+.3,2,1.1,.55);if(a<=s+1.33&&t>s+1.33){G.sfx&&G.sfx.thump(o,1);G.shakeAt(mid,.22)}});
       if(a<1.4&&t>=1.4){stone(false);G.sfx&&G.sfx.draft(mid)}}return}
-  if(M.rush||p.dead||Math.abs(p.y-20)>1.6)return;
+  if(p.dead||Math.abs(p.y-20)>1.6)return;
+  // some of them can step through things. whoever stands behind the pipes has opened them. (the side stairs begin at 4.9)
+  if(p.z<-50&&p.z>-56.5&&Math.abs(p.x)<4.2){const i=clamp(Math.round(p.x)+1,0,2);say(3+i,i-1,-50.6);return open(M,i)}
   if(Math.abs(p.x)<6&&p.z<-46&&p.z>-50.4){
     const m=p.mv;if(p.state==='atk'&&m&&p.t>=p.wt&&p.t<=p.wt+m.ac/p.sp+dt&&p.hit!==sw){const R=m.re>0?m.re*p.s+.15:1.5/* a dart let go right in front of it is gone before anybody sees it */;let b=-1,bs=1e9;P9.forEach(([x,z],i)=>{const dx=x-p.x,dz=z-p.z,d=hyp(dx,dz)-.4,a=Math.abs(angDiff(p.yaw,Math.atan2(dx,dz)));if(d<R&&a<.75&&d+a*1.6<bs){bs=d+a*1.6;b=i}});
       if(b>=0){sw=p.hit;say(b,...P9[b]);/* whoever is busy with somebody else hears the difference and no more */if(b>2&&b<6&&!p.lock)return open(M,b-3)}}
-    if((p.state==='evade'||p.state==='blink'||p.state==='flash')&&p.z<-49.5&&Math.abs(p.x)<1.5||p.z<-50){const i=clamp(Math.round(p.x)+1,0,2);say(3+i,i-1,-50.6);return open(M,i)}}
+    // rolled into: the same rule. one knock for one roll
+    const go=p.state==='evade'||p.state==='blink'||p.state==='flash';if(!go)kn=0;else if(p.z<-49.5&&Math.abs(p.x)<1.5){const i=clamp(Math.round(p.x)+1,0,2);if(!kn)say(3+i,i-1,-50.6);kn=1;if(!p.lock)return open(M,i)}}
   for(const s of G.shots)if(s&&s.by&&s.by.isP&&s.z<-49.3&&s.z>-50.9&&Math.abs(s.x)<4.4&&s.y>20&&s.y<25){const i=clamp(Math.round(s.x)+4,0,8);if(s.pr9)continue;s.pr9=1;say(i,i-4,-50.6,s.y);if(i>2&&i<6&&!p.lock)return open(M,i-3)}});
 
 // ---- the flame. it has burned all this time, and it leans when somebody opens
