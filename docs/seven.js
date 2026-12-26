@@ -33,17 +33,19 @@ const fire=a=>{G.scene.remove(a.mesh);if(a.ghost)G.scene.remove(a.ghost);if(a.ca
 let undo=null;{const o0=G.cineOff;G.cineOff=()=>{if(undo)undo();o0()}}
 S7.film=(M,a,over,crowd)=>{const p=G.P,r=a.rig,[X0,Y0,Z0]=G.TITAN.SEAT,LS=innerWidth>innerHeight,say=G.cap,AT=LIST.map(q=>G.BOSSES[q[1]].rem),C=IDS.map(c=>{const q=hue(c),m=Math.max(...q);return q.map(v=>v/m*1.25)});
   const LAND=[.9,1.45,2,2.55,3.1,3.65,4.2],HIT=[8.7,13.4,15.5,18.6,21.8,24,27.2],EV=[];let lao=null;const boat=G.quayBoat,old=G.folks.find(f=>f.id==='lao'),w0=old&&old.when;
-  p.reset(.2,Y0,-80.4,0);p.state='act';p.t=0;p.aT=99;p.aP=ABOARD;
+  // the shots on the summit are measured from his seat, so that they move with it
+  const by=q=>q.map((v,i)=>i<6?v+G.TITAN.SEAT[i%3]:v);
+  p.reset(X0+.2,Y0,Z0+14,0);p.state='act';p.t=0;p.aT=99;p.aP=ABOARD;
   // he has no hand free, so it is the forehead
   HIT.forEach((t,i)=>EV.push([t-.8,()=>{r.lk=r.hk=4;r.head(0,.7,-.3,.6);r.leanT=[.02,0,0];r.hdT=[.12,0,0]}],[t-.17,()=>{r.lk=r.hk=12;r.head(0,-1.5,2.5,.17,u=>u*u);r.leanT=[.3,0,0];r.hdT=[.95,0,0]}],
     [t,()=>{const b={x:p.x,y:p.y,z:p.z};r.j=.09;G.sfx&&(G.sfx.bell(b),G.sfx.knock(b));G.shake(i?.08:.22);r.world(2,0,2.2,1.6,A0);G.ringFx(X0,Y0,Z0+3.5,2,i?15:11,1.6,[1.2,.95,.5],.7);G.light(A0.x,A0.y,A0.z+1.5,GOLD,16,.9,1.6);if(!i)G.burst(A0.x,A0.y,A0.z+.4,18,3,GOLD,{life:.7,size:.1});const q=AT[i];G.ringFx(q[0],Math.max(q[1],-1.2),q[2],1,16,2,C[i],1)}],
     [t+.5,()=>{r.lk=r.hk=3;r.head(0,0,0,1.1);r.leanT=[.14,0,0];r.hdT=[.4,0,0]}]));
   undo=()=>{undo=null;if(old)old.when=w0;if(lao){fire(lao);lao=null}haze(p,G.U.uFogY);p.posK=null;p.walkThru=0};const clean=()=>{undo();p.state='free';G.focus=p;M.R.curse=null;M.refit()};
   G.film({T:49,skip:1,boat:1,fc:[.93,.88,.78],fade:[[0,.8,1,0],[36.2,37,0,1],[37.2,38.4,1,0],[47,48.8,0,1]],end:()=>{clean();over()},shots:[
-    [0,7,[1.5,31.1,-74.2,.1,LS?31.7:32.2,-84,56],[1.1,31.2,-75.6,.1,LS?31.9:32.5,-84,54],lin],
-    [7,3.8,[-4.6,32.6,-77.4,.1,36,-90,58],[-4.2,32.4,-78.2,.1,35.8,-90,56],lin],
+    [0,7,by([1.5,1.1,20.2,.1,LS?1.7:2.2,10.4,56]),by([1.1,1.2,18.8,.1,LS?1.9:2.5,10.4,54]),lin],
+    [7,3.8,by([-4.6,2.6,17,.1,6,4.4,58]),by([-4.2,2.4,16.2,.1,5.8,4.4,56]),lin],
     [10.8,20.2,LS?[-6,30,142,-4,12,-10,52]:[0,56,138,-4,8,-10,56],LS?[-5,27,133,-5,12,-10,51]:[-5,69,172,-7,4,0,60],LS?EASE.io:lin],
-    [31,6,LS?[4.6,31.6,-68.4,0,35.2,-91,62]:[3.4,31.5,-73.4,0,34.6,-91,60],LS?[4,31.6,-69.8,0,34.8,-91,60]:[2.8,31.5,-74.8,0,34.2,-91,58],lin],
+    [31,6,by(LS?[4.6,1.6,26,0,5.2,3.4,62]:[3.4,1.5,21,0,4.6,3.4,60]),by(LS?[4,1.6,24.6,0,4.8,3.4,60]:[2.8,1.5,19.6,0,4.2,3.4,58]),lin],
     [37,5.4,[-10.4,.5,122.6,-5.4,LS?-.2:.6,113,50],[-11.2,.5,121.8,-6.6,LS?-.2:.6,113,50],lin],
     [42.4,6.4,LS?[-7,3.3,84.6,-11.2,1.5,105,48]:[-7,3.5,84.8,-12,1.2,105,56],LS?[-7,3.5,84.4,-11.4,1.6,105,46]:[-6.9,3.7,84.6,-12,1.4,105,54],lin]],
    tk:(t,dt)=>{
@@ -56,11 +58,11 @@ S7.film=(M,a,over,crowd)=>{const p=G.P,r=a.rig,[X0,Y0,Z0]=G.TITAN.SEAT,LS=innerW
      if(t>28&&t<31&&R()<dt*20)crowd(1);
      if(t>32.6&&t<37&&R()<dt*26)G.spark((R()-.5)*9,Y0+1+R()*8,Z0+3+(R()-.5)*5,(R()-.5)*.3,1+R()*1.4,.3,2.6,.12+R()*.12,GOLD,0,{dr:.2});
      if(lao){const u=clamp((t-38.6)/9.4),e=u*u*(1.4-.4*u),x=-4.6-e*10,y=-2.12+Math.sin(G.time*1.1)*.05,z=113.6+e*10,w=2.27,s=Math.sin(w),c=Math.cos(w);boat.visible=true;boat.position.set(x,y,z);boat.rotation.set(Math.sin(G.time*.8)*.018,w,Math.sin(G.time*.63)*.03,'YXZ');G.light(x-s*3.7,y+2.45,z-c*3.7,[1.7,1.05,.42],8,0,1.3);
-       p.state='leap';p.walkThru=1;p.t=0;p.x=x-s*.8;p.y=p.ly=y+.42;p.z=z-c*.8;p.lp={x0:p.x,y0:p.y,z0:p.z,x1:p.x,y1:p.y,z1:p.z,T:9};p.yaw=p.faceT=w+PI;lao.x=x+s*1.35;lao.y=y+.42;lao.z=z+c*1.35;lao.yaw=lao.homeYaw=w+PI;lao.t+=dt;lao.pose(dt);
+       p.hp=p.hpM;p.state='leap';p.walkThru=1;p.t=0;p.x=x-s*.8;p.y=p.ly=y+.42;p.z=z-c*.8;p.lp={x0:p.x,y0:p.y,z0:p.z,x1:p.x,y1:p.y,z1:p.z,T:9};p.yaw=p.faceT=w+PI;lao.x=x+s*1.35;lao.y=y+.42;lao.z=z+c*1.35;lao.yaw=lao.homeYaw=w+PI;lao.t+=dt;lao.pose(dt);
        if(u>0&&R()<.4)G.spark(x+s*3.3+(R()-.5),y+.1,z+c*3.3+(R()-.5),s*.4,.05,c*.4,2.2,.5,[.5,.46,.42],1,{a:.22,gs:1})}},
    ev:[...EV,...LAND.map((t,i)=>[t,()=>{G.ringFx(p.x,p.y,p.z,.3,3.4,.9,C[i],.7);G.light(p.x,p.y+1.2,p.z,C[i],8,.7,1.6);G.sfx&&G.sfx.curse(p);G.shake(.06)}]),
      [1.2,()=>say('你没有接')],[4.3,()=>say('人手齐了')],[6.7,()=>say('')],
      [11.2,()=>say('喊到第四声。山下有人答了：在')],[14.6,()=>say('衣裳穿好了。饭也供上了')],[18.8,()=>say('灯点上了。狗也喂过了')],[23.2,()=>say('九日到了。坟也挖好了')],[27.4,()=>say('后头跟着五个人。有一个走路像你')],[30.6,()=>say('')],
-     [31,()=>{r.nw=null;r.head(0,0,0,.1);r.lk=r.hk=.8;r.hdT=[.5,0,0];r.leanT=[.16,0,0];p.reset(-.6,Y0,-80.6,PI)}],[31.6,()=>say('轮到他，没有名字可喊。他松开了手')],[33.2,()=>{r.bk=1.4;r.bellT=[0,-.5,1.1,0];r.hdT=[.72,0,0];r.leanT=[.24,0,0];for(let i=0;i<2;i++){const q=i?-1:1;r.go(i,q*4.8,1.9,6.4,2.8,{d:[q*.12,-.1,1],f:[0,-1,.1],c:.12})}}],[36,()=>say('')],
+     [31,()=>{r.nw=null;r.head(0,0,0,.1);r.lk=r.hk=.8;r.hdT=[.5,0,0];r.leanT=[.16,0,0];p.reset(X0-.6,Y0,Z0+13.8,PI)}],[31.6,()=>say('轮到他，没有名字可喊。他松开了手')],[33.2,()=>{r.bk=1.4;r.bellT=[0,-.5,1.1,0];r.hdT=[.72,0,0];r.leanT=[.24,0,0];for(let i=0;i<2;i++){const q=i?-1:1;r.go(i,q*4.8,1.9,6.4,2.8,{d:[q*.12,-.1,1],f:[0,-1,.1],c:.12})}}],[36,()=>say('')],
      [37,()=>{if(!boat)return;if(old)old.when=()=>false;lao=hire();haze(lao,{value:-4.6});haze(p,{value:-4.6});p.posK=()=>[ABOARD,9];p.reset(-4,-1.6,112.8,0);G.cine().open=1}],[38.2,()=>say('绳上第六个结，他没有打')],[42.1,()=>say('')],[43,()=>say('他问你叫什么。你答不上来')],[47.4,()=>say('')]]})};
 }

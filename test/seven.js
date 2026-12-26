@@ -28,7 +28,8 @@ const { start } = require('./n');
   // 山顶
   for (const [n, o, want] of [['全封着', { sealed: ALL }, '人手不齐，还缺七样，都封着'], ['差一样', { curses: ALL.slice(1) }, '人手不齐，还缺一样，还留在原地'], ['三种都有', { curses: ALL.slice(3), sealed: ['thunder'], boss: { ...BOSS, robe: 0 } }, '人手不齐，还缺三样。一样封着，一样留在原地，一样没遇到']]) {
     await go({ boss: BOSS, ...o }); await peak(); ok('山顶，' + n, await R(() => { const b = document.querySelector('[data-e=chu]'); return [b.className, b.querySelector('span').textContent]; }), ['no', want]); if (n === '三种都有') await r.shot('sv_lack');
-    await tap('[data-e=chu]'); ok('点了没有反应', await R(() => [!!document.querySelector('[data-e=chu]'), G.run.R.ended || null]), [true, null]); await R(() => { G.ui.close(); G.cineOff(); });
+    await tap('[data-e=chu]'); ok('点了没有反应', await R(() => [!!document.querySelector('[data-e=chu]'), G.run.R.ended || null]), [true, null]);
+    { const T = [await see('[data-e=chu] span')]; await tap('[data-e=chu]'); T.push(await see('[data-e=chu] span')); ok('点一下，写明去哪里补', T, { 全封着: ['封着的，歇息时可以在归钟前拆开', want], 差一样: ['留在原地的，回去碰它就行', want], 三种都有: ['封着的，歇息时可以在归钟前拆开', '留在原地的，回去碰它就行'] }[n]); if (n === '三种都有') await r.shot('sv_hint'); } await R(() => { G.ui.close(); G.cineOff(); });
   }
 
   // 演一遍
@@ -38,7 +39,7 @@ const { start } = require('./n');
   ok('结局页没有名字', await R(() => { const t = document.querySelector('#scr').innerText; return [t.includes('出殡'), t.includes('城空了'), /寻，/.test(t), !!document.querySelector('.nn')]; }), [true, true, false, true]);
   await tap('[data-s]'); await r.run(1); ok('留在山顶，人还站得住', await R(() => [G.mode, G.P.state, +G.P.y.toFixed(1), G.P.posK, G.U.uFogY.value, !!G.folkAt('lao')]), ['game', 'free', 30, null, -1.4, false]);
   await R(() => G.closing('chu')); await r.run(41, 15); await R(() => G.filmEnd()); ok('坐船的时候跳过，也收拾干净', await R(() => [G.P.walkThru, G.P.posK, G.U.uFogY.value, G.folks.find(f => f.id === 'lao').when(G.run)]), [0, null, -1.4, true]);
-  await R(() => { G.ui.close(); G.closing('chu'); }); await r.run(41, 15); await R(() => { G.run.save(); G.ui.title(); }); await r.run(.5); ok('坐船的时候回标题，老船工还在岸上，不会停在水里', await R(() => [G.folks.find(f => f.id === 'lao').when({}), JSON.parse(localStorage.getItem('chenyin.save.v2')).road.xun.at.y]), [true, 30]);
+  await R(() => { G.ui.close(); G.closing('chu'); }); await r.run(47.6, 15); ok('船开远了，不会当成到了空冢，也不掉血', await R(() => [Object.keys(G.run.bs), G.run.p.hp > G.run.p.hpM - 1]), [['bell'], true]); await R(() => { G.run.save(); G.ui.title(); }); await r.run(.5); ok('坐船的时候回标题，老船工还在岸上，不会停在水里', await R(() => [G.folks.find(f => f.id === 'lao').when({}), JSON.parse(localStorage.getItem('chenyin.save.v2')).road.xun.at.y]), [true, 30]);
   await R(() => G.ui.start('xun')); await r.run(1); await R(() => { G.readInput = () => { }; G.ui.endPage('chu'); });
   await tap('[data-n]'); await r.run(1); ok('再走一轮，从头数', await R(() => [G.run.R.cyc, G.run.R.curses.length, G.run.R.guide.s]), [1, 0, { met: 1 }]);
   ok('墙上的人有了脸', await R(() => G.seven.seen()));
