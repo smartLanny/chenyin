@@ -89,6 +89,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 死亡、诅咒、重打、读档 | `flow`、`map_save` |
 | 宝箱、埋伏、对话、新手关、船 | `chest`、`map_trap`、`folk`、`iwall`、`iback`、`kt` |
 | 换城 | `city`、`xuan_travel`、`xuan_death`、`xuan_fight` |
+| 坐吊篮、索道、棺材电梯、船 | `ride`（人站稳，没有脚步声；穿过风幕时仍然是走） |
 | 路上的故事 | `story1`、`story2` |
 | 连战、结局 | `rush`、`rush_bell`、`ending pick xun e` |
 | 三角形数量 | `perf` |
