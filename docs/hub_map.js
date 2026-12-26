@@ -14,7 +14,7 @@ G.ext.floors.push(({rect,circ,seg,AREAS})=>{
   AREAS.yi={n:'义庄',fl:12,wall:STONE,pave:0x8a8376,c:0};AREAS.reed={n:'苇桥',fl:4,wall:0x6f6a58,pave:0x7d7058,c:0};
   seg('yi',-4,0,81.4,-4,1,85.2,5);rect('yi',-4,1,92,19,14);seg('yi',-4,1,98.8,-4,.4,106,3);circ('yi',-4,.4,109,3.4);
   // up to the dyers past the washing stage
-  seg('dyers',5.4,1,92,27,1,84,3.2);rect('dyers',29.5,1,81.5,6.5,7);seg('dyers',30,1,78.1,31,3,62.4,3.2);rect('dyers',31,3,58,8,9);seg('dyers',...W0,...W1,3.2);rect('dyers',NICHE.x,NICHE.y,NICHE.z,2.4,2.6,{nd:1});
+  seg('dyers',5.4,1,92,27,1,84,3.2);rect('dyers',29.5,1,81.5,6.5,7);seg('dyers',30,1,78.1,31,3,62.4,3.2);rect('dyers',31,3,58,8,9,{redo:1});seg('dyers',...W0,...W1,3.2);rect('dyers',NICHE.x,NICHE.y,NICHE.z,2.4,2.6,{nd:1});
   // over the reeds to the works
   seg('reed',Q.x,1,Q.z,Q.ex,1,Q.ez,2.3,{nd:1});rect('reed',-36,1,87,5.6,5.6,{nd:1});seg('reed',-36.2,1,84.3,-38.6,1,65.8,2.6,{nd:1});
   for(const r of RAFTS){const[a,b]=on(RAFT[0],r.s*.9),[c,d]=on(RAFT[0],r.s*(RAFT[1]-1));seg('reed',a,1,b,c,1,d,1.1,{nd:1});circ('reed',r.x,1,r.z,1.7,{nd:1})}});

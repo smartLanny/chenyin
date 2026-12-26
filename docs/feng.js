@@ -4,7 +4,7 @@
 {
 const T=THREE,MO=G.MONSTERS,MV=G.MOVES,A=G.poseAim,P=o=>Object.assign({},G.POSE0,o),R=()=>Math.random(),V=V3(),U=V3(),A1={armor:1};
 const mv=(k,wu,ac,rc,d,p,re,o={})=>Object.assign({k,wu,ac,rc,d,p,st:0,re,...A1},o);
-const C=[-35,26,-56],Y0=C[1],RIM=15.1,BLUE=[1.1,1.65,2.5],PALE=[.55,.85,1.35],RED=[2.6,.42,.16];
+const C=G.ZHAO,Y0=C[1],RIM=15.1,BLUE=[1.1,1.65,2.5],PALE=[.55,.85,1.35],RED=[2.6,.42,.16];
 const inside=(x,z,r=RIM)=>{const dx=x-C[0],dz=z-C[2],d=hyp(dx,dz);return d>r?[C[0]+dx/d*r,C[2]+dz/d*r]:[x,z]};
 const live=()=>G.run&&G.run.fight&&G.run.B&&G.run.B.id==='feng';
 G.GLOW.feng=BLUE;
@@ -312,7 +312,7 @@ if(G.VIC)G.VIC.feng={open:(t,x)=>[x.mtd?M0:F0,9],
   if(fin){const y=x.y+(x.mtd?3.2:2.1);G.after(.09,()=>{skyBolt(x.x,x.z,1.05,y-.25);thunder(x,1.2);G.light(x.x,y+1.5,x.z,BLUE,15,.6,2.6);G.shake(.5);G.burst(x.x,y,x.z,30,8,BLUE,{life:.6,size:.15,kind:3});G.crack(x.x,x.y,x.z,3,PALE)})}},
  tick(x,t,H,dt){if(t>H[H.length-1][0]&&R()<dt*60){x.rig.world(1,(R()-.5)*.5,R()*.6,(R()-.5)*.4,V);G.spark(V.x,V.y,V.z,(R()-.5)*3,(R()-.2)*3,(R()-.5)*3,.25,.10,BLUE,3)}}};
 // ---------- where he stands, and what he leaves
-G.BOSSES.feng={id:'feng',ord:3.5,k:'feng',x:-35,y:26,z:-62,yaw:0,c:[-35,-56],sr:12.6,qr:18.4,in:[-26.1,26,-46.6,-2.38],back:[-17,21,-37],curse:'thunder',line:'他喊了太久，回应他的只有雷',word:'三声喊完，没有应',down:'风停了，名字落回地上',rem:[-35,26,-56],lazy:1,view:'ride',cut:[-35,-56,16.3],
-  due:(M,p)=>M.R.boss.mu&&hyp(p.x+35,p.z+56)<52};
-if(!G.winds.some(w=>w.b==='feng'))G.winds.push({b:'feng',x:-24.3,y:26,z:-44.7,a:.76,w:4.4,go:1,c:1});
+G.BOSSES.feng={id:'feng',ord:3.5,k:'feng',x:-44,y:30,z:-92,yaw:0,c:[-44,-86],sr:12.6,qr:18.4,in:[-38.7,30,-74.3,-2.72],back:[-28.5,25.5,-52.5],curse:'thunder',line:'他喊了太久，回应他的只有雷',word:'三声喊完，没有应',down:'风停了，名字落回地上',rem:[-44,30,-86],lazy:1,view:'ride',cut:[-44,-86,16.3],
+  due:(M,p)=>M.R.boss.mu&&hyp(p.x-C[0],p.z-C[2])<57};
+if(!G.winds.some(w=>w.b==='feng')){const{head:H,a}=G.ZHAO_WAY;G.winds.push({b:'feng',x:H[0]-Math.cos(a)*.4,y:H[1],z:H[2]-Math.sin(a)*.4,a:PI/2-a,w:4.4,go:1,c:1})}
 }

@@ -34,14 +34,21 @@ const FOES=[
  // the tower of names
  ['guard',38,12,-5.4,-1.57],['husk',38,14.35,-11.5,0],['husk',38,17,-18.2,0,{once:'paper',it:'paper',n:'戴纸脸的寂民',hpK:1.7,dK:1.1}],
  // a box that was never filled. one for the whole city
- ['jiguan',-16.9,12,9.1,PI,{once:'mim2',it:'back',hpK:1.35,dK:1.15}]];
+ ['jiguan',-16.9,12,9.1,PI,{once:'mim2',it:'back',hpK:1.35,dK:1.15}],
+ // the roads that were paced out later. added at the end, so that a save still knows who lies where. nobody within twenty metres of a great one
+ ['guard',3.6,30,-79.4,0],['husk',-4.2,30,-80.4,.4],['piper',18.6,35,-95.4,-.6],['bearer',20.6,35,-91.8,-2.6],
+ ['husk',-27.4,25.5,-53.4,.6],['piper',-30.2,25.5,-54.2,.5],
+ ['hound',46,3,23,-1.5],['hound',43.6,3,25.8,-1.6],['husk',20.6,9,9.6,1.2],['husk',25.4,9,14.4,-1.4],
+ ['husk',50.5,2.4,56.6,.6],['husk',55,2.4,64,-2.2],['hound',57.4,2.4,58.6,-1.6]];
 // little lies on the ground here. most things are still on whoever wore them last, or were left where a great one fell
 // one thing to a quarter, never on the road itself: it has to be fought for, or walked out of the way for. what no longer lies here is on 贾's shelf (road.js), all but 合葬环, and old bags may still hold any of it
 const LOOT=[
- {k:'rust',it:'rust',x:15.9,y:2,z:47.7},{k:'tendon',it:'tendon',x:32.8,y:3,z:61.2},{k:'wick',it:'wick',x:18.85,y:22,z:-15.55},
- {k:'thin',it:'thin',x:30.5,y:9,z:11.6,c:-PI/2,b:'hounds'},{k:'first',it:'first',x:-41.8,y:22,z:-10.4,b:'heng'},{k:'hoof',it:'hoof',x:16.3,y:-6.5,z:61,c:0,b:'shades'},{k:'tear',it:'tear',x:-46.3,y:1,z:59.6,c:PI/2,b:'xiao'},
+ {k:'rust',it:'rust',x:15.9,y:2,z:47.7},{k:'tendon',it:'tendon',x:60.6,y:2.4,z:63.4},{k:'wick',it:'wick',x:18.85,y:22,z:-15.55},
+ {k:'thin',it:'thin',x:69.5,y:9,z:12.6,c:-PI/2,b:'hounds'},{k:'first',it:'first',x:-41.8,y:22,z:-10.4,b:'heng'},{k:'hoof',it:'hoof',x:16.3,y:-6.5,z:61,c:0,b:'shades'},{k:'tear',it:'tear',x:-46.3,y:1,z:59.6,c:PI/2,b:'xiao'},
  // the ones laid down with some care, in boxes
- {k:'plate',it:'plate',x:-42.5,y:1,z:21.5,c:PI/2},{k:'doll1',it:'doll',x:-21.2,y:1,z:97.3,c:2.4}];
+ {k:'plate',it:'plate',x:-42.5,y:1,z:21.5,c:PI/2},{k:'doll1',it:'doll',x:-21.2,y:1,z:97.3,c:2.4},
+ // under the bell that never got to the top
+ {k:'shard',it:'shard',x:23.4,y:35,z:-92.6}];
 // each city has its own: G.CAST[id]={foes,loot}. G.city says which of them stands
 const CAST=G.CAST=Object.assign(G.CAST||{},{que:{foes:FOES,loot:LOOT}}),foesOf=()=>(CAST[G.city]||CAST.que).foes,lootOf=()=>(CAST[G.city]||CAST.que).loot;
 // ---- who carries what for the whole city. x y z where they stand, c the middle of the place, in: where a night of fights sets you down
@@ -50,10 +57,10 @@ G.WATCH=['入夜','一更','二更','二更半','三更','四更','五更','鸡�
 G.DIFF=[{n:'简单',d:'一半',k:.5},{n:'中等',d:'三分之二',k:2/3},{n:'最难',d:'全部',k:1}];G.diff=()=>{const d=G.sv.diff;return d===0||d===2?d:1};G.bossHp=()=>G.DIFF[G.diff()].k;
 G.setDiff=d=>{const k0=G.bossHp();G.sv.diff=d;const k=G.bossHp()/k0,M=G.run;G.save();if(k===1||!M||G.mode!=='game')return;if(M.rush)M.rush.df=Math.min(M.rush.df,d);for(const i in M.bs){const B=M.bs[i];for(const a of new Set([B.a,...B.kin])){if(!a||a.dead)continue;a.hpK=(a.hpK||1)*k;a.hpM=Math.max(1,Math.round(a.hpM*k));a.hp=clamp(a.hp*k,1,a.hpM);if(a.hpS)a.hpS=Math.round(a.hpS*k);if(a.floor>1)a.floor*=k}}};
 G.BOSSES={
- hounds:{ord:0,k:'er',x:23,y:9,z:9.2,yaw:0,c:[24.6,10.6],cut:[24.6,10.6,8.8,0],in:[23,9,16.4,PI],back:[23,6.4,19.6],curse:'eye',line:'灯没人点，狗没人喂',word:'他睁开了额上的眼',down:'神像碎了',rem:[23,9,12.6],sr:6.3,qr:13,open:1,view:'yard',
-  kin:[['xiao',20.5,11.2],['zhi',25.5,11]]},
+ hounds:{ord:0,k:'er',x:62,y:9,z:10.2,yaw:0,c:[63.6,11.6],cut:[63.6,11.6,8.8,0],in:[62,9,17.4,PI],back:[62,6.4,20.6],curse:'eye',line:'灯没人点，狗没人喂',word:'他睁开了额上的眼',down:'神像碎了',rem:[62,9,13.6],sr:6.3,qr:13,open:1,view:'yard',
+  kin:[['xiao',59.5,12.2],['zhi',64.5,12]]},
  heng:{ord:1,k:'heng',x:-37,y:22,z:-5.7,yaw:2.22,c:[-34,-8],in:[-26.9,22,-13.4,-.92],curse:'rite',line:'停灵九日，礼不可废',word:'他把孝布扯了下来',down:'礼成了',rem:[-34,22,-8]},
- bell:{ord:6,k:'bao',dK:.88,x:0,y:30,z:-90.9,yaw:0,c:[0,-83],in:[0,30,-72.8,PI],line:'每个人的名字，都在他怀里',word:'他把头抬起来了',down:'天亮了',rem:[0,30,-83],view:'titan'},
+ bell:{ord:6,k:'bao',dK:.88,x:0,y:44,z:-138.9,yaw:0,c:[0,-131],in:[0,44,-120.8,PI],line:'每个人的名字，都在他怀里',word:'他把头抬起来了',down:'天亮了',rem:[0,44,-131],view:'titan'},
  mu:{ord:2,k:'mu',x:0,y:12,z:1.5,yaw:0,c:[0,4],cut:[0,4,12.3,0]/* the houses round the court are taken away, the lens stays low */,in:[0,12,12.4,PI],curse:'hunger',line:'阕城的风，都在他肚子里',word:'风箱裂开了',down:'风停了',rem:[0,12,7.5]}};
 const BO=G.BOSSES;for(const k in BO)BO[k].id=k;
 G.bossName=id=>BO[id].nd||G.MONSTERS[BO[id].k].n;G.bossList=()=>Object.values(BO).filter(D=>(D.city||'que')===G.city).sort((a,b)=>a.ord-b.ord);
@@ -104,6 +111,8 @@ G.windOn=(w,on)=>{w.on=on;setObs(w.obs,on,.42)};
 const setMany=(o,b)=>{for(const d of G.doors){const on=b(d);d.k=on?1:0;setObs(d.obs,!on,.5)}};
 class Run{
   constructor(id,rush){this.id=id;this.rush=rush||null;const R=this.R=rush?rush.R:G.road(id);if(!R.doors)R.doors={};if(R.fv!==5){R.fv=5;R.down=[]}
+    // what was dropped where there is no road any more lies at the nearest place that can still be walked to
+    {const d=R.drop;if(d&&!rush&&G.wasFloor(d.x,d.z,d.y)&&G.ground(d.x,d.z,d.y,1.5,1.5)===null){const n=G.nearNode(d);if(n)R.drop={x:n.x,y:n.y,z:n.z,n:d.n}}}
     this.time=0;this.fight=false;this.hitT=0;this.ctx=null;this.ctxT=0;this.seen=new Set();/* what the map may show: places walked, keepers met */if(!rush&&!R.sa){R.sa={};if(R.time>240)R.all=1}this.shots=0;this.bs={};this.boss=null;this.B=null;this.rem=[];G.applyNight(G.NIGHTS[0]);U.uFogY.value=-1.4;
     const s=this.sheet=G.sheetFor(id,R),look=G.lookOf(R.eq);const B=this.bell();const p=this.p=G.P=new G.Actor(id,{isP:1,pal:look,x:B.x,y:B.y,z:B.z,yaw:PI,name:'你'});p.palK=look;G.applySheet(p,s);p.tier=G.tierOf(id,G.roadLv(R));p.curse=R.curse;this.place(B);if(!rush)this.resume();
     this.foes=rush?[]:foesOf().map(([k,x,y,z,yaw,o={}])=>{let g=G.ground(x,z,y,1.6,1.6);
@@ -113,7 +122,7 @@ class Run{
     setMany(0,d=>this.doorOpen(d));this.layWinds();for(const b of G.bells){const on=!b.boss||R.boss[b.boss]&&!rush;b.sk=on?0:1;b.ob.r=on?b.or:-9}
     if(rush)return;for(const D of G.bossList()){if(!R.boss[D.id]){if(!D.lazy)this.mkBoss(D.id)}else{if(D.id==='bell')this.still();if(D.curse&&!this.settled(D.curse))this.rem.push({c:D.curse,x:D.rem[0],y:D.rem[1],z:D.rem[2]})}}G.emit('run',this)}
   settled(c){return this.R.curses.includes(c)||this.R.sealed.includes(c)}
-  doorOpen(d){const R=this.R;return d.id==='gate'?!!R.gate:d.id==='top'?!!(this.rush||R.boss.heng&&(R.boss.robe||!BO.robe)||this.p&&this.p.y>25&&this.p.z<-65.4):!!R.doors[d.id]}
+  doorOpen(d){const R=this.R;return d.id==='gate'?!!R.gate:d.id==='top'?!!(this.rush||R.boss.heng&&(R.boss.robe||!BO.robe)||this.p&&this.p.y>25&&this.p.z<-65.4&&this.p.x>-12):!!R.doors[d.id]}
   bell(){return G.bells.find(b=>b.id===this.R.bell)||G.bells[0]}
   place(B){{const q=G.ask('place',this,B);if(q){const p=this.p;p.reset(q.x,G.ground(q.x,q.z,q.y,1,1)??q.y,q.z,q.yaw??PI);p.safe={x:p.x,y:p.y,z:p.z};return}}const a=B.yaw,p=this.p;let x=B.x+Math.sin(a)*1.7,z=B.z+Math.cos(a)*1.7;const y=G.ground(x,z,B.y,1,1);if(y===null){x=B.x;z=B.z+1.6}p.reset(x,y??B.y,z,a+PI);p.safe={x:p.x,y:p.y,z:p.z};if(B.id==='quay'&&!this.R.bells.quay){const q=G.ground(-4,77.5,0,1,1);p.reset(-4,q??0,77.5,PI)}}
   // leaving is not an escape: place, wounds and breath are kept exactly
@@ -179,7 +188,7 @@ class Run{
     for(const l of lootOf())if(!l.ch&&this.lies(l)&&nr(l,1.6))return{k:'loot',n:'拾取',f:act(()=>this.take(l),G.REACH,.42,l)};
     for(const g of G.doors)if(!this.doorOpen(g)&&hyp(p.x-g.x,p.z-g.z)<Math.max(2.6,g.w*.42)&&Math.abs(p.y-g.y)<2.2){const s=(p.x-g.x)*Math.sin(g.a)+(p.z-g.z)*Math.cos(g.a);return g.s&&s*g.s>0?{k:'gate',n:'开门',f:act(()=>this.openDoor(g),G.REACH,.8,g)}:{k:'gate',n:g.id==='top'&&R.boss.heng?'门上牵着线，线头在灵堂那边':g.why||'从另一侧闩着',f:null}}
     {const b=G.basket,top=hyp(p.x-b.x0,p.z-b.z0)<2&&Math.abs(p.y-b.y0)<1.5,low=hyp(p.x-b.x1,p.z-b.z1)<2&&Math.abs(p.y-b.y1)<1.5;if(top||low&&R.doors.basket)return{k:'bask',n:R.doors.basket?'坐吊篮':'放下吊篮',f:act(()=>{if(!R.doors.basket){R.doors.basket=1;G.sfx&&G.sfx.gate();G.ui.toast('吊篮通了雾堤');this.save()}else this.ride(top)},G.REACH,.6,{x:top?b.x0:b.x1,z:top?b.z0:b.z1})};if(low)return{k:'bask',n:'绳子另一头没有放下来',f:null}}
-    {const e=this.bs.bell;if(e&&e.a.dead&&hyp(p.x,p.z+88)<5.2&&Math.abs(p.y-30)<2)return{k:'end',n:'碰他怀里的钟',f:act(()=>G.ui.ending(),G.REACH,.7,{x:0,z:-91})}}
+    {const e=this.bs.bell;if(e&&e.a.dead&&hyp(p.x,p.z+136)<5.2&&Math.abs(p.y-44)<2)return{k:'end',n:'碰他怀里的钟',f:act(()=>G.ui.ending(),G.REACH,.7,{x:0,z:-139})}}
     for(const w of G.winds)if(w.on&&hyp(p.x-w.x,p.z-w.z)<(w.w>8?3.6:3.2)&&Math.abs(p.y-w.y)<2.9){const B=this.bs[w.b];if(w.go&&B&&!B.a.dead)return{k:'wind',n:w.b==='bell'?'走上山顶':w.c?'走进灵堂':'穿过风幕',f:()=>this.cross(w)};if(w.go||this.fight)continue;return{k:'wind',n:'风太硬，过不去',f:null}}
     return null}
   lies(l){return!this.R.got[l.k]&&(!l.b||this.R.boss[l.b])}

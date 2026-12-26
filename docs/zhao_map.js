@@ -1,12 +1,14 @@
 // 招魂台: the high terrace where the living used to stand and call a name into the wind. nothing round it but sky
 'use strict';
 {
-const C=G.ZHAO=[-35,26,-56],RR=16,STONE=0x9b968c,PALE=0xcfc7b4,DARK=0x4c4a48,WOOD=0x6a5343,ROPE=0x9a8a6a,ASH=0x6f6a62,VERD=0x5f8f80;
+const C=G.ZHAO=[-44,30,-86],RR=16,STONE=0x9b968c,PALE=0xcfc7b4,DARK=0x4c4a48,WOOD=0x6a5343,ROPE=0x9a8a6a,ASH=0x6f6a62,VERD=0x5f8f80;
 // the stair comes up here, seen from the middle of the terrace
-const WAY=Math.atan2(-45-C[2],-24.6-C[0]);
+const FOOT=[-30.6,25.5,-56.4],WAY=Math.atan2(FOOT[2]-C[2],FOOT[0]-C[0]),HEAD=[C[0]+Math.cos(WAY)*15.9,C[1],C[2]+Math.sin(WAY)*15.9];G.ZHAO_WAY={foot:FOOT,head:HEAD,a:WAY};
 G.ext.floors.push(({rect,circ,seg,AREAS})=>{
   AREAS.zhao={n:'招魂台',fl:13,wall:0x7f8389,pave:0x8b8a86,c:2};
-  circ('ridge',-16,21,-36,3.4);seg('zhao',-17.95,21,-38.05,-24,26,-44.43,4.2);circ('zhao',...C,RR)});
+  circ('ridge',-16,21,-36,3.4,{redo:1});seg('zhao',-17.95,21,-38.05,-24,26,-44.43,4.2,{was:1,air:1});circ('zhao',-35,26,-56,RR,{was:1,air:1});
+  // up along the spur to a ledge out of the wind, and from there to the terrace
+  seg('zhao',-17.95,21,-38.05,-26,25.5,-49.5,4.2,{late:1});circ('zhao',-28.5,25.5,-52.5,4.4,{late:1});seg('zhao',...FOOT,...HEAD,4.2,{late:1});circ('zhao',...C,RR,{late:1,air:1})});
 G.ext.build.push(({k,R,candles})=>{const[X,Y,Z]=C,o={vox:false};
   const at=(a,r,y,f)=>k.at(X+Math.cos(a)*r,Y+y,Z+Math.sin(a)*r,Math.atan2(Math.cos(a),Math.sin(a)),f);
   // low stones on the lip, so that the edge is seen before it is felt. some have gone over

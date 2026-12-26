@@ -64,5 +64,5 @@ G.hook('prop',M=>{const m=CF.m;if(!m)return;m.visible=!!M&&!M.rush&&!CF.gone&&hy
 // the yard of 守闸二郎 stands open until he moves. then the wind shuts both ways, so that a step back never ends the fight by mistake
 G.hook('tick',M=>{if(M.rush)return;const on=!!(M.fight&&M.B&&M.B.id==='hounds');for(const w of G.winds)if(w.b==='hounds'&&w.on!==on)G.windOn(w,on)});
 // the veil at the head of the stair to 招魂台, hung only if somebody waits behind it
-if(G.BOSSES.feng&&!G.winds.some(w=>w.b==='feng'))G.winds.push({b:'feng',x:-24.3,y:26,z:-44.7,a:.76,w:4.4,go:1});
+if(G.BOSSES.feng&&!G.winds.some(w=>w.b==='feng')){const{head:H,a}=G.ZHAO_WAY;G.winds.push({b:'feng',x:H[0]-Math.cos(a)*.4,y:H[1],z:H[2]-Math.sin(a)*.4,a:PI/2-a,w:4.4,go:1})}
 }

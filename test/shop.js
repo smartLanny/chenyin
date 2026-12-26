@@ -13,7 +13,7 @@ const { S, talk } = require('./fk1');
   ok('买下挑夫绳', s[0] === 909 && s[1] === 1, s); ok('买过的排到最后', g.filter(x => x[0] !== 'news').pop().join() === 'rope,已经有了,true', JSON.stringify(g)); ok('消息排第二', g[1][0] === 'news');
   await tap('[data-b=rope]'); s = await r.ev(() => [G.run.R.souls, G.run.R.inv.filter(i => i === 'rope').length]); ok('不能再买一次', s[0] === 909 && s[1] === 1, s);
   await road({ boss: { mu: 1 }, folk: { sf: 2 } }); q = await talk(r, 'ji', ['看看货']); ok('打倒一位以后，他说有新到的', /有新到的/.test(q.said.join()), q.said.slice(-2).join('|')); g = await rows(); ok('多三样', ids(g) === 'doll,luban,quilt,rope,salt,hush,thread,hemp', ids(g));
-  await road({ boss: five, inv: ['arm0', 'head0', 'body0', 'coin'], folk: { ji_a: 2 } }); await talk(r, 'ji', ['看看货']); g = await rows(); ok('打倒五位：全到了，已有的在最后', g.length === 15 && ids(g).endsWith(',brand,coin'), g.length+' '+ids(g)); ok('八折', g.find(x => x[0] === 'brand')[1] === '240 遗声'); await shot('b');
+  await road({ boss: five, inv: ['arm0', 'head0', 'body0', 'coin'], folk: { ji_a: 2 } }); await talk(r, 'ji', ['看看货']); g = await rows(); ok('打倒五位：全到了，已有的在最后', g.length === 14 && ids(g).endsWith(',brand,coin'), g.length+' '+ids(g)); ok('八折', g.find(x => x[0] === 'brand')[1] === '240 遗声'); await shot('b');
   await r.ev(() => { const e = document.querySelector('#scr .in'); e && (e.scrollTop = 9e3) }); await shot('c');
   // anything that is in the book of things has to be somewhere
   const lost = await r.ev(() => { const has = new Set([...document.querySelectorAll('.its [data-b]')].map(b => b.dataset.b)); for (const c in G.CAST) { for (const l of G.CAST[c].loot) has.add(l.it); for (const f of G.CAST[c].foes) f[5] && has.add(f[5].it) } return Object.keys(G.ITEMS).filter(i => !has.has(i)) });

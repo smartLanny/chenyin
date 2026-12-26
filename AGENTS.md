@@ -49,7 +49,7 @@ npm run smoke             # 竖屏、横屏各打开一次，点进游戏，截�
 | 启动、镜头、锁定、主循环 | `main.js` |
 | 画风：墨线、金线、颜料色、墙皮、雾、天空 | `gfx.js`，水面 `water.js` |
 | 抗锯齿：借前几帧的画面抹平，再放大 | `taa.js`，开关存在 `sv.aa`。会动的东西要给出自己的位移，否则身后会拖碎点 |
-| 地面、建筑、寻路 | `world.js`，各区域的 `*_map.js`，拼几何体的工具 `kit.js`。悬关的山壁和松树 `xuan_rock.js`，堵住墙和柱子的圆 `stone.js` |
+| 地面、建筑、寻路 | `world.js`，各区域的 `*_map.js`（登钟路、二郎庙、乱葬岗在 `far_map.js`，招魂台在 `zhao_map.js`），拼几何体的工具 `kit.js`。悬关的山壁和松树 `xuan_rock.js`，堵住墙和柱子的圆 `stone.js` |
 | 一段路的进度、门、归钟、敌人和拾取放在哪、难度 | `run.js` |
 | 走、躲、挨打、韧性、出招的规则 | `actors.js` |
 | 每件兵器的招式 | `moves.js`，渡 `du.js`，烛 `magic.js` |
@@ -85,6 +85,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 界面 | `ui 390 844 u`、`ui 844 390 u`、`pages`、`sell`，`scr s 390x844,844x390`（十六个页面一次拍完，电脑尺寸加 `DESK=1`），再看 `tmp/u.jpg`、`tmp/pages.jpg` |
 | 地形、门、捷径 | `reach`（输出末尾是 `[]` 才对）、`nav`（寻路图有没有断）、`map_open`、`doors`、`road2`、`xuan_walk`、`yard`。动过墙和楼梯重跑 `stone`（会改写 `docs/stone.js`） |
 | 战斗规则、敌人 | `foe guard xun`、`aggro`、`feng_chk`、`fb mu xun .7 6 3` |
+| 头目的位置，或者他们之间的路 | `far`（走路至少隔 50 米） |
 | 敌人或者能说话的人站在哪 | `apart`（走到每个人身边，不能有敌人追来） |
 | 人物的衣服和头 | `hem2 h husk`（长裙走路和前两刀），`side jiang s -1 0`（主角横着跑），`head shan h`（路人的头） |
 | 物品放在哪、贾的铺子 | `shop`（每件都要有地方拿，看 `tmp/shop.jpg`） |

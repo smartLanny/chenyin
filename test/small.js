@@ -8,6 +8,9 @@ await r.go('xun',{tut:99,intro:2,gate:true,bells:{quay:1},folk:{lao:1,k:{}}});
 {const q=await r.ev(()=>{G.render=()=>{};const p=G.P;p.reset(-4,.4,108.6,0);for(let i=0;i<20;i++)G.frame(1/30);const c=G.run.ctx;const e=document.getElementById('ctx');return{n:c&&c.n,f:!!(c&&c.f),t:G.run.R.folk.lkT}});ok('锁着的船记下了',q.t===1&&!q.f,JSON.stringify(q));
  const c=await r.ev(()=>{const e=document.getElementById('ctx'),k=new PointerEvent('pointerdown',{bubbles:true,pointerId:9,clientX:1,clientY:1});e.dispatchEvent(k);return e.className});ok('灰钮点了会晃',/nay/.test(c),c);
  const L=await r.ev(()=>{const L=G.folks?G.folks:null;return L?Object.keys(L):null});console.log('     folk',JSON.stringify(L))}
+await r.go('xun',{tut:99,gate:true,bells:{quay:1,hub:1},boss:{hounds:1,heng:1,mu:1}});
+{const at=async(x,y,z)=>{await r.ev(([x,y,z])=>{G.P.reset(x,y,z,1.5);G.P.inv=99},[x,y,z]);await r.run(1.2);return r.ev(()=>(G.run.fight?G.run.B.id:'-')+(G.SET.wul.m.visible?' 灯':''))};const q=[];
+ q.push(await at(33,3,58),await at(48,2.4,61));await r.ev(()=>G.run.bs.bandit.a.die(G.P));await r.run(7);q.push(await at(48,2.4,61));await at(-4,1,93);q.push(await at(33,3,58),await at(48,2.4,61));ok('伍倒下以后，走远再回来才有第二次，灯跟着他',q.join()==='- 灯,bandit 灯,-,- 灯,bandit2 灯',q.join())}
 {const q=await r.ev(()=>{G.sv.rush={f:{},b:{},cur:{df:2,id:'xun',i:4,T:200,un:0,m:{},hp:50,h:2,r:0}};G.save();const v=G.rushSave(2);return[v.cur.i,v.cur.n]});ok('旧的连战存档往后挪一场',q[0]===5&&q[1]===9,q.join())}
 {const q=await r.ev(()=>{G.ui.rushMenu();return[...document.querySelectorAll('.wl [data-o]')].map(e=>e.innerText.replace(/\s+/g,' '))});ok('连战九场',q.length===9,q.join('|'))}
 console.log(bad?bad+' bad':'all passed');await r.b.close()})()

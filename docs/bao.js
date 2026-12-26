@@ -2,7 +2,7 @@
 'use strict';
 {
 const T=THREE,SEAT=G.TITAN.SEAT,X0=SEAT[0],Y0=SEAT[1],Z0=SEAT[2],R=Math.random,A0=V3(),A1=V3(),BR=[2.1,1.5,.6],EM=[2.6,1.05,.32],HOT=[2.6,.42,.16],ICE=[.5,1.2,2.4];
-const DN=V3(0,-1,0),CX=0,CZ=-83,RAD=12.6;
+const DN=V3(0,-1,0),CX=0,CZ=-131,RAD=12.6;
 // ---------- marks on the floor that are not circles, walls of sound, and bells that fall
 let fans=null,walls=null,bells=null;
 const mk=()=>{if(fans)return;const sc=G.scene;fans=[];walls=[];bells=[];

@@ -10,7 +10,7 @@ for(const z of sz.split(',')){const[w,h]=z.split('x').map(Number);const r=await 
   else if(f==='rush')await r.ev(()=>G.ui.rushMenu());
   else if(f==='how'&&!want.game)await r.ev(()=>G.ui.how(G.ui.title));
   else if(f==='settings'&&!want.game)await r.ev(()=>G.ui.settings(G.ui.title));
-  else{if(!want.game){want.game=1;await r.go(process.env.WHO||'xun',{tut:99,gate:true,bells:{yi:1,quay:1,market:1,hub:1},bell:'hub',boss:{mu:1,hounds:1,heng:1},doors:{lang:1,basket:1},souls:900,inv:['nail','hemp','coin'],curses:['eye'],seen:['ridge','gallery','choir','tower']});await r.run(4)}
+  else{if(!want.game){want.game=1;await r.go(process.env.WHO||'xun',{tut:99,gate:true,bells:{yi:1,quay:1,market:1,hub:1},bell:'hub',boss:{mu:1,hounds:1,heng:1},doors:{lang:1,basket:1},souls:900,inv:['nail','hemp','coin'],curses:['eye'],all:1});await r.run(4)}
    if(f==='hud'){await clr();await r.run(2)}
    if(f==='fight'){await clr();await r.ev(()=>{const p=G.P,m=G.actors.find(a=>a.mon&&!a.boss&&!a.dead&&!a.def.quad);m.x=p.x+Math.sin(p.yaw)*3;m.z=p.z+Math.cos(p.yaw)*3;m.y=p.y;m.barT=9;G.setLock(m);G.ui.item(G.ITEMS.hemp);const h=document.getElementById('hint')});await r.run(.5)}
    if(f==='boss'){await clr();await r.run(.05)}

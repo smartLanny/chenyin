@@ -27,7 +27,7 @@ let J=null,BUR=null,WAS=0;const VR=V3(),VH=V3(); // while he is showing somebody
 const STK=P({w:[-.13,-.12,.33],d:[.3,.92,.1],lh:[.15,-.30,.38],c:[.05,-.1,.03],hd:[-.2,.05,0],h:[.03,-.03,0],hr:[0,-.04,-.05],fw:.35,k:16}),HIT=P({w:[-.02,-.25,.38],d:[.9,.2,.32],lh:[.13,-.29,.39],c:[.12,-.02,.03],hd:[-.12,.05,0],h:[.03,-.04,0],hr:[0,-.02,-.05],fw:.35,k:30}),
  CRY=P({w:[-.17,-.10,.32],d:[.42,.86,.18],lh:[.17,-.20,.36],c:[-.12,-.05,.03],hd:[-.36,.05,0],h:[.02,-.01,0],hr:[-.05,-.04,-.05],fw:.4,k:10}),SUN=P({w:[-.02,.20,.25],d:[.95,.12,-.1],lh:[.17,-.46,.20],c:[-.1,0,.02],hd:[-.2,.05,0],h:[.02,0,0],fw:.3}),DOWN=P({w:[-.16,-.45,.2],d:[.25,-.8,.4],lh:[.15,-.5,.2],c:[.18,0,.02],hd:[.42,.06,0],h:[.03,-.03,0],fw:.3}),
  GUP=P({w:[-.3,.02,.2],d:[-.2,.9,-.3],lh:[.2,-.2,.35],c:[-.1,-.4,0],hd:[-.1,.2,0],h:[0,-.03,0],fw:.7,k:14}),GHT=P({w:[.05,-.25,.45],d:[.4,.1,.9],lh:[.2,-.2,.35],c:[.22,.25,0],hd:[-.1,0,0],h:[0,-.08,.05],fw:.8,k:34});
-const SH=[[-7,0,79.6,1.35],[-5.8,12,8.6,1.95],[6.3,26,-61.4,-2.3],[2.4,30,-73.4,.2],[-8.7,30,-75.4,2.3]];
+const SH=[[-7,0,79.6,1.35],[-5.8,12,8.6,1.95],[6.3,26,-61.4,-2.3],[2.4,44,-121.4,.2],[-8.7,44,-123.4,2.3]];
 const shS=M=>{const f=F(M);if(H.who==='sh')return 4;if(dawn(M))return f.sh_p===1?3:2;return won(M,'heng')&&(won(M,'robe')||!G.BOSSES.robe)&&(M.R.got.helm||f.sh_p)?2:won(M,'mu')?1:0};
 const teach=M=>[{t:'我这梆子有个好处。在往低处去的路口敲，底下的雾就退一截。',pose:STK},'退不了多久。够你下去捡样东西，再跑上来。',{t:'我多一副，给你。敲的时候喊一声，快天亮了。不喊不灵。',on:()=>key(M,'ban')}];
 const swear=M=>{const f=F(M);f.sh_p=1;M.save();return[...(f.sh_t?['……上回那个人，也是这么说的。']:[]),'行。这回我不睡。我听着。']},stay=M=>{F(M).sh_p=2;M.save();return['好，我在这儿等。','反正等惯了。']};
@@ -55,9 +55,9 @@ const BOW=P({w:[-.16,-.3,.32],d:[.95,.2,.15],lh:[.12,-.28,.34],c:[.5,0,0],hd:[-.
  TAP1=P({w:[-.17,-.20,.34],d:[.62,.74,.1],lh:[.12,-.33,.33],c:[.05,-.1,0],hd:[.12,.14,.04],h:[0,-.02,0],hr:[-.05,-.05,0],fw:.3}),HUSH=P({w:[-.13,-.42,.22],d:[.2,-.9,.3],lh:[.12,-.42,.22],c:[.16,0,0],hd:[.34,0,0],h:[0,-.02,0],fw:.2});
 G.ROADP.pose={STK,HIT,CRY,SUN,DOWN,GUP,GHT,BOW,LEAN,BACK,BOOT,WAVE,HUSH};
 const PEER=P({w:[-.20,-.46,.22],d:[1,.05,.05],lh:[.18,-.46,.22],c:[.66,0,0],hd:[-.05,0,.08],h:[0,-.06,-.06],hr:[.18,0,0],fw:.3}),SPAN=P({w:[-.30,-.40,.20],d:[1,.10,.10],lh:[.34,-.28,.26],c:[.60,.1,0],hd:[.02,.1,-.10],h:[0,-.05,-.06],hr:[.16,0,0],fw:.4,k:5});
-const SX=SET.slip.x,JI0=[SX-1.35,2,50.15,2.52],JIW=[5.6,30,-73.6,-2.75],jiAt=M=>J&&J.at||(H.who==='ji'?JIW:BUR&&BUR.at.ji||(F(M).ji?SET.jiS:JI0));
+const SX=SET.slip.x,JI0=[SX-1.35,2,50.15,2.52],JIW=[5.6,44,-121.6,-2.75],jiAt=M=>J&&J.at||(H.who==='ji'?JIW:BUR&&BUR.at.ji||(F(M).ji?SET.jiS:JI0));
 // what used to lie about the city: he has been round and picked it up. what, how much, and how many great ones must be down before it is on the shelf. 合葬环 is not his to sell
-const TAKEN=[['rope',90,0],['salt',150,0],['hush',110,1],['thread',140,1],['hemp',130,1],['coin',150,3],['burner',180,3],['ram',160,3],['shard',150,3],['tally',220,5],['brand',300,5]],downs=M=>Object.values(M.R.boss).filter(Boolean).length,shelf=M=>TAKEN.filter(q=>q[2]<=downs(M)),had=(M,i)=>i!=='doll'&&M.R.inv.includes(i),newIn=M=>shelf(M).slice(F(M).sf??2).some(q=>!had(M,q[0]));
+const TAKEN=[['rope',90,0],['salt',150,0],['hush',110,1],['thread',140,1],['hemp',130,1],['coin',150,3],['burner',180,3],['ram',160,3],['tally',220,5],['brand',300,5]],downs=M=>Object.values(M.R.boss).filter(Boolean).length,shelf=M=>TAKEN.filter(q=>q[2]<=downs(M)),had=(M,i)=>i!=='doll'&&M.R.inv.includes(i),newIn=M=>shelf(M).slice(F(M).sf??2).some(q=>!had(M,q[0]));
 // what you already own goes to the bottom
 const cut=M=>F(M).ji_a===2?.8:1,goods=M=>{const p=n=>Math.round(n*cut(M)),L=[['doll',60+30*(F(M).dn||0)],['luban',160],['quilt',120],...shelf(M)].map(q=>[q[0],p(q[1])]);return[...L.filter(q=>!had(M,q[0])),...L.filter(q=>had(M,q[0]))]};
 // what he has heard. told once each, the nearest thing first
@@ -163,7 +163,7 @@ const bury=M=>{const f=F(M),p=M.p,[x,y,z]=SET.mnd;delete f.k.box;f.zh=4;BUR={at:
 G.hook('run',M=>{BUR=null;J=null;Q.length=0;M.wreck=0;if(!M.rush&&zhS(M)>=4&&!dawn(M))G.after(.01,()=>{if(G.run===M)G.setDawn(.2,1)})});
 
 // ================================================================= the old boatman. five knots, one for each who did not come back
-const POLE=G.IDLE.pole2,KNOT=P({...POLE,lh:[.02,-.40,.2],hd:[.4,.05,0],c:[.3,0,0]}),SEA=P({...POLE,hd:[-.16,.5,0],c:[.16,.2,0]}),LAO=[-1.35,.4,108.3,-2.35],LAOW=[8.9,30,-76.2,-2.2];
+const POLE=G.IDLE.pole2,KNOT=P({...POLE,lh:[.02,-.40,.2],hd:[.4,.05,0],c:[.3,0,0]}),SEA=P({...POLE,hd:[-.16,.5,0],c:[.16,.2,0]}),LAO=[-1.35,.4,108.3,-2.35],LAOW=[8.9,44,-124.2,-2.2];
 G.folk({id:'lao',n:'老船工',k:'lao',r:1.95,at:()=>H.who==='lao'?LAOW:BUR&&BUR.at.lao||LAO,when:M=>H.who?H.who==='lao':true,
  tick(a,M,dt){if(H.who==='lao'){H.laoTick(a,dt);return}if(a.say)return;a.ip=BUR?KNOT:(G.time*.09+.3)%1<.4?SEA:null},
  talk(M,a){const f=F(M);
@@ -200,7 +200,7 @@ G.keysHtml=R=>{const k=R.folk&&R.folk.k;if(!k)return'';const L=Object.keys(KEY).
 // ================================================================= the last fight. whoever was treated well comes up the stair, one at a time, once
 const X0=G.TITAN.SEAT[0],Y0=G.TITAN.SEAT[1],Z0=G.TITAN.SEAT[2],cry=(n,s)=>ui.toast(n+'：'+s);
 const off=()=>{H.who=null;G.baoEye=null;if(H.cf)H.cf.visible=false;H.cv=null;if(H.ob)H.ob.r=-9;if(H.an)H.an.visible=H.ch.visible=false;H.pin=null};
-G.hook('props',()=>{H.cf=SET.kit(k=>{SET.cof(k,SET.RAW);SET.lidAt(k,SET.RAW)});H.ob=G.addOb(0,30,-80,.6,2.4);H.ob.r=-9;
+G.hook('props',()=>{H.cf=SET.kit(k=>{SET.cof(k,SET.RAW);SET.lidAt(k,SET.RAW)});H.ob=G.addOb(0,44,-128,.6,2.4);H.ob.r=-9;
  // an iron anchor, and the chain it comes on
  H.an=SET.kit(k=>{const C=0x4a4e55;k.tube([[0,0,0],[0,0,-1.5]],.058,8,C,14,{cap:1});k.tube([[0,-.44,-1.36],[0,.44,-1.36]],.05,7,0x5a4634,4,{cap:1});k.tube([[-.74,0,-.52],[-.60,0,-.20],[-.32,0,.02],[0,0,.1],[.32,0,.02],[.60,0,-.20],[.74,0,-.52]],.066,8,C,14,{rf:t=>1-.5*Math.abs(t*2-1)});
    for(const s of[-1,1])for(const f of[1,-1]){const a=[s*.60,f*.03,-.34],b=[s*.72,f*.15,-.40],c=[s*.80,f*.015,-.80];const q=s*f>0;q?k.quad(a,b,c,c,hex(C),14):k.quad(b,a,c,c,hex(C),14);const d=[s*.72,-f*.15,-.40];q?k.quad(d,a,c,c,hex(C),14):k.quad(a,d,c,c,hex(C),14)}
@@ -219,9 +219,9 @@ H.shTick=(a,dt)=>{a.rig.gT=1;const u=H.t%1.25;a.ip=H.t<.6?CRY:u<.7?GUP:GHT;if(H.
 const lit=(x,y,z)=>G.light(x,y,z,[1.5,1.05,.6],5.5,0,1);
 // the first time each of them comes, the lens goes to look. after that they only shout
 const JI1=[JIW[0]+Math.sin(JIW[3])*1.3,JIW[2]+Math.cos(JIW[3])*1.3];
-const LK={ji:[1.8,[[0,1.8,[2.9,30.7,-76.3,5.35,31.1,-73.9,52],[3.1,30.8,-76.0,5.35,31.35,-74.2,50],EASE.io,.66]]],
- lao:[2.4,[[0,.8,[4.9,30.75,-73.3,8.6,31.75,-76.1,56],[5.1,30.75,-73.2,8.3,31.9,-76.2,56],EASE.io,.72],[.8,1.6,[.6,32.5,-73.4,4.9,31.3,-80.2,62],[1.0,32.2,-74.1,4.8,31.1,-80.6,56],EASE.o,.7]]],
- sh:[2.3,[[0,2.3,[-6.3,31.75,-77.1,-8.62,31.32,-75.45,52],[-6.6,31.75,-76.95,-8.62,31.36,-75.45,48],EASE.io,.66]]]};
+const LK={ji:[1.8,[[0,1.8,[2.9,44.7,-124.3,5.35,45.1,-121.9,52],[3.1,44.8,-124,5.35,45.35,-122.2,50],EASE.io,.66]]],
+ lao:[2.4,[[0,.8,[4.9,44.75,-121.3,8.6,45.75,-124.1,56],[5.1,44.75,-121.2,8.3,45.9,-124.2,56],EASE.io,.72],[.8,1.6,[.6,46.5,-121.4,4.9,45.3,-128.2,62],[1.0,46.2,-122.1,4.8,45.1,-128.6,56],EASE.o,.7]]],
+ sh:[2.3,[[0,2.3,[-6.3,45.75,-125.1,-8.62,45.32,-123.45,52],[-6.6,45.75,-124.95,-8.62,45.36,-123.45,48],EASE.io,.66]]]};
 const come=(M,k,n,s)=>{const f=F(M),p=M.p,a=M.boss;H.who=k;H.t=0;H.done[k]=1;H.gn=-1;if(f['hs_'+k]){cry(n,s);return}f['hs_'+k]=1;M.save();const[T,shots]=LK[k],L=p.lock;a.ai.cd=Math.max(a.ai.cd,T+.7);G.film({T,shots,ev:[[.12,()=>G.cap(s)]],fade:[[0,.12,.6,0]],tk:()=>{/* whoever is playing may be standing right in front of the lens */const e=G.cam.matrixWorld.elements,l=hyp(e[8],e[10])||1,dx=p.x-e[12],dz=p.z-e[14],u=-(dx*e[8]+dz*e[10])/l,w=Math.abs(dx*e[10]-dz*e[8])/l;p.hide=hyp(dx,dz)<2.4||u>0&&u<4.4&&w<1.2?1:0},end:()=>{G.cap('');p.hide=0;p.inv=.8;if(L&&!L.dead)G.setLock(L)}})};
 G.hook('tick',(M,dt)=>{const a=M.fight&&!M.rush&&M.B&&M.B.id==='bell'?M.boss:null;if(!a||a.dead||M.p.dead){if(H.who||H.cv||H.pin)off();if(!a)H.done={};return}
  const f=M.R.folk||{},q=a.hp/a.hpM,p=M.p,calm=a.state==='free'&&p.state==='free'&&!G.cine();
