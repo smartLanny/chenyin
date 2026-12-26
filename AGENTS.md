@@ -2,7 +2,7 @@
 
 第一次来先读 [HANDOFF.md](HANDOFF.md)：做到哪了、画风底线、哪些地方一改就坏、怎么发布。要做的事在 [TASKS.md](TASKS.md)。**从 `next` 分支开工，PR 也提到 `next`。**
 
-《沉音》是手机浏览器里的单机魂类动作游戏。three.js 加普通脚本，**没有编译步骤**，`docs/` 就是线上的样子，GitHub Pages 直接发布它。
+《沉音》是浏览器里的单机魂类动作游戏，先照顾手机，电脑也能玩。three.js 加普通脚本，**没有编译步骤**，`docs/` 就是线上的样子，GitHub Pages 直接发布它。
 
 | 目录 | 内容 |
 |---|---|
@@ -63,7 +63,8 @@ npm run smoke             # 竖屏、横屏各打开一次，点进游戏，截�
 | 枢纽、阿应、路上的人 | `hub_map.js`、`guide.js`（贴图在 `guide_art.js`，两个文件要一起换，不然五官会错位）、`folk.js`、`road*.js` |
 | 新手关空冢 | `intro_map.js`、`intro.js`、`mural.js`，船和钥匙 `lock.js` |
 | 第二城悬关、换城 | `xuan*.js`。电梯半中腰的石室和跳进去的窗口 `xuan_den.js` |
-| 界面、触屏、存档读写 | `ui.js`、`style.css` |
+| 界面、触屏、键盘、存档读写 | `ui.js`、`style.css` |
+| 鼠标、大屏排版、提示里的按键名 | `desk.js`。`body` 上的 `kb` 是正在用键盘鼠标，`big` 是大屏，`--u` 是放大几倍。提示照手机的说法写，经过 `G.words` 换成按键；新的说法要在它的表 `W` 里加一行 |
 | 声音 | `audio.js` 合成和配乐，`sfx.js` 录好的音效 |
 | 连战、宝箱、埋伏、结局 | `rush.js`、`chest.js`、`trap.js`、`end.js` |
 | 七个诅咒凑没凑齐、归钟的七格、拆封、「出殡」 | `seven.js`。数的是写死的七个 id，不要用 `R.curses.length`，悬关的不撒手不算 |
@@ -80,8 +81,9 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 画质、抗锯齿 | `aa`（开和关各一张），`adapt`（用假想的手机看档位怎么变，不要加 `DPR`） |
 | 阿应 | `guide`（台词、老存档、升级花费），`folk` |
 | 触屏、按键 | `touch` |
+| 键盘、鼠标 | `desk`（逐个键，`NOLOCK=1` 和 `2` 各再跑一遍），`desk_road`（只用键盘鼠标从标题打赢穆，`SHOT=1` 出图。敌人的血和受的伤都调低了，只验证按键走得通） |
 | 界面 | `ui 390 844 u`、`ui 844 390 u`、`pages`、`sell`，`scr s 390x844,844x390`（十六个页面一次拍完，电脑尺寸加 `DESK=1`），再看 `tmp/u.jpg`、`tmp/pages.jpg` |
-| 地形、门、捷径 | `reach`（输出末尾是 `[]` 才对）、`map_open`、`doors`、`road2`、`xuan_walk`、`yard`。动过墙和楼梯重跑 `stone`（会改写 `docs/stone.js`） |
+| 地形、门、捷径 | `reach`（输出末尾是 `[]` 才对）、`nav`（寻路图有没有断）、`map_open`、`doors`、`road2`、`xuan_walk`、`yard`。动过墙和楼梯重跑 `stone`（会改写 `docs/stone.js`） |
 | 战斗规则、敌人 | `foe guard xun`、`aggro`、`feng_chk`、`fb mu xun .7 6 3` |
 | 人物的衣服和头 | `hem2 h husk`（长裙走路和前两刀），`side jiang s -1 0`（主角横着跑），`head shan h`（路人的头） |
 | 小约定：狗会倒地、弹开计数、船钥匙的提示、连战九场 | `small`、`dog`、`tow qian t` |

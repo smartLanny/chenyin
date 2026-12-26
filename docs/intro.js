@@ -102,10 +102,10 @@ let cur=null;
 const lesson=(dt,p)=>{const h=$('hint'),c=I.c,q=I.q.les||(I.q.les={});
   if(p.state==='exec')p.E&&p.E.back?c.b=1:c.x=1;if(p.state==='heal')c.h=1;if(p.state==='atk'&&p.tag==='K')c.k=1;
   c.mv+=(p.mvd||0)*dt;const y=G.camYaw||0;if(I.yw!=null&&!p.lock)c.lk+=Math.abs(angDiff(I.yw,y))*(p.mvd>.3?.35:1);I.yw=y;
-  if(I.say&&(I.sayT-=dt)>0&&!p.dead&&!C){h.textContent=I.say;h.classList.add('on');return}I.say=null;
+  if(I.say&&(I.sayT-=dt)>0&&!p.dead&&!C){h.textContent=G.words(I.say);h.classList.add('on');return}I.say=null;
   const no=p.dead||C||G.paused||I.M.fight||$('banner').classList.contains('on')&&I.t<4;const l=no?null:LS.find(l=>!q[l[0]]&&l[2](p));
   if(!l){h.classList.remove('on');if(cur&&no)cur=null;return}
-  if(cur!==l){cur=l;Object.assign(c,{t:0,d:0,s:0,u:0,ok:0,x:0,b:0,h:0,k:0})}c.t+=dt;I.tt[l[0]]=(I.tt[l[0]]||0)+dt;const s=l[1]();if(h.textContent!==s)h.textContent=s;h.classList.add('on');if(c.t>.5&&l[3](p)){q[l[0]]=1;I.say=null}};
+  if(cur!==l){cur=l;Object.assign(c,{t:0,d:0,s:0,u:0,ok:0,x:0,b:0,h:0,k:0})}c.t+=dt;I.tt[l[0]]=(I.tt[l[0]]||0)+dt;const s=G.words(l[1]());if(h.textContent!==s)h.textContent=s;h.classList.add('on');if(c.t>.5&&l[3](p)){q[l[0]]=1;I.say=null}};
 const tell=(s,t=4.5)=>{if(I){I.say=s;I.sayT=t}};
 {const o=G.onAct;G.onAct=a=>{o(a);if(I){if(a==='dodge')I.c.d++;if(a==='skill')I.c.s++;if(a==='ult')I.c.u++}}}
 {const t0=ui.tick;ui.tick=dt=>{t0(dt);if(inside()&&G.P)lesson(dt,G.P)}}
@@ -160,7 +160,7 @@ const land=M=>{V={M};S.paint(1);lidDown();dang.back=[34,1,145];EAST.r=1;if(!M.R.
 const away=M=>{V=null;S.paint(0);D.lid.visible=false;const b=M.bs.dang;if(b&&M.B!==b){b.a.remove();delete M.bs.dang}};
 // ---------------------------------------------------------------- the rules down here
 G.hook('fall',(M,v,by)=>{if(v===M.p&&inside()){M.deadT=0;M.ctx=null;G.setLock(null);if(M.fight){M.hold=1;G.audio.section('off');I.lose=1.7;return true}
-    const m=by&&by.lm;G.audio.section('off');ui.dead(by,0,m);$('dead').querySelector('small').textContent='点一下，长明灯会把你照醒';return true}
+    const m=by&&by.lm;G.audio.section('off');ui.dead(by,0,m);$('dead').querySelector('small').textContent=G.words('点一下，长明灯会把你照醒');return true}
   // the horn: once between two rests he will not stay down
   if(v===M.p&&!M.rush&&worn(M.R)&&!(M.R.inq&&M.R.inq.h)){const p=v;M.R.inq=Object.assign(M.R.inq||{},{h:1});G.after(.01,()=>{});p.dead=false;p.state='down';p.prn=0;p.dT=1.5;p.t=0;p.inv=2.6;p.hp=Math.max(1,Math.round(p.hpM*.35));G.slow(.25,1);G.shake(.4);G.ringFx(p.x,p.y,p.z,.3,6,1.1,[1.9,1.2,.45],1.2);G.light(p.x,p.y+1,p.z,[2.2,1.4,.5],10,1.4,2);G.flakes(p.x,p.y+.6,p.z,26,0,0,2.6,1,p.y+.03);ui.word('断角碎了');for(const b of Object.values(M.bs))if(b.a.state==='free'&&b.a.ai.cd!=null)b.a.ai.cd=Math.max(b.a.ai.cd,1.6);M.save();return true}
   return null});
