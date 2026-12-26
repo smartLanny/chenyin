@@ -6,3 +6,4 @@ docs/** linguist-documentation=false
 docs/three.js -diff linguist-vendored
 docs/sfx.js -diff -merge linguist-generated
 docs/fonts.css -diff -merge linguist-generated
+docs/guide_art.js -diff -merge linguist-generated

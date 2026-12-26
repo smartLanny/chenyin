@@ -7,7 +7,7 @@ const read = f => fs.readFileSync(f, 'utf8');
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => ['.git', 'node_modules', 'tmp', '.cache', '__pycache__'].includes(e.name) ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 const all = walk(ROOT), docs = fs.readdirSync(DOCS);
 const docsAll = walk(DOCS).map(f => path.relative(DOCS, f).split(path.sep).join('/'));
-const PACKED = ['three.js', 'sfx.js', 'art.js', 'fonts.css']; // 打包出来的，不按文字看
+const PACKED = ['three.js', 'sfx.js', 'art.js', 'guide_art.js', 'fonts.css']; // 打包出来的，不按文字看
 
 // 1 index.html 里写到的文件都在，大小写一致，而且全是相对路径（Pages 在子路径下）
 const html = read(path.join(DOCS, 'index.html'));

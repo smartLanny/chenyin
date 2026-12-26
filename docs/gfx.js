@@ -32,7 +32,7 @@ function starTex(){
 const NL=6;
 const U=G.U={uN:{value:null},uStar:{value:null},uT:{value:0},uSunC:{value:V3(1.75,1.12,.66)},uSky:{value:V3(.12,.17,.29)},uGnd:{value:V3(.075,.11,.12)},uSunK:{value:0},uSunD:{value:V3(-.74,.42,.3).normalize()},
   uFogC:{value:V3(.15,.215,.225)},uFogD:{value:V3(.05,.072,.12)},uFogY:{value:-1.4},uFogK:{value:.0065},uPl:{value:V3()},uCam:{value:V3()},uCut:{value:1},uTg:{value:new THREE.Vector4()},uAr:{value:new THREE.Vector4()},uLow:{value:1.1},
-  uLP:{value:Array.from({length:NL},()=>new T.Vector4(0,-99,0,1))},uLC:{value:Array.from({length:NL},()=>V3())},uGlow:{value:1},uWind:{value:1},uPipe:{value:0}};
+  uLP:{value:Array.from({length:NL},()=>new T.Vector4(0,-99,0,1))},uLC:{value:Array.from({length:NL},()=>V3())},uGlow:{value:1},uWind:{value:1},uPipe:{value:0},uTa:{value:V3()}};
 
 // one definition of the Hush colour, shared by the sea plane and everything sinking into it
 const HUSH=`vec3 hush(vec2 xz,float D,vec3 F,vec3 S,float t,sampler2D n,float rp){float a=texture2D(n,xz*.012+vec2(t*.006,-t*.003)).r,b=texture2D(n,xz*.031+a*.12-vec2(t*.007,t*.002)).r;float h=a*.62+b*.38;vec3 c=mix(F*.66,F*1.12+S*.035,smoothstep(.25,.72,h));vec2 q=xz*vec2(.021,.034);float w=texture2D(n,q+vec2(b*.05+t*.0035,-t*.002)).g*6.+a*2.2;float e=abs(fract(w)-.5),fw=fwidth(w)+.0001;float l=(1.-smoothstep(.035+fw*.5,.06+fw*1.5,e))*clamp(1.4-fw*3.5,0.,1.)*smoothstep(.36,.58,b+.08*sin(w*3.))*rp;c+=(F*.75+vec3(.030,.026,.018))*l*exp(-D*.018);return mix(c,F,1.-exp(-max(0.,D-40.)*.012));}`;
@@ -90,6 +90,14 @@ uniform vec4 uFlash; uniform vec3 uRim; uniform float uDis,uTone,uTel,uPeel,uInk
 #ifdef RAG
 varying vec3 vT;
 #endif
+uniform vec3 uTa;
+// uTa.x: read the paint a step finer than the pixels ask for, the gathering step averages the rest
+#undef texture2D
+#define texture2D(s,u) texture(s,u,uTa.x)
+#if NUM_DIR_LIGHT_SHADOWS > 0
+// eight taps on a spiral that turns a little every frame: half the price of the fixed grid, and no stairs along the edge
+float shad(sampler2D m,vec2 sz,float bias,vec4 c){vec3 q=c.xyz/c.w;q.z+=bias;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float a=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy+uTa.y*5.588238,vec2(.06711056,.00583715)))),s=0.;for(int i=0;i<8;i++){float r=sqrt((float(i)+.5)/8.)*2.1,t=float(i)*2.3999632+a;s+=step(q.z,unpackRGBAToDepth(textureLod(m,q.xy+vec2(cos(t),sin(t))*r/sz,0.)));}return s*.125;}
+#endif
 #ifdef QUILT
 #define LIT 9.
 uniform vec4 uQ; uniform float uBare,uHot,uFl;
@@ -129,12 +137,12 @@ void main(){
     if(uTg.w>.1){ vec3 M=uCam-uTg.xyz; float m=length(M); M/=m; vec3 g=vW-uTg.xyz; float u=dot(g,M); if(u>uTg.w*.8&&u<m) cov=min(cov,smoothstep(uTg.w*.6,uTg.w*1.15,length(g-M*u))); }
     #endif
     if(uAr.w>.01){ vec2 a=vW.xz-uAr.xy,b=uCam.xz-uAr.xy; float r=length(a),s=dot(a,b)/(r*length(b)+.01); cov=min(cov,1.-uAr.w*step(uAr.z,r)*smoothstep(.12,.42,s)); }
-    if(cov<.99){ cov+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.16; if(cov<.06) discard; cov=min(cov,.9); } }
+    if(cov<.99){ cov+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uTa.y,vec2(.06711056,.00583715))))-.5)*.16; if(cov<.06) discard; cov=min(cov,.9); } }
   #elif defined(FADE)
-  cov=mix(1.,uFade,smoothstep(.45,.9,vW.y-uPl.y)); cov+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.16*step(cov,.99); if(cov<.06) discard; if(cov<.99) cov=min(cov,.9);
+  cov=mix(1.,uFade,smoothstep(.45,.9,vW.y-uPl.y)); cov+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uTa.y,vec2(.06711056,.00583715))))-.5)*.16*step(cov,.99); if(cov<.06) discard; if(cov<.99) cov=min(cov,.9);
   #elif defined(SKIN)
   if(uNear>0.&&uCut>0.&&vW.y>uPl.y+.5){ vec3 L=uCam-uPl; float l=length(L); L/=l; vec3 q=vW-uPl-vec3(0.,.4,0.); float t=dot(q,L); if(t>.9&&t<l) cov=mix(1.,smoothstep(1.,2.6,length(q-L*t)),uNear); // a giant's sleeve is never between the lens and you
-    if(cov<.99){ cov+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.16; if(cov<.06) discard; cov=min(cov,.9); } }
+    if(cov<.99){ cov+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uTa.y,vec2(.06711056,.00583715))))-.5)*.16; if(cov<.06) discard; cov=min(cov,.9); } }
   float die=0.; if(uDis>0.){ float nn=texture2D(uN,vP.xy*.6+vP.z*.4).r; die=nn-(uDis*1.15-.05); if(die<0.) discard; }
   float brn=0.; if(uRip>0.&&vM>6.5&&vM<7.5){ float rr=texture2D(uN,vP.zy*.55+vP.x*.3).r*.72+texture2D(uN,vP.zy*2.1+vP.x*1.3+.4).r*.28; brn=rr-uRip; if(brn<0.) discard; brn=smoothstep(.075,.0,brn); }
   #endif
@@ -239,7 +247,7 @@ void main(){
   vec3 L=normalize((vec4(directionalLights[0].direction,0.)*viewMatrix).xyz);
   float sh=1.;
   #if NUM_DIR_LIGHT_SHADOWS > 0
-  if(receiveShadow){ sh=getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,1.,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]); }
+  if(receiveShadow){ sh=uTa.z>0.?shad(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,vDirectionalShadowCoord[0]):getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,1.,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]); }
   #endif
   vec4 dr=texture2D(uN,vW.xz*.0135+vec2(uT*.005,-uT*.0034)); sh*=mix(.42,1.,smoothstep(.18,.62,dr.g*.6+dr.r*.4));
   float nl=dot(N,L); if(m>6.5&&m<7.5) nl=max(nl,.45*max(0.,dot(-N,L)));
@@ -335,36 +343,44 @@ G.initGfx=function(canvas){
     gl_FragColor=vec4(c,1.);}`}));sky.frustumCulled=false;sky.renderOrder=10;sc.add(sky);
   // fog sea surface
   const sea=G.sea=new T.Mesh(new T.PlaneGeometry(700,700,1,1).rotateX(-PI/2),new T.ShaderMaterial({uniforms:U,vertexShader:'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader:HUSH+`varying vec3 w;uniform sampler2D uN;uniform float uT;uniform vec3 uFogC,uSunC,uCam,uPl;uniform float uFogY,uCut;void main(){vec3 c=hush(w.xz,distance(uCam,w),uFogC,uSunC,uT,uN,1.);float sub=smoothstep(-.6,1.2,uFogY-1.2-uPl.y+.6)*uCut;vec3 rd=normalize(w-uCam),q=uPl+vec3(0.,.8,0.)-uCam;float r=length(q-rd*dot(q,rd))+(texture2D(uN,w.xz*.05+uT*.01).r-.5)*2.5;float cov=1.-sub*(1.-smoothstep(3.,9.5,r));cov+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.16*step(cov,.99);if(cov<.06)discard;gl_FragColor=vec4(c,cov);}`}));sea.material.alphaToCoverage=true;sc.add(sea);
+    fragmentShader:HUSH+`varying vec3 w;uniform vec3 uTa;uniform sampler2D uN;uniform float uT;uniform vec3 uFogC,uSunC,uCam,uPl;uniform float uFogY,uCut;void main(){vec3 c=hush(w.xz,distance(uCam,w),uFogC,uSunC,uT,uN,1.);float sub=smoothstep(-.6,1.2,uFogY-1.2-uPl.y+.6)*uCut;vec3 rd=normalize(w-uCam),q=uPl+vec3(0.,.8,0.)-uCam;float r=length(q-rd*dot(q,rd))+(texture2D(uN,w.xz*.05+uT*.01).r-.5)*2.5;float cov=1.-sub*(1.-smoothstep(3.,9.5,r));cov+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uTa.y,vec2(.06711056,.00583715))))-.5)*.16*step(cov,.99);if(cov<.06)discard;gl_FragColor=vec4(c,cov);}`}));sea.material.alphaToCoverage=true;sc.add(sea);
   // post
   const gl=r.getContext();const hf=!!(gl.getExtension('EXT_color_buffer_half_float')||gl.getExtension('EXT_color_buffer_float'));G.hdr=hf;
   const mk=(w,h,o={})=>new T.WebGLRenderTarget(w,h,Object.assign({type:hf?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false},o));
-  const rt=G.rt={main:mk(4,4,{depthBuffer:true,samples:4}),b:[]};for(let i=0;i<5;i++)rt.b.push(mk(4,4));
+  const rt=G.rt={main:mk(4,4,{depthBuffer:true,samples:4,depthTexture:new T.DepthTexture(4,4,T.UnsignedIntType)}),b:[]};for(let i=0;i<5;i++)rt.b.push(mk(4,4));
   const qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(new T.PlaneGeometry(2,2));q.frustumCulled=false;qs.add(q);
   const vs='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';const pm=(fs,u)=>new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,uniforms:u,depthTest:false,depthWrite:false});
   const down=pm(`varying vec2 v;uniform sampler2D t;uniform vec2 px;uniform float th;vec3 f(vec2 o){vec3 c=min(texture2D(t,v+o*px).rgb,vec3(12.));float l=max(c.r,max(c.g,c.b));return th>0.?c*smoothstep(th,th+.9,l):c;}void main(){gl_FragColor=vec4((f(vec2(-1.,-1.))+f(vec2(1.,-1.))+f(vec2(-1.,1.))+f(vec2(1.,1.))+f(vec2(0.))*2.)/6.,1.);}`,{t:{value:null},px:{value:new T.Vector2()},th:{value:0}});
   const up=pm(`varying vec2 v;uniform sampler2D t;uniform vec2 px;uniform float k;void main(){vec3 c=texture2D(t,v).rgb*4.;c+=(texture2D(t,v+px*vec2(1.,0.)).rgb+texture2D(t,v-px*vec2(1.,0.)).rgb+texture2D(t,v+px*vec2(0.,1.)).rgb+texture2D(t,v-px*vec2(0.,1.)).rgb)*2.;c+=texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+px*vec2(1.,-1.)).rgb+texture2D(t,v+px*vec2(-1.,1.)).rgb;gl_FragColor=vec4(c/16.*k,1.);}`,{t:{value:null},px:{value:new T.Vector2()},k:{value:1}});up.blending=T.AdditiveBlending;up.transparent=true;
-  const fin=G.fin=pm(`varying vec2 v;uniform sampler2D t,b;uniform vec2 px;uniform float uT,desat,hurt,fade,asp,ab,ln;uniform vec3 fadeC,tintS,tintH;
+  const fu={t:{value:null},b:{value:null},px:{value:new T.Vector2()},ln:{value:1},uT:U.uT,desat:{value:.06},hurt:{value:0},fade:{value:0},fadeC:{value:V3()},asp:{value:1},ab:{value:0},tintS:{value:V3(.93,1,1.08)},tintH:{value:V3(1.03,1,.95)},i:{value:null},ip:{value:new T.Vector2()},sh:{value:0}};
+  // lines, bloom and grade, at the size the scene is drawn
+  const fin=G.fin=pm(`varying vec2 v;uniform sampler2D t,b;uniform vec2 px;uniform float desat,asp,ab,ln;uniform vec3 tintS,tintH;
   vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
   void main(){vec2 c=v-.5;vec3 col;if(ab>0.){vec2 o=c*dot(c,c)*ab;col=vec3(texture2D(t,v).r,texture2D(t,v-o).g,texture2D(t,v-o*2.).b);}else col=texture2D(t,v).rgb;
   
   // contour: a step in the code the surfaces left in alpha. Ink where it is lit, gold leaf where it is dark
   if(ln>0.){ vec2 x=vec2(px.x,0.),y=vec2(0.,px.y); vec4 w=vec4(texture2D(t,v-x).a,texture2D(t,v+x).a,texture2D(t,v-y).a,texture2D(t,v+y).a); float a1=abs(w.x-w.y),b1=abs(w.z-w.w); vec4 p=texture2D(t,v-x*2.),q=texture2D(t,v+x*2.),r=texture2D(t,v-y*2.),s=texture2D(t,v+y*2.); float a2=abs(p.a-q.a),b2=abs(r.a-s.a);
-    float g=max(max(0.,2.*a1-a2),max(0.,2.*b1-b2)); /* something only a few pixels wide has two edges and no inside: gold on both would turn reeds and ropes into beads */ float a5=abs(texture2D(t,v-x*5.).a-texture2D(t,v+x*5.).a),b5=abs(texture2D(t,v-y*5.).a-texture2D(t,v+y*5.).a),wd=max(clamp(2.*a1-a2,0.,1.)*smoothstep(.15,.7,a5/(a1+1e-4)),clamp(2.*b1-b2,0.,1.)*smoothstep(.15,.7,b5/(b1+1e-4)))/max(g,1e-4); float e=smoothstep(.0035,.016,g)*ln*smoothstep(.965,.995,min(min(min(min(p.a,q.a),min(r.a,s.a)),texture2D(t,v).a),min(min(w.x,w.y),min(w.z,w.w)))); vec3 hi=max(max(p.rgb,q.rgb),max(r.rgb,s.rgb)); float lu=dot(hi,vec3(.3,.59,.11)); float dk=smoothstep(.085,.03,lu); col=mix(mix(col,vec3(.012,.009,.010),e*.88),col+vec3(.150,.104,.050)*e*mix(.12,1.,clamp(wd,0.,1.)),dk); }
+    float g=max(max(0.,2.*a1-a2),max(0.,2.*b1-b2)); /* something only a few pixels wide has two edges and no inside: gold on both would turn reeds and ropes into beads */ float a5=abs(texture2D(t,v-x*5.).a-texture2D(t,v+x*5.).a),b5=abs(texture2D(t,v-y*5.).a-texture2D(t,v+y*5.).a),wd=max(clamp(2.*a1-a2,0.,1.)*smoothstep(.15,.7,a5/(a1+1e-4)),clamp(2.*b1-b2,0.,1.)*smoothstep(.15,.7,b5/(b1+1e-4)))/max(g,1e-4); /* the step as a share of the whole edge is how much of this pixel the line covers: that is what makes it smooth */ vec2 gg=vec2(2.*a1-a2,2.*b1-b2),cg=smoothstep(vec2(.0035),vec2(.018),gg)*smoothstep(vec2(0.),vec2(.8),gg/(vec2(a2,b2)+1e-4)); float e=max(cg.x,cg.y)*ln*smoothstep(.965,.995,min(min(min(min(p.a,q.a),min(r.a,s.a)),texture2D(t,v).a),min(min(w.x,w.y),min(w.z,w.w)))); vec3 hi=max(max(p.rgb,q.rgb),max(r.rgb,s.rgb)); float lu=dot(hi,vec3(.3,.59,.11)); float dk=smoothstep(.085,.03,lu); col=mix(mix(col,vec3(.012,.009,.010),e*.88),col+vec3(.150,.104,.050)*e*mix(.12,1.,clamp(wd,0.,1.)),dk); }
   col+=texture2D(b,v).rgb*.55; vec2 q=c*vec2(mix(1.,asp,.35),1.);float vg=1.-dot(q,q)*.95;col*=mix(.42,1.,smoothstep(0.,.95,vg));
   col=aces(col*.9);float l=dot(col,vec3(.299,.587,.114));col=mix(col,vec3(l),desat);col=mix(col*tintS,col*tintH,smoothstep(.05,.7,l));col+=(tintS-1.)*.03*(1.-l);
   col=pow(max(col,0.),vec3(1./2.2)); col=mix(col,col*col*(3.-2.*col),.32);
-  col=mix(col,vec3(.42,.06,.05)*(.4+l),hurt*smoothstep(.28,.8,length(c)*1.25)); float g=fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453);col+=(g-.5)*.022;
-  gl_FragColor=vec4(mix(col,fadeC,fade),1.);}`,{t:{value:null},b:{value:null},px:{value:new T.Vector2()},ln:{value:1},uT:U.uT,desat:{value:.06},hurt:{value:0},fade:{value:0},fadeC:{value:V3()},asp:{value:1},ab:{value:0},tintS:{value:V3(.93,1,1.08)},tintH:{value:V3(1.03,1,.95)}});
+  /* a wall that has been made see-through is marked: two things lie in that spot, each going its own way */ gl_FragColor=vec4(col,step(.97,texture2D(t,v).a));}`,fu);
+  // last step, at the size of the canvas: a little sharpening held back where it would ring, the flash of a blow, grain, fades
+  const out=pm(`varying vec2 v;uniform sampler2D i;uniform vec2 ip;uniform float uT,hurt,fade,sh;uniform vec3 fadeC;void main(){vec4 c0=texture2D(i,v);vec3 col=c0.rgb;
+  if(sh>0.){float fr=mod(floor(c0.a*3.+.5),2.); /* a spot with no past yet is not worth sharpening */vec3 a=texture2D(i,v-vec2(ip.x,0.)).rgb,b=texture2D(i,v+vec2(ip.x,0.)).rgb,c=texture2D(i,v-vec2(0.,ip.y)).rgb,d=texture2D(i,v+vec2(0.,ip.y)).rgb;float lo=min(col.g,min(min(a.g,b.g),min(c.g,d.g))),hi=max(col.g,max(max(a.g,b.g),max(c.g,d.g)));float w=-sqrt(clamp(min(lo,1.-hi)/max(hi,1e-3),0.,1.))*sh*.2*(1.-fr);col=clamp((col+(a+b+c+d)*w)/(1.+4.*w),0.,1.);}
+  float l=dot(col,vec3(.299,.587,.114));col=mix(col,vec3(.42,.06,.05)*(.4+l),hurt*smoothstep(.28,.8,length(v-.5)*1.25));uvec2 k=uvec2(gl_FragCoord.xy)+uint(fract(uT)*61.)*uvec2(971u,383u);k=k*1664525u+1013904223u;k.x+=k.y*1664525u;k.y+=k.x*1664525u;k^=k>>16u;k.x+=k.y*1664525u;float g=float((k.x>>16u)&65535u)/65535.;col+=(g-.5)*.026;
+  gl_FragColor=vec4(mix(col,fadeC,fade),1.);}`,fu);
   const pass=(m,to)=>{q.material=m;r.setRenderTarget(to);r.render(qs,qc)};
-  G.setSize=function(w,h,dpr){r.setPixelRatio(1);r.setSize(w*dpr|0,h*dpr|0,false);const W=w*dpr|0,H=h*dpr|0;rt.main.setSize(W,H);let a=W,b=H;for(const x of rt.b){a=Math.max(2,a>>1);b=Math.max(2,b>>1);x.setSize(a,b)}G.cam.aspect=w/h;fin.uniforms.asp.value=w/h;G.W=W;G.H=H};
+  if(G.initTaa)G.initTaa(r,rt,pass,pm);const taa=G.taa;
+  // dpr: size the scene is drawn at; full: size of the canvas, reached by gathering frames
+  G.setSize=function(w,h,dpr,full){const W=w*dpr|0,H=h*dpr|0;if(!taa.on||!full||full<dpr)full=dpr;r.setPixelRatio(1);if(r.domElement.width!==(w*full|0)||r.domElement.height!==(h*full|0))r.setSize(w*full|0,h*full|0,false);rt.main.setSize(W,H);taa.size(W,H,w*full|0,h*full|0);let a=W,b=H;for(const x of rt.b){a=Math.max(2,a>>1);b=Math.max(2,b>>1);x.setSize(a,b)}G.cam.aspect=w/h;fin.uniforms.asp.value=w/h;G.W=W;G.H=H};
   const H0=()=>rt.main.height;
   G.render=function(){
     r.info.reset();U.uCam.value.copy(G.cam.position);{let y=U.uFogY.value-1.2;/* never level with the stones underfoot: the two would fight over every pixel */for(const o of[-6,-6.5,G.focus?G.focus.y:0])if(Math.abs(y-o)<.07)y=o-.07;sea.position.set(Math.round(G.cam.position.x),y,Math.round(G.cam.position.z))}
-    r.setRenderTarget(rt.main);r.render(sc,G.cam);const au=r.shadowMap.autoUpdate;r.shadowMap.autoUpdate=false;
+    taa.begin(G.cam);r.setRenderTarget(rt.main);r.render(sc,G.cam);taa.end(G.cam);const au=r.shadowMap.autoUpdate;r.shadowMap.autoUpdate=false;
     let src=rt.main;rt.b.forEach((x,i)=>{down.uniforms.t.value=src.texture;down.uniforms.px.value.set(1/src.width,1/src.height);down.uniforms.th.value=i?0:.95;pass(down,x);src=x});
     r.autoClear=false;for(let i=4;i>0;i--){up.uniforms.t.value=rt.b[i].texture;up.uniforms.px.value.set(1/rt.b[i].width,1/rt.b[i].height);up.uniforms.k.value=.8;pass(up,rt.b[i-1])}r.autoClear=true;
-    fin.uniforms.t.value=rt.main.texture;fin.uniforms.px.value.set(Math.max(1,H0()/1500)/rt.main.width,Math.max(1,H0()/1500)/rt.main.height);fin.uniforms.b.value=rt.b[0].texture;pass(fin,null);r.shadowMap.autoUpdate=au;
+    fin.uniforms.t.value=rt.main.texture;fin.uniforms.px.value.set(Math.max(1,H0()/1500)/rt.main.width,Math.max(1,H0()/1500)/rt.main.height);fin.uniforms.b.value=rt.b[0].texture;pass(fin,rt.ink);const pic=taa.go();fu.i.value=pic;fu.ip.value.set(1/pic.image.width,1/pic.image.height);fu.sh.value=taa.on?taa.sharp:0;pass(out,null);r.shadowMap.autoUpdate=au;
   };
 };
 }

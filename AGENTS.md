@@ -10,7 +10,7 @@
 | `sfx/` | 单个的音效文件。打包进 `docs/sfx.js` |
 | `media/` | README 的截图 |
 
-不要手改打包出来的文件：`docs/three.js`、`docs/fonts.css`、`docs/sfx.js`。
+不要手改打包出来的文件：`docs/three.js`、`docs/fonts.css`、`docs/sfx.js`、`docs/guide_art.js`。
 
 想加地图、头目、人物、埋伏，先看 [DEVELOPING.md](DEVELOPING.md)，大多数情况不用动老文件。
 
@@ -46,6 +46,7 @@ npm run smoke             # 竖屏、横屏各打开一次，点进游戏，截�
 |---|---|
 | 启动、镜头、锁定、主循环 | `main.js` |
 | 画风：墨线、金线、颜料色、墙皮、雾、天空 | `gfx.js` |
+| 抗锯齿：借前几帧的画面抹平，再放大 | `taa.js`，开关存在 `sv.aa`。会动的东西要给出自己的位移，否则身后会拖碎点 |
 | 地面、建筑、寻路 | `world.js`，各区域的 `*_map.js`，拼几何体的工具 `kit.js` |
 | 一段路的进度、门、归钟、敌人和拾取放在哪、难度 | `run.js` |
 | 走、躲、挨打、韧性、出招的规则 | `actors.js` |
@@ -56,7 +57,7 @@ npm run smoke             # 竖屏、横屏各打开一次，点进游戏，截�
 | 人物模型 | 骨架和布料 `rig.js`，五个主角 `heroes.js`，敌人 `chars.js`、`bosses.js`，纸马和骁 `horse.js`、`rider.js`，飞廉和皋 `feng_beast.js`、`feng_man.js`，路上的人 `roadmen.js` |
 | 公用的小函数、枢纽的位置 | `util.js` |
 | 头目被处决的样子 | `vic.js` |
-| 枢纽、阿应、路上的人 | `hub_map.js`、`guide.js`、`folk.js`、`road*.js` |
+| 枢纽、阿应、路上的人 | `hub_map.js`、`guide.js`（贴图在 `guide_art.js`，两个文件要一起换，不然五官会错位）、`folk.js`、`road*.js` |
 | 新手关空冢 | `intro_map.js`、`intro.js`、`mural.js`，船和钥匙 `lock.js` |
 | 第二城悬关、换城 | `xuan*.js` |
 | 界面、触屏、存档读写 | `ui.js`、`style.css` |
@@ -72,6 +73,8 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 改了什么 | 跑什么 |
 |---|---|
 | 任何东西 | `npm test`、`saves` |
+| 画质、抗锯齿 | `aa`（开和关各一张），`adapt`（用假想的手机看档位怎么变，不要加 `DPR`） |
+| 阿应 | `guide`（台词、老存档、升级花费），`folk` |
 | 触屏、按键 | `touch` |
 | 界面 | `ui 390 844 u`、`ui 844 390 u`、`pages`，再看 `tmp/u.jpg`、`tmp/pages.jpg` |
 | 地形、门、捷径 | `reach`（输出末尾是 `[]` 才对）、`map_open`、`doors`、`road2`、`xuan_walk` |

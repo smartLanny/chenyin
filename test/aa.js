@@ -1,0 +1,4 @@
+// node aa.js: 设置页，和抗锯齿开、关的画面 -> tmp/set_a.jpg set_on.png set_off.png。加 DPR=2 更接近手机
+const{start}=require('./n');const fs=require('fs');(async()=>{const r=await start({w:390,h:844});await r.go('xun',{tut:99,gate:true,bells:{quay:1,hub:1},boss:{mu:1}});await r.run(.5);await r.ev(()=>{G.P.reset(-3,1,93,3.14);G.snapCam()});await r.run(.5);await r.ev(()=>{G.ui.settings()});await r.run(.6);await r.shot('set_a');
+const g=n=>r.ev(()=>{for(let i=0;i<20;i++)G.render();return[G.r.domElement.toDataURL('image/png'),G.taa.on,G.r.domElement.width,G.W]});const s=async(n)=>{const L=await g();console.log(n,L.slice(1).join());fs.writeFileSync(__dirname+'/../tmp/'+n+'.png',Buffer.from(L[0].split(',')[1],'base64'))};
+await s('set_on');const t=await r.ev(()=>{document.querySelector('[data-aa="1"]').click();return[G.sv.aa]});console.log(t);await r.run(.3);await s('set_off');await r.b.close()})()
