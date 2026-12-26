@@ -11,7 +11,7 @@ const DIR = path.join(__dirname, 'saves');
     const now = await r.ev(id => { G.run.save(); return { mode: G.mode, id: G.P.id, R: JSON.parse(localStorage.getItem('chenyin.save.v2')).road[id] }; }, id);
     const miss = [];
     if (now.mode !== 'game' || now.id !== id) miss.push('没有接着玩');
-    for (const k of ['lv', 'souls', 'bell', 'curse', 'cyc', 'eq']) if (JSON.stringify(now.R[k]) !== JSON.stringify(R[k])) miss.push(`${k}: ${JSON.stringify(R[k])} -> ${JSON.stringify(now.R[k])}`);
+    for (const k of ['lv', 'souls', 'bell', 'curse', 'curses', 'sealed', 'cyc', 'eq']) if (JSON.stringify(now.R[k]) !== JSON.stringify(R[k])) miss.push(`${k}: ${JSON.stringify(R[k])} -> ${JSON.stringify(now.R[k])}`);
     for (const k of ['boss', 'bells', 'doors', 'got']) for (const q in R[k]) if (R[k][q] && !now.R[k][q]) miss.push(`${k}.${q} 丢了`);
     for (const i of R.inv) if (!now.R.inv.includes(i)) miss.push(`行囊里的 ${i} 丢了`);
     console.log(miss.length ? 'FAIL' : 'ok  ', f, miss.join('；')); bad += miss.length;

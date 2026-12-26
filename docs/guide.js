@@ -309,6 +309,9 @@ const mine=R=>{const g=R.guide&&typeof R.guide==='object'?R.guide:(R.guide={});g
 const YOU={xun:[L('你的短刃换过三次缠绳。'),L('最后一次，缠得比前两次慢。','soft')],shi:[L('你那面盾，敲一下，我肚子里也会响。'),L('再敲一下。','joy')],jiang:[L('你的线，借我看看。'),L('……打的是入殓的结。你也送过很多人。','soft')],du:[L('摆渡的人不回头看。'),L('你回头了。','soft')],zhu:[L('你灯里那点火，认得我。'),L('烧我的那口窑里，也是它。','up')]};
 // said once each, the newest thing first
 const NEWS=[
+ // how many she hears coming in at the door
+ ['seven',R=>G.seven.full(R),()=>[L('我听见一队人进门。','up'),L('……原来是你。','soft')]],
+ ['three',R=>G.seven.many(R,'lit')+G.seven.many(R,'shut')>2,R=>G.seven.many(R,'shut')>G.seven.many(R,'lit')?[L('封条底下，还在响。','up'),L('归钟一敲，它就应一声。','soft')]:[L(`你背上${G.seven.num(G.seven.many(R,'lit'))}样了。`,'up'),L('走路的声音，不像一个人。','soft')]],
  ['bell',R=>R.boss.bell,()=>[L('天亮了。','up'),L('原来我的颜色，是这样的。','joy')]],
  ['robe',R=>R.boss.robe,()=>[L('线断了。一百个人，各回各的。','soft'),L('我袖口也脱过线，是素来补的。她不说话，针脚很细。')]],
  ['feng',R=>R.boss.feng,()=>[L('上头不喊了。','up'),L('他每喊一声，我都答一声「在」。太远了，他听不见。','soft')]],
@@ -338,13 +341,13 @@ const WAY={
  hounds:'东边的巷子晾着白布。没风的时候，布后面有喘气声。',heng:'高处有人守灵。九日早就过了，他还没数完。',mu:'风是从上面灌下来的。哪里最冷，他就在哪里喘气。',
  shades:'退了水的渠底，有五盏灯，跟着人走。',xiao:'西边的埠头，夜里有马蹄声。是纸的，踩不响石头。',feng:'很高的地方，有人喊名字。喊三声，最后一声拖得很长，没有人答。',robe:'唱诗阁后面有剪刀声。剪一下，停很久。',bell:'都静下来了。只剩最高的那口钟。'};
 const TIPS=['先往北，过桥。从前送葬的，都走那条路。','雾别往深处蹚。没过胸口，就不是你的了。','门后面要是太静，先别进去。','箱子会不会喘气，站远了看。'];
-const way=R=>{const g=mine(R),left=G.bossList().map(D=>D.id).filter(i=>!R.boss[i]&&WAY[i]&&(i!=='bell'));let t;if(R.boss.bell)t='天亮了，哪条路都看得清。你想走哪条，就走哪条。';else if(!left.length)t=WAY.bell;else{const P=[];if(!Object.keys(R.boss).length)P.push(TIPS[0]);P.push(...left.slice(0,2).map(i=>WAY[i]),...TIPS.slice(1));t=pick(P,g.w)}g.w++;return[L(t)]};
+const way=R=>{const g=mine(R),left=G.bossList().map(D=>D.id).filter(i=>!R.boss[i]&&WAY[i]&&(i!=='bell'));let t;if(R.boss.bell)t=left.length&&g.w%2?WAY[left[(g.w>>1)%left.length]]:'天亮了，哪条路都看得清。你想走哪条，就走哪条。';else if(!left.length)t=WAY.bell;else{const P=[];if(!Object.keys(R.boss).length)P.push(TIPS[0]);P.push(...left.slice(0,2).map(i=>WAY[i]),...TIPS.slice(1));t=pick(P,g.w)}g.w++;return[L(t)]};
 const menu=(M,a)=>({ask:[['补彩，变强',()=>{G.ui.level();return null}],['问问路',()=>[...way(M.R),menu(M,a)]],['说说话',()=>{const g=mine(M.R),t=pick(TALK,g.c++)(M.R);G.save();return[...t,menu(M,a)]}],['走了',()=>{const r=rig();if(r){r.mood=null;r.face='joy'}return null}]]});
 const talk=(M,a)=>{const R=M.R,g=mine(R),out=[];
   if(!g.s.met){g.s.met=1;g.d=R.deaths;out.push(...FIRST());
     // a road walked before she was here: what is already done is not news to her
-    for(const n of NEWS)if(n[0]!=='dif'&&n[1](R))g.s[n[0]]=1}
-  else{const n=NEWS.find(n=>!g.s[n[0]]&&n[1](R));if(n){g.s[n[0]]=1;if(n[0]==='d30')g.s.d10=1;if(n[0]==='d30'||n[0]==='d10')g.s.d1=1;out.push(...n[2](R))}else out.push(L(pick(HI,g.h=(g.h||0)+1),'joy'))}
+    for(const n of NEWS)if(!['dif','seven','three'].includes(n[0])&&n[1](R))g.s[n[0]]=1}
+  else{const n=NEWS.find(n=>!g.s[n[0]]&&n[1](R));if(n){g.s[n[0]]=1;if(n[0]==='seven')g.s.three=1;if(n[0]==='seven'||n[0]==='three')g.s.curse=1;if(n[0]==='d30')g.s.d10=1;if(n[0]==='d30'||n[0]==='d10')g.s.d1=1;out.push(...n[2](R))}else out.push(L(pick(HI,g.h=(g.h||0)+1),'joy'))}
   G.save();out.push(menu(M,a));return out};
 G.YING.talk=talk;G.YING.mine=mine;
 if(G.folk)G.folk({id:'guide',n:'阿应',k:'ying',at:()=>G.HUB.guide,r:2.4,verb:'说话',when:M=>!M.rush,talk,tick(a,M,dt){
