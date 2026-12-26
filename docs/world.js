@@ -5,7 +5,7 @@ const worker=typeof importScripts==='function';
 // The page hands over the addresses it used itself, after the #.
 const at=n=>decodeURIComponent(self.location.hash.slice(1)).split(',').find(u=>u.split('?')[0]===n)||n;
 const install=()=>{
-if(worker)importScripts(...['three.js','util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','xuan_map.js'].map(at));
+if(worker)importScripts(...['three.js','util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','pair_map.js','xuan_map.js'].map(at));
 const T=THREE;
 G.CITIES=G.CITIES||{};G.CITIES.que={n:'阕城'};
 // one city is laid at a time. everything below is made anew for it and hangs on G
@@ -66,6 +66,8 @@ G.wasFloor=(x,z,y)=>/* the yard the dog-keeper had for a while */Q&&Math.abs(x-2
 const cell=new Map(),gone=new Map(),CS=5;for(const f of D){let x0,x1,z0,z1;if(f.t==='r'){x0=f.x-f.hw;x1=f.x+f.hw;z0=f.z-f.hd;z1=f.z+f.hd}else if(f.t==='c'){x0=f.x-f.r;x1=f.x+f.r;z0=f.z-f.r;z1=f.z+f.r}else{x0=Math.min(f.x0,f.x1)-f.w;x1=Math.max(f.x0,f.x1)+f.w;z0=Math.min(f.z0,f.z1)-f.w;z1=Math.max(f.z0,f.z1)+f.w}f.bb=[x0,x1,z0,z1];
   for(let a=Math.floor((x0-1)/CS);a<=Math.floor((x1+1)/CS);a++)for(let b=Math.floor((z0-1)/CS);b<=Math.floor((z1+1)/CS);b++){const k=a*1000+b,m=f.was?gone:cell;(m.get(k)||m.set(k,[]).get(k)).push(f)}}
 const NONE=[];const near=(x,z)=>cell.get(Math.floor(x/CS)*1000+Math.floor(z/CS))||NONE;
+// hid: a floor inside something. it can be walked on, but no roof, hill or map line knows of it
+for(let i=D.length;i--;)if(D[i].hid)D.splice(i,1);
 // ground height reachable from y; null when there is none. G.gF is the floor hit
 G.ground=(x,z,y,up=.75,dn=.75)=>{let b=null;for(const f of near(x,z))if(inF(f,x,z)){const h=yF(f,x,z);if(h<=y+up&&h>=y-dn&&(b===null||h>b)){b=h;G.gF=f}}return b};
 G.floorsAt=(x,z)=>near(x,z).filter(f=>inF(f,x,z));
@@ -139,7 +141,8 @@ G.buildWorld=function(data){const k=G.kit=new G.Kit(),R=()=>k.rnd();G.anim=[];un
     k.at(x,y,z,ang,()=>{if(st==='rail'){k.box(0,0,.28,.14,.95,.14,0x3a3f4e,6,{vox:false,j:0});k.box(0,.82,.28,len,.07,.07,0x4a4f60,6,{vox:false,j:0});k.box(0,.42,.28,len,.05,.05,0x3a3f4e,6,{vox:false,j:0})}
       else if(st==='wood'){k.box(0,0,.28,.17,1,.17,WOOD,4,{vox:false});k.box(0,.7,.28,len,.12,.08,WOOD,4,{vox:false})}
       else{k.box(0,-.05,.27,len+.02,.42,.34,st,1,{vox:false,j:.05});if(R()<.16)k.box(0,.37,.27,.46,.2,.46,st,1,{vox:false})}})};
-  const edge=(f,px,pz,ox,oz,y,len,st)=>{if(!other(f,px+ox*.6,pz+oz*.6,y))curb(f,px,y,pz,Math.atan2(ox,oz),len,st)};
+  const HID=F.filter(f=>f.hid);
+  const edge=(f,px,pz,ox,oz,y,len,st)=>{if(!other(f,px+ox*.6,pz+oz*.6,y)){const m=HID.some(g=>inF(g,px+ox*.3,pz+oz*.3,.3)&&Math.abs(g.y-y)<.9)&&k.mark();curb(f,px,y,pz,Math.atan2(ox,oz),len,st);if(m)k.cut(m)}};
   const lay=f=>{const A=AREAS[f.area],off=(f.i%9)*.004+(f.drawY||0),wall=A.wall,pv=A.pave,M=.5;if(f.nd)return;const st=f.br===2||A.bare?null:f.area==='bellows'||f.roof?'rail':f.area==='dyers'?'wood':A.st||wall;
     const topm=f.roof?(f.i%2?4:2):f.t==='c'?2:(A.fl||2),topc=f.roof?(f.i%2?0x7d6353:pv):pv;
     if(f.t==='r'){const w=f.hw*2+M*2,d=f.hd*2+M*2;const bot=f.br?1.4:Math.min(14,f.y-Math.min(terr(f.x-f.hw,f.z+f.hd),terr(f.x+f.hw,f.z+f.hd),terr(f.x,f.z+f.hd+1),terr(f.x-f.hw,f.z))+2);
@@ -182,7 +185,7 @@ G.buildWorld=function(data){const k=G.kit=new G.Kit(),R=()=>k.rnd();G.anim=[];un
 
   if(!Q){C.build({k,R,F,AREAS,terr,samp,other,near,inF,yF});return}
   // ----- terrain
-  {const st=1.6,x0=-76,z0=-172.8,nx=104,nz=180;const H=new Float32Array((nx+1)*(nz+1));for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)H[j*(nx+1)+i]=terr(x0+i*st,z0+j*st);const c=hex(0x6d6a74),c2=hex(0x59605e);
+  {const st=1.6,x0=-76,z0=-172.8,nx=104,nz=180;const H=new Float32Array((nx+1)*(nz+1));for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)H[j*(nx+1)+i]=terr(x0+i*st,z0+j*st);/* no hill inside a room */for(const g of HID)for(let j=Math.floor((g.bb[2]-z0)/st);j<=Math.ceil((g.bb[3]-z0)/st);j++)for(let i=Math.floor((g.bb[0]-x0)/st);i<=Math.ceil((g.bb[1]-x0)/st);i++)H[j*(nx+1)+i]=Math.min(H[j*(nx+1)+i],g.y-1.6);const c=hex(0x6d6a74),c2=hex(0x59605e);
     for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const h=[H[j*(nx+1)+i],H[j*(nx+1)+i+1],H[(j+1)*(nx+1)+i+1],H[(j+1)*(nx+1)+i]];if(Math.max(...h)<-13)continue;const x=x0+i*st,z=z0+j*st;const q=.96+.08*hash2(i-10,j-38),cc=(h[0]>8?c:c2).map(v=>v*q);k.sub=9;k.quad([x,h[3],z+st],[x+st,h[2],z+st],[x+st,h[1],z],[x,h[0],z],cc,3);k.sub=1.7;const m=Math.min(...h);if(m>-13)k.vbox(x+st/2,Math.max(-14,m-3),z+st/2,st,Math.min(3,m+14),st)}}
 
   // ----- filler city
@@ -261,7 +264,7 @@ G.buildWorld=function(data){const k=G.kit=new G.Kit(),R=()=>k.rnd();G.anim=[];un
     for(const s of[-1,1]){for(let i=0;i<4;i++){const z=-19.5-i*3;column(s*5.6,14,z,5.6,.4,DK);for(let j=0;j<3;j++)k.pipe(s*(7.5+(j%2)*.3),13,z-1.5+(j-1)*.8,.3,7+((i+j)%3)*1.2,j%2?VERD:BRASS,{seg:10,vox:true})}
       for(let i=0;i<9;i++){const z=-39.6-i*1.15,off=s<0?i<2:i>4,m=off&&k.mark();/* a road goes through the row here: these take their turn at the dice and are not put up */k.pipe(s*11.4,18,z,.42,7.5+Math.sin(i*.9)*2.6,i%2?BRASS:VERD,{seg:12,vox:!off});if(off)k.cut(m)}post(s*8.4,20,-40,2.8);post(s*3.9,14,-28.6);post(s*9.6,26,-58,2.8);post(s*4.7,26,-64.2,3)}
     // fan of pipes between side stairs
-    for(let i=0;i<9;i++){const q=Math.abs(i-4);k.pipe((i-4)*1.0,20,-50.6-.12*q,.4,5.6-q*.55,i%2?VERD:BRASS,{seg:12,vox:true})}k.box(0,19,-52.5,9.6,6.6,2.4,DK,1);
+    for(let i=0;i<9;i++){const q=Math.abs(i-4),off=q<2,m=off&&k.mark();k.pipe((i-4)*1.0,20,-50.6-.12*q,.4,5.6-q*.55,i%2?VERD:BRASS,{seg:12,vox:!off});if(off)k.cut(m)}/* the three in the middle, and what they stand against, are in pair_map.js and pair.js */{const m=k.mark();k.vox=false;k.box(0,19,-52.5,9.6,6.6,2.4,DK,1);k.vox=true;k.cut(m)}
     for(const s of[-1,1])for(let i=0;i<3;i++)banner(s*(9.9),31.5-i*0,-60.5+i*2.4-.9,1.5,3.6,0x5c2a30,PI/2)}
   // ----- 唱诗阁 choir
   {const r2=RNG(5);tree(22,12,-10.5,5.2,r2);tree(28.6,12,-5,4.4,r2);k.lathe(25,12,-8,[[2.1,0],[2.15,.4],[1.9,.45],[1.85,.2]],20,0xb7bccb,0,{cap:false,smooth:false});k.lathe(25,12.24,-8,[[1.88,0]],20,0x3c5a72,6,{});G.addOb(25,12,-8,2.2,1);
@@ -343,7 +346,7 @@ if(worker){
       const tail=new Uint8Array(v.buffer,n*4);for(const b of tail)h=Math.imul(h^b,16777619)}
     return h}
   const prepare=async({key:own,bytes})=>{
-    const text=Promise.all(['util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','xuan_map.js','world.js','roadset.js','lock.js'].map(f=>fetch(at(f)).then(r=>r.text())));
+    const text=Promise.all(['util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','pair_map.js','xuan_map.js','world.js','roadset.js','lock.js'].map(f=>fetch(at(f)).then(r=>r.text())));
     const {db,data}=await cache();let a,writing=false,h=2166136261;for(const s of await text)for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);const key=own+'-'+(h>>>0);
     try{if(data&&data.key===key&&data.grid.byteLength===bytes&&data.check===check(data))a=data}catch{}
     if(!a){
@@ -364,7 +367,7 @@ G.prepareCity=progress=>new Promise(resolve=>{
   if(G.city!=='que'||typeof Worker==='undefined'){resolve(false);return}
   let w,timer,done=false;const wait=ms=>{clearTimeout(timer);timer=setTimeout(()=>{timer=setTimeout(()=>finish(),250)},ms)};const finish=data=>{if(done)return;done=true;clearTimeout(timer);if(w){w.onmessage=w.onerror=w.onmessageerror=null;if(!data)w.terminate()}
     if(data)try{G.buildWorld(data);resolve(true);return}catch{}resolve(false)};
-  try{const src=G.src||(n=>n);w=new Worker(src('world.js')+'#'+encodeURIComponent(['three.js','util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','xuan_map.js','world.js','roadset.js','lock.js'].map(src).join(',')));w.onerror=e=>{e.preventDefault();finish()};w.onmessageerror=()=>finish();
+  try{const src=G.src||(n=>n);w=new Worker(src('world.js')+'#'+encodeURIComponent(['three.js','util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','pair_map.js','xuan_map.js','world.js','roadset.js','lock.js'].map(src).join(',')));w.onerror=e=>{e.preventDefault();finish()};w.onmessageerror=()=>finish();
     w.onmessage=({data})=>{if(typeof data==='number'){wait(20000);progress(data)}else finish(data)};
     wait(4000);w.postMessage({key:recipe(),bytes:G.VX.d.byteLength})}catch{finish()}});
 }
