@@ -328,14 +328,15 @@ const hush=(M1,c,r)=>{for(const f of M1.foes){const a=f.a;if(!a||a.dead||hyp(f.x
 const leave=M1=>{for(const f of M1.foes)if(f.away){const a=f.away;a.aw+=G.dt||.016;a.thin=clamp(a.aw/.8);if(a.aw>.85){a.remove();if(f.a===a)f.a=null;f.away=null}}};
 const drop=(M1,k)=>{const Q=M1.bs[k];if(!Q||Q.a.dead)return;Q.a.remove();delete M1.bs[k];if(M1.B===Q){M1.B=null;M1.boss=null}wipe()};
 for(const k of mine){const D=BO[k],d0=D.due;D.due=function(M1,p){if(!d0.call(this,M1,p))return false;hush(M1,this.c,15);return true}}
-G.hook('run',()=>{BO.bandit2.far=0;wipe();for(const k of mine)BO[k].off=0;const el=document.getElementById('dead');el&&el.classList.remove('wu');document.body.classList.remove('wu')});
-G.hook('tick',(M1,dt)=>{kids(dt);leave(M1);if(M1.rush)return;const p=M1.p;if(hyp(p.x-GX,p.z-GZ)>40)BO.bandit2.far=1;
+// wuHere: he has just been beaten and you are still about. kept in the save, or a reload on the road would put his lantern out
+G.hook('run',M1=>{BO.bandit2.far=M1.R.wuHere?0:1;wipe();for(const k of mine)BO[k].off=0;const el=document.getElementById('dead');el&&el.classList.remove('wu');document.body.classList.remove('wu')});
+G.hook('tick',(M1,dt)=>{kids(dt);leave(M1);if(M1.rush)return;const p=M1.p;if(hyp(p.x-GX,p.z-GZ)>40){BO.bandit2.far=1;M1.R.wuHere=0}
   // he does not wait about. walk away and he is gone too, until the next time
   for(const k of mine){const Q=M1.bs[k];if(Q&&!Q.a.dead&&Q.a.ai.go!==1&&M1.wuF===k&&!M1.fight&&!p.dead){smokeAt(Q.a);drop(M1,k);BO[k].off=G.time+8;M1.wuF=0;G.ui.toast('他拍拍土，不见了')}}
   if(M1.fight&&M1.B&&mine.includes(M1.B.id)){if(M1.wuF!==M1.B.id){M1.wuF=M1.B.id;M1.R.wuN=M1.R.wuN||0}}});
 G.hook('respawn',M1=>{M1.hold=0;M1.wuF=0;const p=M1.p;p.fou=p.fouT=0;for(const k of mine)drop(M1,k);document.getElementById('dead').classList.remove('wu');document.body.classList.remove('wu');G.zoomTo(1,.01)});
 G.hook('rest',M1=>{clean(M1.p,1);for(const k of mine)drop(M1,k)});
-G.hook('down',(M1,id)=>{if(!mine.includes(id))return;M1.wuF=0;if(id==='bandit')BO.bandit2.far=0;const p=M1.p;p.fou=Math.min(p.fou||0,0);wipe();if(!M1.rush){const q=M1.bs[id].a,it=id==='bandit'?'wunail':'wuhood';G.after(2.6,()=>{if(!M1.R.got[id]){M1.take({k:id,it,x:q.x,y:q.y,z:q.z})}})}});
+G.hook('down',(M1,id)=>{if(!mine.includes(id))return;M1.wuF=0;if(id==='bandit'){BO.bandit2.far=0;M1.R.wuHere=1}const p=M1.p;p.fou=Math.min(p.fou||0,0);wipe();if(!M1.rush){const q=M1.bs[id].a,it=id==='bandit'?'wunail':'wuhood';G.after(2.6,()=>{if(!M1.R.got[id]){M1.take({k:id,it,x:q.x,y:q.y,z:q.z})}})}});
 // ---------- beaten is not dead. he lies there until he thinks nobody is looking, is up, and gone; the straw shoes stay where he lay
 {let shoes=null;const T=THREE,mkShoes=()=>{const k=new G.Kit();k.single=new G.Buf();k.vox=false;const ST=0xb79a5e,DK=0x6f5a38;
     const oval=(cx,cz,yw,r,y)=>Array.from({length:17},(_,i)=>{const a=i/16*TAU,x=Math.cos(a)*.052*r,z=Math.sin(a)*.128*r,c=Math.cos(yw),s=Math.sin(yw);return[cx+x*c+z*s,y,cz-x*s+z*c]});
