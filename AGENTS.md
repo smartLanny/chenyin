@@ -1,5 +1,7 @@
 # 给修改这个仓库的人和 AI 助手
 
+**不要从 `main` 开工。** 第三版在 [`next` 分支](https://github.com/smartLanny/chenyin/tree/next)上，几乎每个人物文件都换过。先 `git switch next`，读那边的 HANDOFF.md 和 TASKS.md，PR 提到 `next`。
+
 《沉音》是手机浏览器里的单机魂类动作游戏。three.js 加普通脚本，**没有编译步骤**，`docs/` 就是线上的样子，GitHub Pages 直接发布它。
 
 | 目录 | 内容 |

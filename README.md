@@ -43,6 +43,8 @@
 
 ## 参与修改
 
+**第三版在 [`next` 分支](https://github.com/smartLanny/chenyin/tree/next)上接着做，改动请从那里开工，PR 也提到 `next`。** 先看那边的 [HANDOFF.md](https://github.com/smartLanny/chenyin/blob/next/HANDOFF.md)（做到哪了、怎么发布）和 [TASKS.md](https://github.com/smartLanny/chenyin/blob/next/TASKS.md)（要做的事）。
+
 写给人和 AI 助手的说明在 [AGENTS.md](AGENTS.md)，加地图、头目、人物的接口在 [DEVELOPING.md](DEVELOPING.md)。没有编译步骤，改完刷新就能看。
 
 ```
