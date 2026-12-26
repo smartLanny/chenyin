@@ -14,6 +14,7 @@ await r.go('xun',{tut:99,intro:2,gate:true,bells:{quay:1},folk:{lao:1,k:{}}});
 await r.go('xun',{tut:99,gate:true,bells:{quay:1,hub:1},boss:{hounds:1,heng:1,mu:1}});
 {const at=async(x,y,z)=>{await r.ev(([x,y,z])=>{G.P.reset(x,y,z,1.5);G.P.inv=99},[x,y,z]);await r.run(1.2);return r.ev(()=>(G.run.fight?G.run.B.id:'-')+(G.SET.wul.m.visible?' 灯':''))};const q=[];
  q.push(await at(33,3,58),await at(48,2.4,61));await r.ev(()=>G.run.bs.bandit.a.die(G.P));await r.run(7);q.push(await at(48,2.4,61));await at(-4,1,93);q.push(await at(33,3,58),await at(48,2.4,61));ok('伍倒下以后，走远再回来才有第二次，灯跟着他',q.join()==='- 灯,bandit 灯,-,- 灯,bandit2 灯',q.join())}
+{const q=await r.ev(()=>['kS','kU','kH','kD','kA','kL'].filter(i=>{const e=document.getElementById(i);if(!e)return 0;const c=e.className;e.className+=' rl cg cx full sel no kill';const b=getComputedStyle(e),v=b.borderRadius!=='50%'||b.margin!=='0px';e.className=c;return v}));ok('圆钮冷却、装填的时候还是圆的',!q.length,q.join())}
 {const q=await r.ev(()=>{G.sv.rush={f:{},b:{},cur:{df:2,id:'xun',i:4,T:200,un:0,m:{},hp:50,h:2,r:0}};G.save();const v=G.rushSave(2);return[v.cur.i,v.cur.n]});ok('旧的连战存档往后挪一场',q[0]===5&&q[1]===9,q.join())}
 {const q=await r.ev(()=>{G.ui.rushMenu();return[...document.querySelectorAll('.wl [data-o]')].map(e=>e.innerText.replace(/\s+/g,' '))});ok('连战九场',q.length===9,q.join('|'))}
 console.log(bad?bad+' bad':'all passed');await r.b.close()})()
