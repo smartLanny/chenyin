@@ -1,0 +1,29 @@
+// the room half way up the shaft: into it from a moving coffin, up and down, the fight, what he leaves, and the third stop afterwards. node den.js [shots 1]
+const{go}=require('./xuan_lib');const pic=process.argv[2]==='1';let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'??  ',n,x)};
+(async()=>{const r=await go(process.env.WIDE?{w:844,h:390}:{},{doors:{xz:1,lift1:1,lift2:1,cable:1},boss:{mu:1}});await r.clean();const names=[];const shot=async n=>{if(pic){await r.shot(n);names.push(n)}};
+const S=()=>r.ev(()=>{const L=G.XPLAY.lift,p=G.P,M=G.run,B=M.bs.xie;return{x:p.x,y:p.y,z:p.z,st:p.state,L:L.y,ph:L.ph,ctx:M.ctx&&M.ctx.n,ride:!!M.riding,in:G.XDEN.in(p),fight:M.fight,boss:M.boss&&M.boss.id,b:B&&{x:B.a.x,z:B.a.z,hp:B.a.hp,st:B.a.state},R:{xie:M.R.xie||0,won:M.R.boss.xie||0,l3:M.R.doors.lift3||0}}});
+const wait=async(f,t=12,dt=.1)=>{for(let i=0;i<t/dt;i++){const s=await S();if(f(s))return s;await r.run(dt)}return null};
+const press=()=>r.ev(()=>{const c=G.run.ctx||G.run.look();return c?(c.f(),c.n):null});
+for(const dn of[0,1]){await r.ev(dn=>{const L=G.XPLAY.lift;L.on=0;L.ph=0;L.v=0;L.y=L.to=dn?28:0;G.run.riding=0},dn);await r.at(dn?[-1.15,28,19.2,0]:[-1.15,0,24.9,Math.PI]);await r.run(.4);await press();
+ const s=await wait(s=>s.ctx==='跳进去');ok((dn?'下':'上')+'行经过豁口时能跳',!!s,s&&s.L.toFixed(1));if(!s)continue;await shot('dna'+dn);await press();await r.run(1.4);const e=await S();ok('落在巷道里',e.in&&!e.ride&&e.st==='free'&&e.z<19.5,[e.x,e.y,e.z].map(v=>v.toFixed(1)));const L=await wait(s=>!s.ph&&Math.abs(s.L-(dn?0:28))<.2||Math.abs(s.L-e.L)>4);ok('棺材自己走完',!!L)}
+// down again without having won
+await r.at([-1.05,5.4,19.7,0]);await r.ev(()=>{const L=G.XPLAY.lift;L.on=0;L.ph=0;L.y=L.to=28});await r.run(.3);let s=await S();ok('没打赢时能跳回归渡',s.ctx==='跳下去',s.ctx);await press();await r.run(1.4);s=await S();ok('落在归渡',s.y<.6&&s.st==='free',[s.x,s.y,s.z].map(v=>v.toFixed(1)));
+// the fight
+await r.at([0,4,6,Math.PI]);await r.run(1);s=await S();ok('他在案前',s.b&&!s.fight,JSON.stringify(s.b));await shot('dnb');await r.at([0,4,1.8,Math.PI]);await r.run(.4);s=await S();ok('走近就开打',s.fight&&s.boss==='xie');
+// lose once: awake at the ferry, everything put back, and what was dropped lies in there
+await r.run(8);await r.ev(()=>{G.run.R.souls=100;G.P.hp=1;G.P.inv=0;G.P.hurt(50,10,G.run.boss,0,1)});await r.run(7);s=await S();const back=await r.ev(()=>({cof:G.XDEN.cof.every(c=>c.st===0),d:G.run.R.drop}));ok('阵亡后回到归渡',!s.fight&&s.st==='free'&&!s.in,[s.x,s.y,s.z].map(v=>v.toFixed(1)));ok('棺材都收回去了',back.cof);ok('遗声留在石室里',back.d&&back.d.y>3&&back.d.y<5&&back.d.z<9,JSON.stringify(back.d));
+await r.at([0,4,1.8,Math.PI]);await r.run(1);s=await S();ok('再进去还能打',s.fight&&s.b.hp>2000,s.b&&s.b.hp);
+await r.ev(()=>{G.P.hurt=()=>0});await r.run(5);await shot('dnc');
+// he rides one of his boxes: there and back and down again. struck in time, he is thrown off it. and if it is the last blow, he does not stay up there
+const mount=()=>r.ev(()=>{const b=G.run.boss,p=G.P;b.ai.q=[];b.ai.cd=99;b.state='free';b.mv=null;b.po=0;b.x=0;b.z=-8;b.y=4;for(const c of G.XDEN.cof){c.st=0;c.th=c.s*62*Math.PI/180;c.w=0;c.rd=null}p.reset(-8,4,-4,0);b.ai.rd=null;b.ai.mount(G.XDEN.cof[1])}),up=()=>r.ev(()=>{const b=G.run.boss||G.run.bs.xie.a;return{st:b.state,y:b.y,n:b.ai.rd?b.ai.rd.n:-1,ph:b.ai.rd?b.ai.rd.ph:-1}});
+{await mount();let hi=0,n=0;for(let i=0;i<90;i++){await r.run(.1);const u=await up();hi=Math.max(hi,u.y);n=Math.max(n,u.n);if(u.st!=='ride'&&i>5)break}const u=await up();ok('乘棺：来回两趟，回到地上',hi>7&&n===2&&u.st!=='ride'&&Math.abs(u.y-4)<.1,JSON.stringify([hi,n,u]))}
+{await mount();await r.run(1.7);const a=await up();await r.ev(()=>{const c=G.XDEN.cof[1],p=G.P;p.hp=p.hpM;c.rd&&c.rd.thrown(1.05)});const b=await up();await r.run(1.2);const u=await up();ok('重击棺材能把他震下来',a.ph===1&&b.st==='reel'&&Math.abs(u.y-4)<.1,JSON.stringify([a,b,u]))}
+await r.ev(()=>{const b=G.run.boss;b.ai.cd=.5;b.state='free'});await r.ev(()=>{G.run.boss.hp=G.run.boss.hpM*.48});await r.run(9);await shot('dnd');const g=await r.ev(()=>({rg:G.run.boss.ai.rg,cof:G.XDEN.cof.map(c=>c.st)}));ok('一半血以后棺材都放下来',g.rg===1&&g.cof.some(v=>v),JSON.stringify(g));
+await mount();await r.run(1.6);const top=await up();await r.ev(()=>{const b=G.run.boss;b.ex=false;b.hp=1;b.hurt(9999,0,G.P,0,1,{shock:1})});await r.run(1.4);s=await S();ok('打赢了',s.R.won===1&&!s.fight);{let y=9;for(let i=0;i<8&&y>4.1;i++){await r.run(.5);y=await r.ev(()=>G.run.bs.xie?G.run.bs.xie.a.y:4)}ok('在棺材上断气，也落回地上',top.ph===1&&Math.abs(y-4)<.1,[top.y,y].join())}await r.run(6);s=await S();ok('盖上了棺盖',s.R.xie===1);await shot('dne');
+await r.at([3.1,4,-9.6,Math.PI]);await r.run(.5);s=await S();const it=s.ctx;await press();await r.run(1.2);ok('捡到他留下的',await r.ev(()=>JSON.stringify(G.run.R).includes('wuzixie')),it);
+const near=await r.ev(()=>{const b=G.XDEN.bench,P=[];for(const[x,z]of[[0,1.3],[.8,1.4],[-.8,1.4],[0,1.7]])P.push([b[0]+x,4,b[2]+z,Math.PI]);return P});let hung=null;for(const v of near){await r.at(v);await r.run(.3);s=await S();if(s.ctx==='替他挂上去'){hung=v;break}}ok('能替他挂上去',!!hung,s.ctx);await press();await r.run(1.5);await r.at([0,4,-3,Math.PI]);await r.run(2);await shot('dnf');await r.run(5);s=await S();ok('绞盘松了',s.R.l3===1&&s.R.xie===2);await shot('dng');
+// the third stop
+await r.at([-1.05,5.4,19.7,0]);await r.run(.4);s=await S();ok('能叫棺材过来',/叫棺材/.test(s.ctx||''),s.ctx);await press();const c=await wait(s=>Math.abs(s.L-5.3)<.06&&s.ctx,14);ok('棺材停在豁口',!!c,c&&c.ctx);await shot('dnh');await press();const u=await wait(s=>s.y>27.5&&!s.ride&&s.st==='free',16);ok('坐上去到崖顶',!!u,u&&[u.x,u.y,u.z].map(v=>v.toFixed(1)));
+// written down, and read again
+const R=await r.ev(()=>{G.run.save();const k=Object.keys(localStorage).map(k=>localStorage[k]).join('');return/"xie":2/.test(k)&&/"lift3":1/.test(k)});ok('存档里有',R);
+if(pic)await r.grid(names,process.env.WIDE?3:5,'den');console.log(bad?bad+' 处不对':'全部通过');await r.b.close();process.exitCode=bad?1:0})()
