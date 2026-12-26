@@ -2,12 +2,12 @@
 // node test/ride.js [fighter]   pictures in tmp/ride.jpg
 const{start}=require('./n'),X=require('./xuan_lib');process.on('unhandledRejection',e=>{console.log(String(e.stack||e).slice(0,700));process.exit(1)});
 (async()=>{const id=process.argv[2]||'xun';let bad=0;const ok=(l,c,x='')=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',l,x)};
-// go on for so long and write down what the feet do meanwhile, as he sees them himself. on: what counts as being under way
-const watch=(r,sec,on)=>r.ev(([sec,on])=>{const R=G.render,S=new Function('return '+on),o={n:0,steps:0,gait:0,w:0};G.render=()=>{};let s0=null,lo=null,hi=null,was=0;
-  for(let i=0;i<sec*30;i++){const p=G.P;if(!p||G.lost)break;if(p.rig.step!==s0){const f=p.rig.step;s0=p.rig.step=k=>{if(was)o.steps++;f&&f(k)}}was=S()?1:0;G.frame(1/30);if(!was||G.P!==p||!S())continue;o.n++;if(o.n<12)continue;
+// go on for so long and write down what the feet do meanwhile, as he sees them himself, and the furthest the free hand goes in one frame. on: what counts as being under way
+const watch=(r,sec,on)=>r.ev(([sec,on])=>{const R=G.render,S=new Function('return '+on),o={n:0,steps:0,gait:0,w:0,hand:0};G.render=()=>{};let s0=null,h=null,lo=null,hi=null,was=0;
+  for(let i=0;i<sec*30;i++){const p=G.P;if(!p||G.lost)break;if(p.rig.step!==s0){const f=p.rig.step;s0=p.rig.step=k=>{if(was)o.steps++;f&&f(k)}}was=S()?1:0;G.frame(1/30);if(!was||G.P!==p||!S())continue;o.n++;{const q=p.rig.pos[5],d=h?Math.hypot(q.x-h[0],q.y-h[1],q.z-h[2]):0;h=[q.x,q.y,q.z];if(o.n<12)continue;o.hand=Math.max(o.hand,d)}
     const v=p.rig.feet.flatMap(f=>[f.lx,f.ly,f.lz]);lo=lo?lo.map((a,j)=>Math.min(a,v[j])):v;hi=hi?hi.map((a,j)=>Math.max(a,v[j])):v;o.gait=Math.max(o.gait,p.rig.gait)}
-  G.render=R;if(lo)o.w=+Math.max(...hi.map((a,j)=>a-lo[j])).toFixed(3);o.gait=+o.gait.toFixed(2);return o},[sec,on]);
-const still=(l,o)=>ok(l,o.n>20&&!o.steps&&o.gait<.1&&o.w<.06,JSON.stringify(o)),shot=(r,i)=>r.shot('rd'+i),add=(o,q)=>({n:o.n+q.n,steps:o.steps+q.steps,gait:Math.max(o.gait,q.gait),w:Math.max(o.w,q.w)});
+  G.render=R;if(lo)o.w=+Math.max(...hi.map((a,j)=>a-lo[j])).toFixed(3);o.gait=+o.gait.toFixed(2);o.hand=+o.hand.toFixed(3);return o},[sec,on]);
+const still=(l,o)=>ok(l,o.n>20&&!o.steps&&o.gait<.1&&o.w<.06&&o.hand<.1,JSON.stringify(o)),shot=(r,i)=>r.shot('rd'+i),add=(o,q)=>({n:o.n+q.n,steps:o.steps+q.steps,gait:Math.max(o.gait,q.gait),w:Math.max(o.w,q.w),hand:Math.max(o.hand,q.hand)});
 const press=(r,n)=>r.ev(n=>{const c=G.run.look();if(!c||!c.f||!c.n.includes(n))return c?c.n:'-';c.f();return 1},n);
 const RIDE="G.run&&G.run.riding&&G.P.state==='leap'",LIFT="G.city==='xuan'&&G.XPLAY.lift.on&&G.run.riding",SEA="G.cine()&&G.P.state==='leap'";
 // the two cities side by side, each in a page of its own
