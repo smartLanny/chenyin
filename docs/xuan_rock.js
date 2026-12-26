@@ -19,7 +19,7 @@ G.XROCK=(k,{F,terr})=>{
   const EYE=[];for(const[x,z]of[[-68,-32],[-68,-16],[-46,46],[40,46],[44,-4],[17,-76],[-17,-76],[0,74]])for(const y of[-1,52])EYE.push(x,y,z);
   const seenBy=(P,Q)=>{const O=[];for(let f=0;f<Q.length;f+=4){const a=Q[f]*3,b=Q[f+1]*3,c=Q[f+2]*3,d=Q[f+3]*3,ux=P[c]-P[a],uy=P[c+1]-P[a+1],uz=P[c+2]-P[a+2],vx=P[d]-P[b],vy=P[d+1]-P[b+1],vz=P[d+2]-P[b+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx,l=hyp(x,y,z)||1;for(let e=0;e<EYE.length;e+=3)if((x*(EYE[e]-P[a])+y*(EYE[e+1]-P[a+1])+z*(EYE[e+2]-P[a+2]))/l>-.8){O.push(Q[f],Q[f+1],Q[f+2],Q[f+3]);break}}return O};
   // hand a net of quads to the kit. faces that meet softly share a normal, faces that meet at an edge do not: the ink line falls on the edge and nowhere else
-  const emit=(P,Q,paint,cs=.86,one)=>{Q=Q.length?seenBy(P,Q):Q;const nf=Q.length/4,nv=P.length/3,N=new Float32Array(nf*3),A=new Float32Array(nf),ct=new Int32Array(nv+1),cv=new Float32Array(nv*4);
+  const emit=(P,Q,paint,cs=.86,one,all)=>{Q=Q.length&&!all?seenBy(P,Q):Q;const nf=Q.length/4,nv=P.length/3,N=new Float32Array(nf*3),A=new Float32Array(nf),ct=new Int32Array(nv+1),cv=new Float32Array(nv*4);
     for(let f=0;f<nf;f++){const a=Q[f*4]*3,b=Q[f*4+1]*3,c=Q[f*4+2]*3,d=Q[f*4+3]*3,ux=P[c]-P[a],uy=P[c+1]-P[a+1],uz=P[c+2]-P[a+2],vx=P[d]-P[b],vy=P[d+1]-P[b+1],vz=P[d+2]-P[b+2];let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.sqrt(x*x+y*y+z*z)||1e-9;A[f]=l;N[f*3]=x/l;N[f*3+1]=y/l;N[f*3+2]=z/l;
       for(let e=0;e<4;e++){const p=Q[f*4+e],q=Q[f*4+(e+1&3)];ct[p+1]++;cv[p*4]+=P[q*3];cv[p*4+1]+=P[q*3+1];cv[p*4+2]+=P[q*3+2];cv[p*4+3]++}}
     for(let i=0;i<nv;i++)ct[i+1]+=ct[i];const at=ct.slice(),fl=new Int32Array(nf*4);for(let f=0;f<nf;f++)for(let e=0;e<4;e++)fl[at[Q[f*4+e]]++]=f;

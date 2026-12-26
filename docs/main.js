@@ -8,7 +8,7 @@ const kk=V3(),kv=V3();let zp=0;G.kick=(x,z,k,zo=0)=>{const l=hyp(x,z)||1;kv.x+=x
 const look=V3(),cpos=V3(),tgt=V3(),fwd=V3(),tmp=V3();
 let hvK=0,hv0=0,lkA=9,rimK=0,ofs=0,ofS=1,swg=0,cyV=0,exD=0,exP=0;let cy=0,cp=0,lkT=9,snap=true,zk=1,zt=0,zv=1,clr=1,lift=0,hot=0,intro=0,sw=0,mk=0,placeA=null,placeT=0;G.camYaw=0;let rk=0,rw=0,snap0=false,tk=0,mc0=false;const tcp=V3(),tct=V3(),tq=V3(),tr=V3();
 // a camera behind the shoulder: [pitch, distance, field of view]
-const VIEW={go:[.29,10,60],fight:[.4,10.8,60],boss:[.36,14.6,62],duel:[.33,11.4,60],yard:[.42,11.8,62],five:[.36,12.2,60],ride:[.38,14.2,63],robe:[.25,14.6,64]},VIEWL={go:[.25,7.4,48],fight:[.32,8.2,48],boss:[.27,11.4,50],duel:[.25,8.8,48],yard:[.36,7.6,57],five:[.27,9.2,48],ride:[.27,10.6,51],robe:[.17,12.6,56]};let vw=[...VIEW.go];
+const VIEW={go:[.29,10,60],fight:[.4,10.8,60],boss:[.36,14.6,62],duel:[.33,11.4,60],yard:[.42,11.8,62],five:[.36,12.2,60],ride:[.38,14.2,63],robe:[.25,14.6,64],den:[.27,12.6,63]},VIEWL={go:[.25,7.4,48],fight:[.32,8.2,48],boss:[.27,11.4,50],duel:[.25,8.8,48],yard:[.36,7.6,57],five:[.27,9.2,48],ride:[.27,10.6,51],robe:[.17,12.6,56],den:[.21,9.6,52]};let vw=[...VIEW.go];
 G.inFight=()=>hot>0;let fcW=0,fcT=0;G.faceCam=(w,t)=>{fcW=w;fcT=t};G.zoomTo=(k,t)=>{zk=k;zt=t};let ent=null,entL=null,entK=0,tilt=0;const eps=V3(),etg=V3();G.introCam=(b,T=2.3,free)=>{intro=2.1;if(!free)G.setLock(b,1);ent={a:b,t:0,T}};
 G.snapCam=()=>{const p=G.P;if(p){cy=p.yaw+PI;cp=0;snap=true;lkT=9}};
 G.threat=()=>{const p=G.P;return G.actors.some(a=>a.mon&&!a.dead&&!a.gone&&a.ai&&a.ai.tg&&hyp(a.x-p.x,a.z-p.z)<15&&Math.abs(a.y-p.y)<4)};
@@ -22,7 +22,7 @@ G.cycleLock=dir=>{const p=G.P,L=p.lock;if(!L)return;const a0=Math.atan2(L.x-p.x,
 G.look=(dx,dy)=>{const p=G.P;if(p&&p.lock){sw+=dx;if(Math.abs(sw)>64){G.cycleLock(Math.sign(sw));sw=0}}else cy-=dx*.0064;cp=clamp(cp+dy*.0046,-.5,.75);lkT=0};G.lookEnd=()=>{sw=0};
 // how far the lens can back away before it meets stone
 // stone also means the inside of a stair or a terrace, which is hollow in the model
-let nearF=[],nfT=0,xc=null,xk=0;const xp=V3(),xm=V3();const buried=(x,y,z)=>{for(const f of nearF){const b=f.bb;if(x<b[0]||x>b[1]||z<b[2]||z>b[3]||!G.inF(f,x,z))continue;const t=G.yF(f,x,z);if(y<t+(t>G.P.ly+.8?1.7:.25)&&y>t-7)return true}return false};
+let nearF=[],nfT=0,dn0=false,xc=null,xk=0;const xp=V3(),xm=V3();const buried=(x,y,z)=>{for(const f of nearF){const b=f.bb;if(x<b[0]||x>b[1]||z<b[2]||z>b[3]||!G.inF(f,x,z))continue;const t=G.yF(f,x,z);if(y<t+(t>G.P.ly+.8?1.7:.25)&&y>t-7)return true}return false};
 // in a master's ring the stone outside it is not drawn on the side of the lens (uAr): there the lens may hang behind a wall, only not in one
 let ringC=null;const clearTo=(ox,oy,oz,pi,D,w=cy)=>{const c=Math.cos(pi),dx=Math.sin(w)*c,dy=Math.sin(pi),dz=Math.cos(w)*c;let run=0,ok=D,en=0;for(let d=.9;d<=D+.31;d+=.3){const x=ox+dx*d,z=oz+dz*d;const u=buried(x,oy+dy*d,z);if(ringC&&hyp(x-ringC[0],z-ringC[1])>ringC[2]+.1){if(!ringC[4]&&(u||G.solid(x,oy+dy*d,z)))en=en||d-.45;else en=0;run=0;continue}if(u)return Math.min(ok,d-.45);if(G.solid(x,oy+dy*d,z)){if(++run===1)ok=d-.45;if(run>3)return ok}else run=0}return Math.min(run?ok:D,en||D)};
 function camGame(dt){const p=G.P,M=G.run,land=innerWidth>innerHeight;lkT+=dt;if(G.menuCam){mk=G.mkCut?1:damp(mk,1,6,dt)}else{if(mc0&&mk>.3){mk=0;G.ui.dip()}mk=damp(mk,0,8,dt)}mc0=!!G.menuCam;G.mkCut=0; // out of a page the lens is simply back, it does not sweep through whatever stands there
@@ -33,7 +33,7 @@ function camGame(dt){const p=G.P,M=G.run,land=innerWidth>innerHeight;lkT+=dt;if(
   if(fcT>0){fcT-=dt;if(!L){cy=dampAng(cy,fcW,2.6,dt);lkT=0}}
   if(L){const C=L.camAt||L,dx=C.x-p.x,dz=C.z-p.z,d=hyp(dx,dz);if(d>.4){const w=Math.atan2(dx,dz)+PI;const k=(L.boss?5.4:6.4)*Math.sqrt(clamp((d-.3)/2.2,.1,1));cyV+=(angDiff(cy,w)*k*k-2*k*cyV)*dt;lkA+=dt;/* it turns to a new one without a jerk, and never faster than the eye can follow */const vm=2.9*(.45+.55*smooth(0,.3,lkA));cyV=clamp(cyV,-vm,vm);cy+=cyV*dt}if(lkT>1.4)cp=damp(cp,0,1.4,dt)}
   else{cyV=damp(cyV,0,8,dt);if(mv>.2&&p.state!=='evade'&&lkT>.7){const c=Math.cos(cy),s=Math.sin(cy),lat=p.mx*c-p.mz*s;cy-=lat*dt*1.35*Math.min(1,(lkT-.7)*2);if(lkT>1.4)cp=damp(cp,0,1.1,dt)}}
-  if((nfT-=dt)<0||snap){nfT=.3;nearF=G.floors.filter(f=>{const b=f.bb;return b[1]>p.x-17&&b[0]<p.x+17&&b[3]>p.z-17&&b[2]<p.z+17&&Math.abs((f.t==='s'?(f.y0+f.y1)/2:f.y)-p.y)<14})}
+  const dn=!!(G.XDEN&&G.XDEN.in(p));if((nfT-=dt)<0||snap||dn!==dn0){nfT=.3;dn0=dn;nearF=G.floors.filter(f=>{const b=f.bb;return!f.den===!dn&&b[1]>p.x-17&&b[0]<p.x+17&&b[3]>p.z-17&&b[2]<p.z+17&&Math.abs((f.t==='s'?(f.y0+f.y1)/2:f.y)-p.y)<14})}
   // toe to toe, the lens steps out over one shoulder so the fighter never stands in front of the enemy
   let oT=0,close=0;if(L&&!p.dead){const d=hyp(L.x-p.x,L.z-p.z)-L.r;close=B?smooth(6,2.6,d):smooth(4.6,2.1,d);oT=close*(B?.3:.44);if(Math.abs(ofs)<.04&&oT>.02){const cl=q=>clearTo(p.x,p.ly+1.4,p.z,vw[0]+.2,9,cy+q);const a=cl(.44),b=cl(-.44);ofS=Math.abs(a-b)>1.5?(a>b?1:-1):-1}}
   ofs=damp(ofs,oT*ofS,3.2,dt);if(zt>0)zt-=dt;zv=damp(zv,zt>0?zk:intro>0?.86:1,zt>0?9:3,dt);if(intro>0)intro-=dt;
@@ -48,7 +48,7 @@ function camGame(dt){const p=G.P,M=G.run,land=innerWidth>innerHeight;lkT+=dt;if(
     // but never so steep that your feet go under the buttons or his head behind his own name
     if(B&&over(to,D,cy+ofs)>0){let a=Math.min(pitch,vw[0]),b=to;for(let i=0;i<7;i++){const m=(a+b)/2;if(over(m,D,cy+ofs)>0)b=m;else a=m}to=Math.max(a,Math.min(pitch,to))}pitch=to}
   // if stone is in the way, climb a little first, then come closer
-  const ind=p.z>179&&G.city==='que';/* down in the grave: no climbing over the walls */let bl=0,bc=0,bw=0;ringC=MB&&MB.D&&U.uAr.value.w>.6&&MB.D.cut||null;const tryW=w=>{let l0=0,c0=0;for(const l of ind?[0]:[0,.2,.42,.68]){const c=clearTo(look.x,p.ly+1.4,look.z,Math.min(1.25,pitch+l),D,cy+ofs+w);if(c>c0+.9||c>=D-.01&&c0<D-.01){c0=c;l0=l}if(c0>=D-.01)break}return[c0,l0]};
+  const ind=p.z>179&&G.city==='que'||dn;/* down in the grave, or in the hill: no climbing over the walls */let bl=0,bc=0,bw=0;ringC=MB&&MB.D&&U.uAr.value.w>.6&&MB.D.cut||null;const tryW=w=>{let l0=0,c0=0;for(const l of ind?[0]:[0,.2,.42,.68]){const c=clearTo(look.x,p.ly+1.4,look.z,Math.min(1.25,pitch+l),D,cy+ofs+w);if(c>c0+.9||c>=D-.01&&c0<D-.01){c0=c;l0=l}if(c0>=D-.01)break}return[c0,l0]};
   [bc,bl]=tryW(0);if(bc<5.4){const g0=Math.sign(swg)||1;for(const w of[.4,-.4,.8,-.8,1.2,-1.2]){const[c,l]=tryW(w*g0);if(c>bc+1.3){bc=c;bl=l;bw=w*g0;if(c>5.8)break}}}
   // between him and a wall it looks for the place that keeps both of you in the picture, not for the steepest
   if(B&&!ind&&over(Math.min(1.25,pitch+bl),bc,cy+ofs+bw)>.01){let m=1e9;for(const w of[0,.4,-.4,.8,-.8,1.2,-1.2])for(const l of[-.12,0,.12,.24,.36,.5,.68]){const pi=Math.min(1.25,pitch+l),c=Math.min(clearTo(look.x,p.ly+1.4,look.z,pi,D,cy+ofs+w),w?clearTo(look.x,p.ly+1.4,look.z,pi,D,cy+ofs+w*.8):D),k=Math.max(0,over(pi,Math.max(3,c),cy+ofs+w))*6+Math.max(0,6-c)*.4+(D-c)*.08+Math.abs(w)*.3+Math.abs(l)*.3+(Math.abs(l-lift)+Math.abs(w-swg))*.16;if(k<m){m=k;bc=c;bl=l;bw=w}}}

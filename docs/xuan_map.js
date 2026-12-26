@@ -133,7 +133,7 @@ function build({k,R,F,AREAS,terr}){
    const d=by('well',0,15.4);for(const a of[-1,1])for(const z of[11,15.4,20])k.box(d.x+a*3.9,-2,z,.34,12.6,.34,OLD,4,o);lamp(-3.5,11,19.8,.4);lamp(3.4,11,10.9,2.6);
    const t=by('well',0,19);deck(t,{open:['n','s'],strut:0});for(const a of[-1,1])k.tube([[a*2.9,27.7,17.6],[a*2.35,24.4,20.5]],.1,6,OLD,4);lantern(-2.95,29.4,17.5,1);k.box(-2.95,28,17.5,.1,1.5,.1,OLD,4,o);
  // what the ferry looks at: the oldest boxes, let into the face under the landing, and a light at every stage of the lift
-   for(const[x,y,l,ty]of[[-2.1,7.6,2.4,1],[1.7,7.9,2.5,0],[-.2,5.5,2.4,0],[2.5,4.9,2.2,1],[-2.8,3.4,2.4,2]])hang(x,y,20.9,-PI/2,l,[LAC,0x5a4638,0x6a5444][(y*10|0)%3],0,ty);strip(-3.5,10.4,20.75,.9,5.4);strip(3.5,10.4,20.75,.9,4.4);
+   for(const[x,y,l,ty]of[[-2.1,7.6,2.4,1],[1.7,7.9,2.5,0],[-.2,5.5,2.4,0],[2.5,4.9,2.2,1],[-2.8,3.4,2.4,2]]){const m=k.mark();hang(x,y,20.9,-PI/2,l,[LAC,0x5a4638,0x6a5444][(y*10|0)%3],0,ty);if(y===5.5){k.cut(m);tie.pop()}}/* the one at 5.5 is gone, and there is a hole behind it: xuan_den.js */strip(-3.5,10.4,20.75,.9,5.4);strip(3.5,10.4,20.75,.9,4.4);
    for(const[a,y]of[[-1,5.4],[1,16.4],[-1,22]]){k.box(a*(x+.35),y+.55,z1+.12,.8,.08,.08,OLD,4,o);lantern(a*(x+.62),y,z1+.12,1.35,1.25,9)}
    // the winches: a drum on two legs with four arms
    for(const[wx,wy,wz]of[[3,11,18.2],[2.35,28,19.4]]){for(const s of[-1,1])k.box(wx,wy,wz+s*.5,.2,.95,.2,OLD,4,o);k.at(wx,wy+.85,wz,0,()=>{k.tube([[0,0,-.75],[0,0,.75]],.17,9,OAK,4);for(let i=0;i<5;i++)k.tube([[0,0,-.3+i*.15],[0,0,-.27+i*.15]],.215,9,0x9a8a6a,4)});G.addOb(wx,wy,wz,.45,1.2)}
@@ -257,7 +257,7 @@ function build({k,R,F,AREAS,terr}){
    // houses up on the ledges, far enough off that nobody will ever knock
    for(const[x,z,ry,tw]of[[31,-8,-.5,0],[36,8,-.6,1],[-36,6,.6,0],[17,-15,-.2,0],[28,-26,-.4,0],[-38,-2,.7,1]]){const y=terr(x,z);loft(x,y+2.2,z,4.4,3.8,2.5,{legs:9,ry,two:tw,lit:.5,c:R()<.5?TILE:TILE2})}
    k.sub=60;for(const[rr,m,h0,h1,rad,sd,c]of[[88,15,26,58,9,3,[0x7d7a72,0x567a72,0x4c6c86]],[128,17,34,86,14,60,[0x74787a,0x5d7c80,0x577490]],[182,17,44,118,22,120,[0x6c767c,0x64808a,0x60809a]]])for(let i=0;i<m;i++){const a=i/m*TAU+Q()*.3+sd,x=Math.cos(a)*rr*(1+Q()*.16),z=Math.sin(a)*rr*(1+Q()*.16)-6,h=lerp(h0,h1,Q()*Q()*.7+(z<-20?.35:0));if(z>40&&Math.abs(x)<26||x<-50&&rr<150&&Math.abs(z+20)<rr*.3)continue;peak(x,-22,z,h+22,rad*(.7+Q()*.7),sd+i,1,c)}k.sub=1.7}
-  RK.air();
+  RK.air();G.XSH={strip,lantern,log};
   // and what the lens and the arrows run into
   for(const b of LENS)k.vbox(...b);
 }
