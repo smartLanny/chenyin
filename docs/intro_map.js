@@ -3,7 +3,7 @@
 {
 const T=THREE;
 // the voxel grid stops at z 100: carry it on to the far side of the water
-{const V=G.VX,nz=Math.round((234-V.z0)/V.s);if(nz>V.nz){V.nz=nz;V.d=new Uint8Array(V.nx*V.ny*nz)}}
+{const V=G.VX,nz=Math.round((234-V.z0)/V.s);if(nz>V.nz){if(V.reset)V.reset(nz);else{V.nz=nz;V.d=new Uint8Array(V.nx*V.ny*nz)}}}
 const LIME=0xb3a48a,BRK=0x7d7468,STONE=0x8f887a,DARK=0x4a4640,WOOD=0x5d4536,OCH=0x8a6a3a,UMB=0x3b2a22,TOP=0x6d655a;
 // everything along one line, from the coffin (south) to the open round at the water (north)
 const S=G.TOMB={box:{x:0,y:3,z:222.6},room:[0,3,222,9.6,9.6],hall:[217.2,208.8,2],well:[0,3,203.2,9,11.2],st:[197.6,190.8,2],yard:[0,5.5,185.2,9.6,11.2],seal:{x:0,y:5.5,z:179.6,w:4.2},ramp:[179.6,161.6,2.35],ear:[-9.4,5.5,186.4,6.4,6],way:[0,10,159.08,10,5.04],ring:{x:0,y:10,z:144,r:13},steps:[12.8,31,144],pier:[34,1,144,6,7],

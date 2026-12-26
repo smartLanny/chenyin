@@ -53,7 +53,7 @@ G.hook('props',()=>{D={};
     // the lamp at the bow is the only one aboard
     k.tube([[0,1.0,-3.35],[0,2.5,-3.5],[0,2.75,-3.75]],.035,6,0x2a2320,4);k.lathe(0,2.22,-3.78,[[.03,0],[.12,.05],[.13,.3],[.06,.38],[.02,.46]],10,0xe8c88a,8,{cap:false})});
   // the haze lies lower round the boat than it does over open water, or she would be a grey shape on grey
-  D.cargo=kit(k=>{shell(k,2.3,.86,.62);lidOn(k,.64)});for(const m of[D.boat,D.cargo])m.material.uniforms.uFogY={value:-4.6}});
+  D.cargo=kit(k=>{shell(k,2.3,.86,.62);lidOn(k,.64)});for(const m of[D.boat,D.cargo])m.material.uniforms.uFogY={value:-4.6};G.hulls.push({m:D.boat,l:2.9,w:.80})});
 const bricks=(on,burst)=>{for(const b of D.bk){b.s=on?0:2;b.m.visible=!!on;b.m.position.set(b.x,b.y,b.z);b.m.rotation.set(0,b.ry,0)}for(const o of D.bo)o.r=on?.44:-9};
 const pop=(b,k,dx)=>{b.s=1;b.v.set((RD()-.5)*2.2+dx,1+RD()*2.4,-(1.6+RD()*3.4)*k);b.w.set((RD()-.5)*9,(RD()-.5)*5,(RD()-.5)*9);b.n=0};
 const brickTick=dt=>{for(const b of D.bk)if(b.s===1){const q=b.m.position;b.v.y-=13*dt;q.addScaledVector(b.v,dt);b.m.rotation.x+=b.w.x*dt;b.m.rotation.y+=b.w.y*dt;b.m.rotation.z+=b.w.z*dt;const g=(q.z<S.ramp[0]?S.rampY(q.z):5.5)+.17;if(Math.abs(q.x)>2.1){q.x=Math.sign(q.x)*2.1;b.v.x*=-.3}if(q.y<g&&b.v.y<0){q.y=g;b.n++;if(b.n===1&&RD()<.4)G.dust(q.x,g-.1,q.z,2,1,.5);b.v.multiplyScalar(.36);b.v.y=Math.abs(b.v.y)*.5;b.w.multiplyScalar(.35);if(b.n>4){b.s=3;b.m.rotation.x=Math.round(b.m.rotation.x/PI)*PI;b.m.rotation.z=Math.round(b.m.rotation.z/PI)*PI}}}};
@@ -70,7 +70,10 @@ class OnWall{constructor(a){this.a=a;this.b=new G.MonBrain(a);a.posK=()=>this.on
     const d=hyp(p.x-a.x,p.z-a.z);if(p.x<-7.4&&Math.abs(p.y-a.y)<1.5&&(d<2.6||(this.w+=dt)>2.2&&Math.abs(angDiff(p.yaw,Math.atan2(a.x-p.x,a.z-p.z)))>1.2||this.w>5)){this.on=1;a.still=0;G.flakes(a.x+.2,a.y+1.1,a.z,34,.6,0,2.4,1,a.y+.03);G.sfx&&G.sfx.rip&&G.sfx.rip(a);a.kx=3;this.b.notice(p);this.b.cd=.35;this.b.react=.3}}}
 const STAND=P({w:[-.24,-.6,.03],d:[.0,-1,.05],lh:[.24,-.6,.03],c:[0,0,0],hd:[0,0,0]});
 // he only knows one blow, and takes his time over it
-class Ward extends G.MonBrain{pickM(){return this.a.M.L[1]}}
+class Ward extends G.MonBrain{pickM(){return this.a.M.L[1]}
+  tick(dt){const a=this.a;if(a.dK0==null)a.dK0=a.dK||1;a.dK=a.dK0*(I&&I.q.les&&!I.q.les.sk?.5:1);return super.tick(dt)}
+  // the lesson he is there for comes first: until the skill has been tried (or eleven seconds of blows have gone by) he does not go down
+  constructor(a){super(a);if(a.wardH)return;const h=a.wardH=a.hurt;a.hurt=function(...q){const L=I&&(I.q.les||{});this.wT=this.wT||G.time;if(!L||L.sk||G.time-this.wT>11)return h.apply(this,q);/* plain blows do not put him on his knees either: he has to go on striking, or there is nothing to answer */if(!(q[5]&&q[5].exec))q[1]=0;const n=this.hp;this.hp=n+9999;const r=h.apply(this,q);this.hp=Math.max(1,this.hp-9999);return r}}}
 // waits at the top with his shoulder to a coffin
 class Push{constructor(a){this.a=a;this.b=new G.MINDS.bearer(a);this.reset()}get tg(){return this.b.tg}set tg(v){this.b.tg=v}notice(p){if(this.on)this.b.notice&&this.b.notice(p)}reset(){this.on=0;this.b.reset&&this.b.reset();const a=this.a;a.posK=()=>this.on?null:[this.sh>0?SHOVE:LEAN,this.sh>0?16:9];this.sh=0}
   tick(dt){const a=this.a;if(this.sh>0&&(this.sh-=dt)<=0)this.on=1;if(this.on)return this.b.tick(dt);a.mx=a.mz=0;a.faceT=0}}
@@ -87,9 +90,9 @@ const LS=[
  ['go',()=>'推左侧摇杆，往外走',()=>1,()=>I.c.mv>2.6,'go'],
  ['bs',()=>'他背对着你。轻推摇杆靠近，在他背后按红键',()=>{const a=near('back',9);return a&&!a.ai.tg},()=>I.c.b||(()=>{const f=I.foes.back;return !f.a||f.a.dead||f.a.ai.tg})(),'bs'],
  ['at',()=>'连点红键，一套打完',()=>G.inFight(),p=>p.dealt>46,'at'],
+ ['sk',()=>KS[I.M.id][1],()=>near('ward',9),()=>I.c.ok||I.c.s>2,'sk'],
  ['ev',()=>`他抬手了再按“${ev()}”，从那一下里穿过去`,()=>near('well',8)||near('ward',8),()=>I.c.d>1,'ev'],
  ['lo',()=>'按准星键锁定，视角会一直跟着他',p=>near('well',12)||near('ward',12),p=>p.lock&&!p.autoL||I.tt.lo>7,'lk'],
- ['sk',()=>KS[I.M.id][1],()=>near('ward',9),()=>I.c.ok||I.c.s>2,'sk'],
  ['ch',()=>'按住红键蓄力，武器亮了再松手，砸开砖墙',p=>p.z<183.6&&p.z>179&&Math.abs(p.x)<3&&(I.q.seal||0)<6&&!G.inFight(),()=>(I.q.seal||0)>=6,'ch'],
  ['sl',()=>'棺材要滑下来了，躲进墙洞',p=>!I.sl.done&&p.z<178.6&&p.z>162,()=>I.sl.done],
  ['ul',()=>`“${G.KIT[I.M.id].u}”攒满了。按“绝”放出来`,p=>p.res>=100&&G.inFight()&&G.actors.some(a=>a.mon&&!a.dead&&a.act&&!a.still&&hyp(a.x-p.x,a.z-p.z)<8),()=>I.c.u>0,'ul'],

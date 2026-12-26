@@ -2,22 +2,86 @@
 'use strict';
 {
 const T=THREE,CH=24;
-class Buf{constructor(){this.n=0;this.cap=4096;this.p=new Float32Array(this.cap*3);this.nr=new Int8Array(this.cap*4);this.c=new Uint8Array(this.cap*4);this.l=new Uint8Array(this.cap*4);this.ix=[]}
+// World chunks append indices while building. Keep the model builder's ordinary arrays.
+class Faces{
+  constructor(){this.a=new Uint16Array(384);this.length=0}
+  push(){const end=this.length+arguments.length;let a=this.a;
+    if(end>a.length){this.a=new a.constructor(Math.max(end,a.length*2));this.a.set(a);a=this.a}
+    for(let i=0;i<arguments.length;i++){const v=arguments[i];if(v>65535&&a.BYTES_PER_ELEMENT===2)this.a=a=new Uint32Array(a);a[this.length++]=v}
+    return end}
+  view(){return this.a.subarray(0,this.length)}
+  [Symbol.iterator](){return this.view()[Symbol.iterator]()}}
+class Buf{constructor(cap=4096){this.n=0;this.cap=cap;this.p=new Float32Array(this.cap*3);this.nr=new Int8Array(this.cap*4);this.c=new Uint8Array(this.cap*4);this.l=new Uint8Array(this.cap*4);this.ix=[]}
   grow(){this.cap*=2;for(const[k,C,m]of[['p',Float32Array,3],['nr',Int8Array,4],['c',Uint8Array,4],['l',Uint8Array,4]]){const a=new C(this.cap*m);a.set(this[k]);this[k]=a}}
   v(x,y,z,nx,ny,nz,r,g,b,m,s){if(this.n>=this.cap)this.grow();const i=this.n++;this.p[i*3]=x;this.p[i*3+1]=y;this.p[i*3+2]=z;this.nr[i*4]=nx*127;this.nr[i*4+1]=ny*127;this.nr[i*4+2]=nz*127;this.nr[i*4+3]=127;
     this.c[i*4]=clamp(r)*255;this.c[i*4+1]=clamp(g)*255;this.c[i*4+2]=clamp(b)*255;this.c[i*4+3]=m*16+4;this.l[i*4+3]=clamp(s)*255;return i}
-  geo(){const g=new T.BufferGeometry(),n=this.n;g.setAttribute('position',new T.BufferAttribute(this.p.slice(0,n*3),3));g.setAttribute('aN',new T.BufferAttribute(this.nr.slice(0,n*4),4,true));g.setAttribute('aC',new T.BufferAttribute(this.c.slice(0,n*4),4,true));g.setAttribute('aL',new T.BufferAttribute(this.l.slice(0,n*4),4,true));
-    g.setIndex(n>65535?new T.BufferAttribute(new Uint32Array(this.ix),1):new T.BufferAttribute(new Uint16Array(this.ix),1));g.computeBoundingSphere();return g}}
+  geo(){const g=new T.BufferGeometry(),n=this.n;const attr=(a,s,norm=false)=>new T.BufferAttribute(this.packed?a:a.slice(0,n*s),s,norm);
+    g.setAttribute('position',attr(this.p,3));g.setAttribute('aN',attr(this.nr,4,true));g.setAttribute('aC',attr(this.c,4,true));g.setAttribute('aL',attr(this.l,4,true));
+    const ix=this.ix instanceof Faces?this.ix.view():this.ix;g.setIndex(new T.BufferAttribute(n>65535?new Uint32Array(ix):new Uint16Array(ix),1));g.computeBoundingSphere();return g}}
 G.Buf=Buf;
-// voxel occupancy, 0.5 m
-const VX={x0:-64,y0:-14,z0:-116,nx:256,ny:150,nz:432,s:.5};VX.d=new Uint8Array(VX.nx*VX.ny*VX.nz);G.VX=VX;
-G.solid=(x,y,z)=>{const i=(x-VX.x0)*2|0,j=(y-VX.y0)*2|0,k=(z-VX.z0)*2|0;if(i<0||j<0||k<0||i>=VX.nx||j>=VX.ny||k>=VX.nz)return 0;return VX.d[(j*VX.nz+k)*VX.nx+i]};
-const setv=(i,j,k)=>{if(i>=0&&j>=0&&k>=0&&i<VX.nx&&j<VX.ny&&k<VX.nz)VX.d[(j*VX.nz+k)*VX.nx+i]=1};
+const view=new T.Frustum(),vp=new T.Matrix4(),clip=Array.from({length:16},()=>new T.Plane()),dot=new Float64Array(6);
+let planes=0,swept=false;
+// Sweep the camera frustum towards the sun. A caster must reach a visible receiver.
+function sweep(cam){swept=true;const p=view.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)).planes;
+  const sun=G.sun.shadow,pad=.35+6*(sun.camera.right-sun.camera.left)/sun.mapSize.x;planes=0;
+  for(let i=0;i<6;i++)dot[i]=p[i].normal.dot(G.sunDir);
+  for(let i=0;i<6;i++)if(dot[i]>=0){const a=p[i];clip[planes++].copy(a).constant+=pad;
+    if(dot[i]>0)for(let j=0;j<6;j++)if(dot[j]<0){const b=p[j],q=clip[planes];
+      q.normal.copy(a.normal).multiplyScalar(-dot[j]).addScaledVector(b.normal,dot[i]);if(q.normal.lengthSq()<1e-12)continue;
+      q.constant=b.constant*dot[i]-a.constant*dot[j];q.normalize().constant+=pad;planes++}}}
+G.cityCulling=()=>{const shadow=G.sun.shadow.getFrustum(),test=shadow.intersectsObject,sphere=new T.Sphere(),before=G.scene.onBeforeRender;
+  G.scene.onBeforeRender=function(r,s,c){before.apply(this,arguments);if(G.fitSkins)G.fitSkins.call(this);sweep(c)};
+  shadow.intersectsObject=function(m){if(!test.call(this,m))return false;
+    sphere.copy(m.boundingSphere||m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
+    for(let i=0;i<planes;i++)if(clip[i].distanceToPoint(sphere.center)<-sphere.radius)return false;return true}};
+// Tiny strips on the horizon otherwise cost a draw apiece. Keep the baked bytes.
+function batches(meshes){const out=[],groups=[];
+  for(const m of meshes){const g=m.geometry,n=g.attributes.position.count;if(m.userData.layered||g.index.count>960||n>65535){out.push(m);continue}
+    let q=groups.find(a=>a.mat===m.material&&a.n+n<=65535);if(!q){q={mat:m.material,n:0,l:0,parts:[]};groups.push(q);out.push(m)}
+    q.n+=n;q.l+=g.index.count;q.parts.push(g)}
+  for(const {n,l,parts} of groups){const g=parts[0];if(parts.length<2)continue;
+    const ix=new Uint16Array(l);let start=0,off=0;for(const h of parts){for(const i of h.index.array)ix[off++]=start+i;start+=h.attributes.position.count}
+    g.setIndex(new T.BufferAttribute(ix,1));for(const k in g.attributes){const a=g.attributes[k],v=new a.array.constructor(n*a.itemSize);let i=0;
+      for(const h of parts){const p=h.attributes[k].array;v.set(p,i);i+=p.length}g.setAttribute(k,new T.BufferAttribute(v,a.itemSize,a.normalized))}
+    g.computeBoundingSphere()}
+  return out}
+// Short runs retain face order at coplanar joins. Trim invisible ends without rewriting the index.
+function cityRuns(g,src,start,end,shadow){const pos=g.attributes.position.array,parts=[],v=V3();
+  for(let i=start;i<end;){const a=i,b=new T.Box3();let stop=Math.min(i+576,end);
+    for(;i<stop;i++){const k=src[i]*3;v.fromArray(pos,k);
+      if(i>=a+96&&i%3===0&&(v.x>b.max.x+5||v.x<b.min.x-5||v.y>b.max.y+5||v.y<b.min.y-5||v.z>b.max.z+5||v.z<b.min.z-5))break;
+      b.expandByPoint(v)}
+    parts.push({b:b.expandByScalar(shadow?.01:.33),a,i})}
+  const hit=(p,fr)=>fr.intersectsBox(p.b)&&(!shadow||reaches(p.b));
+  return fr=>{if(!fr){g.setDrawRange(start,end-start);return}
+    let l=0,r=parts.length-1;while(l<=r&&!hit(parts[l],fr))l++;while(r>l&&!hit(parts[r],fr))r--;
+    if(l<=r)g.setDrawRange(parts[l].a,parts[r].i-parts[l].a);else g.setDrawRange(start,0)}}
+function reaches(b){const a=b.min,c=b.max;for(let i=0;i<planes;i++){const p=clip[i],n=p.normal;
+  if((n.x>0?c.x:a.x)*n.x+(n.y>0?c.y:a.y)*n.y+(n.z>0?c.z:a.z)*n.z+p.constant<0)return false}return true}
+// Depth uses the original, unswayed positions. Only reject definite back faces.
+function sunIndex(me,dir){const g=me.geometry,p=g.attributes.position.array,ix=g.index.array,n=ix.length,a=new ix.constructor(n);let m=0;
+  for(let i=0;i<n;i+=3){const j=ix[i]*3,k=ix[i+1]*3,l=ix[i+2]*3;
+    const x=p[k]-p[j],y=p[k+1]-p[j+1],z=p[k+2]-p[j+2],u=p[l]-p[j],v=p[l+1]-p[j+1],w=p[l+2]-p[j+2];
+    const d=(y*w-z*v)*dir.x+(z*u-x*w)*dir.y+(x*v-y*u)*dir.z;
+    if(d<-.001*(Math.abs(x)+Math.abs(y)+Math.abs(z)+Math.abs(u)+Math.abs(v)+Math.abs(w)))continue;
+    a[m++]=ix[i];a[m++]=ix[i+1];a[m++]=ix[i+2]}
+  const all=new ix.constructor(n+m);all.set(ix);all.set(a.subarray(0,m),n);
+  g.setIndex(new T.BufferAttribute(all,1));g.setDrawRange(0,n);
+  const main=cityRuns(g,all,0,n,false),sun=cityRuns(g,all,n,n+m,true);
+  me.onBeforeShadow=(r,o,c,s,g,mat)=>{if(s===G.sun.shadow.camera&&mat.side===T.FrontSide&&dir.equals(G.sunDir))sun(G.sun.shadow.getFrustum());else main(null)};
+  me.onAfterShadow=()=>g.setDrawRange(0,n);me.onBeforeRender=()=>main(swept?view:null)}
+// Voxel occupancy, one bit per 0.5 m cell.
+const VX={x0:-64,y0:-14,z0:-116,nx:256,ny:150,nz:432,s:.5};VX.reset=nz=>{VX.nz=nz;VX.d=new Uint8Array(Math.ceil(VX.nx*VX.ny*nz/8))};VX.reset(VX.nz);G.VX=VX;
+G.solid=(x,y,z)=>{const i=(x-VX.x0)*2|0,j=(y-VX.y0)*2|0,k=(z-VX.z0)*2|0;if(i<0||j<0||k<0||i>=VX.nx||j>=VX.ny||k>=VX.nz)return 0;const q=(j*VX.nz+k)*VX.nx+i;return VX.d[q>>3]>>(q&7)&1};
+const setv=(i,j,k)=>{if(i>=0&&j>=0&&k>=0&&i<VX.nx&&j<VX.ny&&k<VX.nz){const q=(j*VX.nz+k)*VX.nx+i;VX.d[q>>3]|=1<<(q&7)}};
 
 class Kit{
   constructor(){this.ch=new Map();this.m=new T.Matrix4();this.st=[];this.rnd=RNG(77);this.lamps=[];this.single=null;this.sub=1.7;this.ry=0;this.o=[0,0,0];this.vox=true}
-  buf(x,z,two){if(this.single)return this.single;const k=(Math.floor(x/CH)+50)*1000+Math.floor(z/CH)+50+(two?1e6:0);let b=this.ch.get(k);if(!b){b=new Buf();b.two=two;this.ch.set(k,b)}return b}
+  buf(x,z,two){if(this.single)return this.single;const k=(Math.floor(x/CH)+50)*1000+Math.floor(z/CH)+50+(two?1e6:0);let b=this.ch.get(k);if(!b){b=new Buf(256);b.ix=new Faces();b.two=two;this.ch.set(k,b)}return b}
   at(x,y,z,ry=0,f){const po=this.o,pr=this.ry,c=Math.cos(pr),s=Math.sin(pr);this.o=[po[0]+x*c+z*s,po[1]+y,po[2]-x*s+z*c];this.ry=pr+ry;f(this);this.o=po;this.ry=pr;return this}
+  // remember where every buffer ends, and take back what was drawn since
+  mark(){return{b:new Map([...this.ch].map(([k,b])=>[k,[b.n,b.ix.length]])),l:this.lamps.length}}
+  cut(m){for(const[k,b]of this.ch){const q=m.b.get(k)||[0,0];b.n=q[0];b.ix.length=q[1]}this.lamps.length=m.l}
   P(x,y,z){const c=Math.cos(this.ry),s=Math.sin(this.ry);return[this.o[0]+x*c+z*s,this.o[1]+y,this.o[2]-x*s+z*c]}
   D(x,y,z){const c=Math.cos(this.ry),s=Math.sin(this.ry);return[x*c+z*s,y,-x*s+z*c]}
   col(c,j=.08){const h=typeof c==='number'?hex(c):c;const k=1+(this.rnd()-.5)*2*j;return[h[0]*k,h[1]*k,h[2]*k]}
@@ -89,15 +153,34 @@ class Kit{
     if(vox)this.vbox(x,y,z,r*1.7,h,r*1.7);return this}
   lamp(x,y,z,c=0xffb060,i=1,r=9){const p=this.P(x,y,z);this.lamps.push({x:p[0],y:p[1],z:p[2],r,c:lin(c).map(v=>v*i)})}
   bake(prog){ // per-vertex AO + lamps
-    const dirs=[];for(let i=0;i<13;i++){const y=1-(i+.5)/13*.93,r=Math.sqrt(1-y*y),t=i*2.39996;dirs.push([Math.cos(t)*r,y,Math.sin(t)*r])}const ds=[.55,1.15,2.1,3.6],ws=[1,.8,.55,.35];const S=G.solid;
+    const dirs=[];for(let i=0;i<13;i++){const y=1-(i+.5)/13*.93,r=Math.sqrt(1-y*y),t=i*2.39996;dirs.push([Math.cos(t)*r,y,Math.sin(t)*r])}
+    const A=this.air||VX.d,X0=VX.x0,Y0=VX.y0,Z0=VX.z0,NX=VX.nx,NY=VX.ny,NZ=VX.nz,S=(x,y,z)=>{const i=(x-X0)*2|0,j=(y-Y0)*2|0,k=(z-Z0)*2|0;if(i<0||j<0||k<0||i>=NX||j>=NY||k>=NZ)return 0;const q=(j*NZ+k)*NX+i;return A[q>>3]>>(q&7)&1};/* air: a finer idea of what is stone, if the city has one */
     const all=[...this.ch.values()];const lh=new Map();for(const l of this.lamps){for(let a=Math.floor((l.x-l.r)/12);a<=Math.floor((l.x+l.r)/12);a++)for(let b=Math.floor((l.z-l.r)/12);b<=Math.floor((l.z+l.r)/12);b++){const k=a*1000+b;(lh.get(k)||lh.set(k,[]).get(k)).push(l)}}
+    // Reuse the 13 directions only for identical packed normals.
+    const keys=new Int32Array(128).fill(-1),a=new Float64Array(128*39);
     const one=b=>{let lao=1,ll=[0,0,0];for(let i=0;i<b.n;i++){const x=b.p[i*3],y=b.p[i*3+1],z=b.p[i*3+2],nx=b.nr[i*4]/127,ny=b.nr[i*4+1]/127,nz=b.nr[i*4+2]/127;{
-        let tx,ty,tz;if(Math.abs(ny)<.9){const l=hyp(nx,nz);tx=nz/l;ty=0;tz=-nx/l}else{tx=1;ty=0;tz=0;const d=tx*nx;tx-=d*nx;ty-=d*ny;tz-=d*nz;const l=hyp(tx,ty,tz);tx/=l;ty/=l;tz/=l}const bx=ny*tz-nz*ty,by=nz*tx-nx*tz,bz=nx*ty-ny*tx;
-        const ox=x+nx*.3,oy=y+ny*.3,oz=z+nz*.3;let occ=0;for(const d of dirs){const dx=tx*d[0]+nx*d[1]+bx*d[2],dy=ty*d[0]+ny*d[1]+by*d[2],dz=tz*d[0]+nz*d[1]+bz*d[2];for(let q=0;q<4;q++){const s=ds[q];if(S(ox+dx*s,oy+dy*s,oz+dz*s)){occ+=ws[q];break}}}lao=clamp(1.08-occ/13*1.12,.12,1);
+        const key=(b.nr[i*4]&255)<<16|(b.nr[i*4+1]&255)<<8|(b.nr[i*4+2]&255),h=Math.imul(key,0x9e3779b1)>>>25,o=h*39;
+        if(keys[h]!==key){keys[h]=key;let tx,ty,tz;if(Math.abs(ny)<.9){const l=hyp(nx,nz);tx=nz/l;ty=0;tz=-nx/l}else{tx=1;ty=0;tz=0;const d=tx*nx;tx-=d*nx;ty-=d*ny;tz-=d*nz;const l=hyp(tx,ty,tz);tx/=l;ty/=l;tz/=l}const bx=ny*tz-nz*ty,by=nz*tx-nx*tz,bz=nx*ty-ny*tx;
+          let j=o;for(const d of dirs){const dx=tx*d[0]+nx*d[1]+bx*d[2],dy=ty*d[0]+ny*d[1]+by*d[2],dz=tz*d[0]+nz*d[1]+bz*d[2];a[j++]=dx;a[j++]=dy;a[j++]=dz}}
+        const ox=x+nx*.3,oy=y+ny*.3,oz=z+nz*.3;let occ=0;
+        for(let t=o;t<o+39;t+=3){const dx=a[t],dy=a[t+1],dz=a[t+2];
+          if(S(ox+dx*.55,oy+dy*.55,oz+dz*.55))occ+=1;else if(S(ox+dx*1.15,oy+dy*1.15,oz+dz*1.15))occ+=.8;
+          else if(S(ox+dx*2.1,oy+dy*2.1,oz+dz*2.1))occ+=.55;else if(S(ox+dx*3.6,oy+dy*3.6,oz+dz*3.6))occ+=.35;}
+        lao=clamp(1.08-occ/13*1.12,.12,1);
         ll[0]=ll[1]=ll[2]=0;const L=lh.get(Math.floor(x/12)*1000+Math.floor(z/12));if(L)for(const l of L){const dx=l.x-x,dy=l.y-y,dz=l.z-z,dd=dx*dx+dy*dy+dz*dz;if(dd<l.r*l.r){const D=Math.sqrt(dd)+.001;let at=1-dd/(l.r*l.r);at=at*at/(1+dd*.09);const n=Math.max(0,(nx*dx+ny*dy+nz*dz)/D)*.75+.25;let v=1;const st=Math.min(8,D/.6|0);for(let q=1;q<st;q++){const t=q/st*(D-.7);if(t>.5&&S(ox+dx/D*t,oy+dy/D*t,oz+dz/D*t)){v=.12;break}}for(let c=0;c<3;c++)ll[c]+=l.c[c]*at*n*v}}}
         b.nr[i*4+3]=lao*127;for(let c=0;c<3;c++)b.l[i*4+c]=clamp(Math.sqrt(ll[c]/4))*255}};
     let i=0;return{total:all.length,step(){if(i<all.length){one(all[i++]);return i/all.length}return 1}}}
-  meshes(){const m=G.wMat=G.worldMat(),c=G.cMat=G.clothMat(),out=[];for(const b of this.ch.values()){if(!b.n)continue;const me=new T.Mesh(b.geo(),b.two?c:m);me.castShadow=me.receiveShadow=true;me.matrixAutoUpdate=false;out.push(me)}this.ch.clear();return out}
+  // Six transfers for the entire city, with no unused capacity.
+  pack(){let n=0,m=0,wide=false;const chunks=[];
+    for(const [id,b] of this.ch){chunks.push([id,b.two,b.n,b.ix.length,b.layered]);n+=b.n;m+=b.ix.length;if(b.n>65535)wide=true}
+    const p=new Float32Array(n*3),nr=new Int8Array(n*4),c=new Uint8Array(n*4),l=new Uint8Array(n*4),ix=wide?new Uint32Array(m):new Uint16Array(m);
+    let a=0,j=0;for(const b of this.ch.values()){p.set(b.p.subarray(0,b.n*3),a*3);nr.set(b.nr.subarray(0,b.n*4),a*4);c.set(b.c.subarray(0,b.n*4),a*4);l.set(b.l.subarray(0,b.n*4),a*4);ix.set(b.ix instanceof Faces?b.ix.view():b.ix,j);a+=b.n;j+=b.ix.length}
+    return{chunks,p,nr,c,l,ix,lamps:this.lamps}}
+  unpack({chunks,p,nr,c,l,ix,lamps}){this.lamps=lamps;let a=0,j=0;
+    for(const [id,two,n,m,layered] of chunks){const end=a+n,b=Object.create(Buf.prototype);b.n=n;b.two=two;b.layered=layered;b.packed=true;
+      b.p=p.subarray(a*3,end*3);b.nr=nr.subarray(a*4,end*4);b.c=c.subarray(a*4,end*4);b.l=l.subarray(a*4,end*4);b.ix=ix.subarray(j,j+m);
+      this.ch.set(id,b);a=end;j+=m}}
+  meshes(){const m=G.wMat=G.worldMat(),c=G.cMat=G.clothMat(),out=[],dir=V3(...G.NIGHTS[0].dir).normalize();for(const b of this.ch.values()){if(!b.n)continue;const me=new T.Mesh(b.geo(),b.two?c:m);me.castShadow=me.receiveShadow=true;me.matrixAutoUpdate=false;if(b.layered)me.userData.layered=true;out.push(me)}this.ch.clear();const all=batches(out);for(const me of all)sunIndex(me,dir);return all}
 }
 G.Kit=Kit;
 }

@@ -1,0 +1,6 @@
+// die to the boss, wake, go back, rest; then a fighter whose save is older than the second city
+const{go}=require('./xuan_lib');(async()=>{const r=await go({});const S=()=>r.ev(()=>JSON.stringify({c:G.city,at:[G.P.x,G.P.y,G.P.z].map(v=>+v.toFixed(1)),dead:G.P.dead,fight:G.run.fight,box:G.XCO.map(c=>c.st),d:G.run.R.drop,ding:[G.run.bs.ding.a.hp,G.run.bs.ding.a.z],foes:G.run.foes.length,mode:G.mode}));
+const wind=()=>r.ev(()=>{const c=G.run.look();c.f();return c.n});
+await r.ev('G.run.R.souls=100');await r.at([0,32.2,-32.3,Math.PI]);await r.run(.4);console.log(await wind());await r.run(9);console.log('打着',await S());await r.ev(()=>{G.P.hp=1;G.P.inv=0;G.P.hurt(50,10,G.run.boss,0,1)});await r.run(1.4);await r.shot('d0');await r.run(5);console.log('醒来',await S());
+await r.at([0,32.2,-32.3,Math.PI]);await r.run(.4);console.log(await wind());await r.run(2.6);console.log('再来',await S());await r.shot('d1');
+await r.ev(()=>{G.newRoad('shi');const R=G.sv.road.shi;R.intro=2;delete R.city;R.bells={quay:1,market:1};R.bell='market';R.bs={};G.ui.start('shi')});await r.p.waitForFunction(()=>!G.lost&&G.city==='que'&&G.mode==='game'&&G.run.R===G.sv.road.shi);await r.run(.4);console.log('老存档',await r.ev('JSON.stringify([G.city,G.P.x,G.P.z,G.run.foes.length,Object.keys(G.run.bs)])'));await r.b.close()})()

@@ -2,7 +2,7 @@
 'use strict';
 {
 const T=THREE;
-const MAT=G.MAT={plain:0,ashlar:1,pave:2,rock:3,wood:4,tile:5,metal:6,cloth:7,glow:8,bone:9,skin:10,earth:11,cobble:12,tile2:13,plate:14};
+const MAT=G.MAT={plain:0,ashlar:1,pave:2,rock:3,wood:4,tile:5,metal:6,cloth:7,glow:8,bone:9,skin:10,earth:11,cobble:12,tile2:13,plate:14,hair:12,face:13};
 
 // tileable noise: r fbm, g blotches, b fine grain, a streaks
 function noiseTex(){
@@ -30,8 +30,8 @@ function starTex(){
   for(let i=0;i<900;i++){const a=R()*TAU,r=Math.sqrt(R())*N/2;x.fillStyle=w(60+R()*90);x.beginPath();x.arc(Math.cos(a)*r,Math.sin(a)*r,1+R()*.9,0,7);x.fill()}
   const p=x.getImageData(0,0,N,N).data,o=new Uint8Array(N*N);for(let i=0;i<o.length;i++)o[i]=p[i*4];const t=new T.DataTexture(o,N,N,T.RedFormat);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;c.width=c.height=1;return t}
 const NL=6;
-const U=G.U={uN:{value:null},uStar:{value:null},uT:{value:0},uSunC:{value:V3(1.75,1.12,.66)},uSky:{value:V3(.12,.17,.29)},uGnd:{value:V3(.075,.11,.12)},uSunK:{value:0},uSunD:{value:V3(-.74,.42,.3).normalize()},
-  uFogC:{value:V3(.15,.215,.225)},uFogD:{value:V3(.05,.072,.12)},uFogY:{value:-1.4},uFogK:{value:.0065},uPl:{value:V3()},uCam:{value:V3()},uCut:{value:1},uTg:{value:new THREE.Vector4()},uAr:{value:new THREE.Vector4()},uLow:{value:1.1},
+const U=G.U={uDepth:{value:null},uN:{value:null},uStar:{value:null},uT:{value:0},uSunC:{value:V3(1.75,1.12,.66)},uSky:{value:V3(.12,.17,.29)},uGnd:{value:V3(.075,.11,.12)},uSunK:{value:0},uSunD:{value:V3(-.74,.42,.3).normalize()},
+  uFogC:{value:V3(.15,.215,.225)},uFogD:{value:V3(.05,.072,.12)},uFogY:{value:-1.4},uFogK:{value:.0065},uPl:{value:V3()},uCam:{value:V3()},uCut:{value:1},uGrv:{value:0},uTg:{value:new THREE.Vector4()},uAr:{value:new THREE.Vector4()},uLow:{value:1.1},
   uLP:{value:Array.from({length:NL},()=>new T.Vector4(0,-99,0,1))},uLC:{value:Array.from({length:NL},()=>V3())},uGlow:{value:1},uWind:{value:1},uPipe:{value:0},uTa:{value:V3()}};
 
 // one definition of the Hush colour, shared by the sea plane and everything sinking into it
@@ -46,7 +46,7 @@ attribute vec3 aT; varying vec3 vT;
 varying vec3 vW,vP,vNr; centroid varying vec4 vC; centroid varying vec4 vL; varying float vM;
 uniform float uT,uWind;
 #ifdef SKIN
-uniform float uTelM; varying float vTl;
+uniform float uTelM; varying float vTl; varying vec3 vH;
 attribute vec3 aB; uniform vec4 uB[NB*3];
 void bone(int i,float w,inout vec4 a,inout vec4 b,inout vec4 c){a+=uB[i*3]*w;b+=uB[i*3+1]*w;c+=uB[i*3+2]*w;}
 #endif
@@ -66,6 +66,8 @@ void main(){
   vW=worldPosition.xyz; vNr=normalize(mat3(modelMatrix)*n); vC=aC; vL=vec4(aL.rgb*aL.rgb*4.,aN.w); vM=floor(aC.a*255./16.+.1);
   #ifndef SKIN
   vP=vW;
+  #else
+  vH=aL.rgb; vL.rgb=vec3(0.);
   #endif
   #ifdef RAG
   vT=aT;
@@ -73,6 +75,8 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*worldPosition;
   #include <shadowmap_vertex>
 }`;
+G.ragCut=`  { // the hem is torn along its threads, and moth holes open near it
+    float a=texture(uN,vec2(vT.x*.55,vT.y*.05+.13),uTa.x).r,b=texture(uN,vec2(vT.x*1.7+.4,vT.y*.42),uTa.x).r; float cut=1.-vT.z*(.12+1.25*max(0.,a-.28)); if(vM<14.5&&(vT.y>cut||b>1.1-vT.z*.55*smoothstep(.35,1.,vT.y))) discard; }`;
 const FS=HUSH+`
 #include <common>
 #include <packing>
@@ -81,22 +85,44 @@ const FS=HUSH+`
 #ifdef FADE
 uniform float uFade;
 #endif
+#if !defined(SKIN)&&!defined(CAPE)
+#define SHORE
+`+G.WATER.decl+`
+#endif
 uniform sampler2D uN; uniform float uT,uFogY,uFogK,uCut,uGlow,uPipe,uLow; uniform vec3 uSunC,uSky,uGnd,uFogC,uFogD,uPl,uCam; uniform vec4 uTg,uAr;
 uniform vec4 uLP[${NL}]; uniform vec3 uLC[${NL}];
 varying vec3 vW,vP,vNr; centroid varying vec4 vC; centroid varying vec4 vL; varying float vM;
 #ifdef SKIN
-uniform vec4 uFlash; uniform vec3 uRim; uniform float uDis,uTone,uTel,uPeel,uInk,uRip,uLit,uNear; uniform vec3 uTelC; varying float vTl;
+uniform vec4 uFlash; uniform vec3 uRim; uniform float uDis,uTone,uTel,uPeel,uInk,uRip,uLit,uNear; uniform vec3 uTelC; varying float vTl; varying vec3 vH; uniform sampler2D uFace; uniform vec4 uFr;
 #endif
 #ifdef RAG
 varying vec3 vT;
+#endif
+#ifdef CLOTH
+uniform float uFold;
 #endif
 uniform vec3 uTa;
 // uTa.x: read the paint a step finer than the pixels ask for, the gathering step averages the rest
 #undef texture2D
 #define texture2D(s,u) texture(s,u,uTa.x)
 #if NUM_DIR_LIGHT_SHADOWS > 0
-// eight taps on a spiral that turns a little every frame: half the price of the fixed grid, and no stairs along the edge
-float shad(sampler2D m,vec2 sz,float bias,vec4 c){vec3 q=c.xyz/c.w;q.z+=bias;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float a=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy+uTa.y*5.588238,vec2(.06711056,.00583715)))),s=0.;for(int i=0;i<8;i++){float r=sqrt((float(i)+.5)/8.)*2.1,t=float(i)*2.3999632+a;s+=step(q.z,unpackRGBAToDepth(textureLod(m,q.xy+vec2(cos(t),sin(t))*r/sz,0.)));}return s*.125;}
+// A separable five-texel shadow filter. Each comparison tap covers two neighbours per axis.
+uniform highp sampler2DShadow uDepth;
+float shad(vec2 sz,float bias,vec4 c,float gz){
+  vec3 q=c.xyz/c.w;q.z+=bias;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;
+  vec2 p=q.xy*sz-.5,f=fract(p),b=floor(p)+.5,w=5.-4.*f,h=1.+4.*f;
+  vec2 x=(b-2.+(4.-3.*f)/w)/sz,y=(b+.4+.2*f)/sz,z=(b+2.+f/h)/sz;
+  vec3 r=vec3(w.x,10.,h.x);
+  float a=dot(r,vec3(textureLod(uDepth,vec3(x.x,x.y,q.z),0.),textureLod(uDepth,vec3(y.x,x.y,q.z),0.),textureLod(uDepth,vec3(z.x,x.y,q.z),0.)));
+  float d=dot(r,vec3(textureLod(uDepth,vec3(x.x,y.y,q.z),0.),textureLod(uDepth,vec3(y.x,y.y,q.z),0.),textureLod(uDepth,vec3(z.x,y.y,q.z),0.)));
+  float e=dot(r,vec3(textureLod(uDepth,vec3(x.x,z.y,q.z),0.),textureLod(uDepth,vec3(y.x,z.y,q.z),0.),textureLod(uDepth,vec3(z.x,z.y,q.z),0.)));
+  float s=(w.y*a+10.*d+h.y*e)/256.;
+  #ifndef SKIN
+  // A sheet almost edge-on to the sun meets the map in steps, and its own shadow ends in scales. Blend the middle tap over a few depths there.
+  if(gz<.42&&s>.001&&s<.999)s+=((textureLod(uDepth,vec3(y,q.z-.000195),0.)+textureLod(uDepth,vec3(y,q.z-.000065),0.)+textureLod(uDepth,vec3(y,q.z+.000065),0.)+textureLod(uDepth,vec3(y,q.z+.000195),0.))*.25-textureLod(uDepth,vec3(y,q.z),0.))*.39*(1.-smoothstep(.3,.42,gz));
+  #endif
+  return s;
+}
 #endif
 #ifdef QUILT
 #define LIT 9.
@@ -113,6 +139,11 @@ uniform vec4 uQ; uniform float uBare,uHot,uFl;
 #define SATK 1.18
 #endif
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+// Follow a paving joint across the longer axis of a pixel.
+vec3 stone(vec2 q){
+  vec2 s=vec2(.36,.25);float r=floor(q.y/s.y);q.x+=h1(vec2(r,1.7))*s.x;float c=floor(q.x/s.x);vec2 f=(fract(q/s)-.5)*2.;
+  float rd=dot(f*f,f*f),id=h1(vec2(c,r));return vec3(id,smoothstep(.45+.3*id,.75+.3*id,rd),min(1.,rd));
+}
 // running-bond blocks: x=joint, y=id, z=worn arris
 vec3 blocks(vec2 uv,vec2 s,float g,float fw){ float r=floor(uv.y/s.y); float o=h1(vec2(r,3.7)); uv.x+=o*s.x*1.7; float c=floor(uv.x/s.x);
   float split=step(.72,h1(vec2(c,r+9.))); vec2 f=vec2(fract(uv.x/s.x),fract(uv.y/s.y)); float w=s.x; if(split>.5){float hf=step(.5,f.x);c+=hf*.5;f.x=fract(f.x*2.);w*=.5;}
@@ -123,20 +154,25 @@ const vec3 LIME=vec3(.50,.43,.33);
 void main(){
   vec3 V=uCam-vW; float D=length(V); V/=D; float cov=1.;
   #ifdef RAG
-  { // the hem is torn along its threads, and moth holes open near it
-    float a=texture2D(uN,vec2(vT.x*.55,vT.y*.05+.13)).r,b=texture2D(uN,vec2(vT.x*1.7+.4,vT.y*.42)).r; float cut=1.-vT.z*(.12+1.25*max(0.,a-.28)); if(vT.y>cut||b>1.1-vT.z*.55*smoothstep(.35,1.,vT.y)) discard; }
+${G.ragCut}
   #endif
-  #if !defined(SKIN)&&(!defined(CAPE)||defined(CLOTH))
+  #if !defined(SOLID)&&!defined(SKIN)&&(!defined(CAPE)||defined(CLOTH))
   #ifdef CLOTH
   float lowY=.3;
   #else
   float lowY=uLow;
   #endif
-  if(uCut>0. && vW.y>uPl.y+lowY){ vec3 L=uCam-uPl; float l=length(L); L/=l; vec3 q=vW-uPl; float t=dot(q,L); if(t>.7&&t<l){ float r=length(q-L*t); cov=smoothstep(.55,1.5,r); } if(D<2.4) cov=min(cov,smoothstep(.9,2.2,D));
+  if(uCut>0. && vW.y>uPl.y+lowY){
+    #ifndef WORN /* a curtain between the lens and you goes see-through; what somebody wears does not, unless the lens is right behind it */
+    vec3 L=uCam-uPl; float l=length(L); L/=l; vec3 q=vW-uPl; float t=dot(q,L); if(t>.7&&t<l){ float r=length(q-L*t); cov=smoothstep(.55,1.5,r); }
     #ifndef QUILT
     if(uTg.w>.1){ vec3 M=uCam-uTg.xyz; float m=length(M); M/=m; vec3 g=vW-uTg.xyz; float u=dot(g,M); if(u>uTg.w*.8&&u<m) cov=min(cov,smoothstep(uTg.w*.6,uTg.w*1.15,length(g-M*u))); }
     #endif
-    if(uAr.w>.01){ vec2 a=vW.xz-uAr.xy,b=uCam.xz-uAr.xy; float r=length(a),s=dot(a,b)/(r*length(b)+.01); cov=min(cov,1.-uAr.w*step(uAr.z,r)*smoothstep(.12,.42,s)); }
+    if(uAr.w>.01){ vec2 a=vW.xz-uAr.xy,b=uCam.xz-uAr.xy; float r=length(a),s=dot(a,b)/(r*length(b)+.01);
+      /* what only stands before the ground outside the ring stays: follow the sight line down to the floor of the ring */ float h=uCam.y-vW.y; vec2 f=b+(vW.xz-uCam.xz)*(uCam.y-uPl.y)/max(h,.01); float o=h>.3&&dot(f,b)>0.?smoothstep(uAr.z+.3,uAr.z+1.5,length(f)):0.;
+      cov=min(cov,1.-uAr.w*(1.-o)*step(uAr.z,r)*smoothstep(.12,.42,s)); }
+    #endif
+    if(D<2.4) cov=min(cov,smoothstep(.9,2.2,D));
     if(cov<.99){ cov+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uTa.y,vec2(.06711056,.00583715))))-.5)*.16; if(cov<.06) discard; cov=min(cov,.9); } }
   #elif defined(FADE)
   cov=mix(1.,uFade,smoothstep(.45,.9,vW.y-uPl.y)); cov+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uTa.y,vec2(.06711056,.00583715))))-.5)*.16*step(cov,.99); if(cov<.06) discard; if(cov<.99) cov=min(cov,.9);
@@ -146,13 +182,21 @@ void main(){
   float die=0.; if(uDis>0.){ float nn=texture2D(uN,vP.xy*.6+vP.z*.4).r; die=nn-(uDis*1.15-.05); if(die<0.) discard; }
   float brn=0.; if(uRip>0.&&vM>6.5&&vM<7.5){ float rr=texture2D(uN,vP.zy*.55+vP.x*.3).r*.72+texture2D(uN,vP.zy*2.1+vP.x*1.3+.4).r*.28; brn=rr-uRip; if(brn<0.) discard; brn=smoothstep(.075,.0,brn); }
   #endif
-  vec3 N=normalize(vNr); vec3 a=abs(N); vec3 P=vP; vec2 uv=a.y>.6?P.xz:(a.x>a.z?P.zy:P.xy);
-  vec3 fwP=fwidth(P); float FW=max(fwP.x,max(fwP.y,fwP.z)); float m=vM; vec3 alb=vC.rgb*vC.rgb; float spec=0.,gl=24.,h=0.,metal=0.,ln=0.,hat=1.; vec3 emi=vec3(0.); float ao=vL.a;
+  // Opposed corner normals can cancel out between them. The nudge keeps the length above zero.
+  vec3 N=normalize(vNr+vec3(1e-6,2e-6,1e-6)); vec3 a=abs(N); vec3 P=vP; vec2 uv=a.y>.6?P.xz:(a.x>a.z?P.zy:P.xy);
+  // Measure painted details at the reconstructed pixel size.
+  vec3 fwP=fwidth(P); float FW=max(fwP.x,max(fwP.y,fwP.z))*(uTa.z>0.?uTa.z:1.); float m=vM; vec3 alb=vC.rgb*vC.rgb; float spec=0.,gl=24.,h=0.,metal=0.,ln=0.,hat=1.; vec3 emi=vec3(0.); float ao=vL.a;
+  float fl=0.;
   #ifdef SKIN
-  float inn=1.; if(dot(N,V)<0.){ N=-N; ao*=.4; inn=.15; }
+  fl=m>9.5&&m<10.5||m>12.5&&m<13.5?.85:0.; float inn=1.; if(dot(N,V)<0.){ N=-N; ao*=.4; inn=.15; }
   vec4 t1=texture2D(uN,(P.xy+P.zz*.7)*.24), t2=texture2D(uN,(P.xy+P.zz*.7)*1.03+.37), t3=texture2D(uN,vec2((P.x+P.z*.8)*1.7,P.y*.21));
   #else
   vec4 t1=texture2D(uN,uv*.11), t2=texture2D(uN,uv*.47+.37), t3=texture2D(uN,vec2(uv.x*.83,uv.y*.1)+.19);
+  #endif
+  #if defined(SKIN)||defined(CAPE)
+  float wear=/* 1 for clothes somebody has on */m>6.5&&m<7.5?1.:0.;
+  #else
+  const float wear=0.;
   #endif
   vec3 N0=N; float rag=(t2.r-.5)*.62+(t2.b-.5)*.22; float lin=1.-FW*9.; lin=clamp(lin,0.,1.);
   if(m<.5){ alb*=.62+t1.r*.7; alb=mix(alb,alb*vec3(.62,.68,.66),smoothstep(.55,.9,t1.g)*.6); h=t2.r*.02; 
@@ -179,13 +223,22 @@ void main(){
     float g=dot(alb,vec3(.3,.59,.11)); vec3 bz=mix(alb,vec3(1.25,.82,.42)*g,.62); float pt=t1.r*.5+t3.r*.38+t2.r*.22; float v=smoothstep(.5,.535+FW,pt); float dp=smoothstep(.45,.5,pt)-v; alb=bz*(.5+.75*s); alb=mix(alb,vec3(.60,1.12,.86)*g*(.5+.7*t2.r),v*.86); alb*=1.-dp*.5; float ring=abs(fract(P.y/1.7+.13)-.5)*1.7; if(a.y<.5) alb*=1.-.55*(1.-smoothstep(.012,.026+FW,ring))*clamp(1.4-FW*9.,0.,1.);
     metal=.85*(1.-v); spec=.42*(1.-v*.9); gl=30.; h=t2.r*.01+v*.008;
     #else
-    float v=smoothstep(.56,.6,t1.r*.55+t2.r*.5); alb*=.55+.75*t3.r; alb=mix(alb,alb*.42+vec3(.004,.012,.011),v*.6); alb*=1.+.5*(1.-smoothstep(.0,.03,abs(t2.r-.52)))*(1.-v); metal=.75*(1.-v*.6); spec=.36*(1.-v*.7); gl=34.; h=t2.r*.007;
+    float v=smoothstep(.56,.6,t1.r*.55+t2.r*.5); alb*=.55+.75*t3.r; alb=mix(alb,alb*.42+vec3(.004,.012,.011),v*.6); alb*=1.+.5*(1.-smoothstep(.0,.03,abs(t2.r-.52)))*(1.-v); metal=.75*(1.-v*.6); spec=.36*(1.-v*.7)*(1.-.6*vH.z)*(1.-.94*vH.x); gl=34.; h=t2.r*.007; metal*=1.-.35*vH.x; /* vH.x: old iron, dull with use */
     #endif
   }
   else if(m<7.5){ // silk: weave, and a woven roundel that only shows up close
-    vec2 q=(P.xy+P.zz)*38.; float wv=(sin(q.x)*sin(q.y))*clamp(1.4-FW*27.,0.,1.); alb*=.62+t1.r*.62+wv*.06; alb*=.86+.28*t3.r;
+    vec2 q=(P.xy+P.zz)*38.; float wv=(sin(q.x)*sin(q.y))*clamp(1.4-FW*27.,0.,1.); 
+    #if defined(SKIN)||defined(CLOTH)
+    #if defined(SKIN)||defined(CAPE)
+    alb*=.89+t1.r*.08+wv*.06; /* clothes on somebody: clean, the folds carry the light and dark. stains are painted in where the sheet has them */
+    #else
+    alb*=.80+t1.r*.26+wv*.06; alb*=.95+.10*t3.r;
+    #endif
+    #else
+    alb*=.62+t1.r*.62+wv*.06; alb*=.86+.28*t3.r;
+    #endif
     #if defined(SKIN)
-    vec2 c=vec2(P.x+P.z*.6,P.y)*11.; c.x+=mod(floor(c.y),2.)*.5; vec2 f=fract(c)-.5; float rd=length(f); float rg=(1.-smoothstep(.02,.06+FW*9.,abs(rd-.34)))+(1.-smoothstep(.03,.06+FW*9.,abs(max(abs(f.x),abs(f.y))-.1)))*step(rd,.2); alb*=1.+.34*rg*clamp(1.3-FW*60.,0.,1.)*smoothstep(.35,.6,t1.r+t2.r*.2);
+    vec2 c=vec2(P.x+P.z*.6,P.y)*11.; c.x+=mod(floor(c.y),2.)*.5; vec2 f=fract(c)-.5; float rd=length(f); float rg=(1.-smoothstep(.02,.06+FW*9.,abs(rd-.34)))+(1.-smoothstep(.03,.06+FW*9.,abs(max(abs(f.x),abs(f.y))-.1)))*step(rd,.2); alb*=1.+.34*rg*clamp(1.3-FW*60.,0.,1.)*smoothstep(.35,.6,t1.r+t2.r*.2)*(1.-vH.z);
     #endif
     #ifdef QUILT
     { // a hundred garments cut square and sewn to one another
@@ -214,43 +267,87 @@ void main(){
     #else
     float fo=texture2D(uN,vec2((uv.x)*.47,uv.y*.022)).g*4.+t2.r*.12; 
     #endif
-    float fe=abs(fract(fo)-.5),ff=fwidth(fo)+.0005; ln=(1.-smoothstep(ff*.55,ff*1.5,fe))*clamp(1.35-ff*5.,0.,1.)*smoothstep(.30,.52,t2.r+.12); alb*=1.-.30*smoothstep(.30,.0,abs(fract(fo)-.62))*clamp(1.35-ff*3.,0.,1.);
-    h=t1.r*.03; hat=.6; }
+    float fe=abs(fract(fo)-.5),ff=fwidth(fo)+.0005; ln=(1.-smoothstep(ff*.55,ff*1.5,fe))*clamp(1.35-ff*5.,0.,1.)*smoothstep(.30,.52,t2.r+.12); alb*=1.-.12*smoothstep(.30,.0,abs(fract(fo)-.62))*clamp(1.35-ff*3.,0.,1.);
+    #ifdef SKIN
+    ln*=1.-.72*vH.z; ln=0.; /* real folds: rings drawn over them read as the grain of wood */
+    #endif
+    h=t1.r*.03; hat=.6;
+    #if defined(SKIN)||defined(CAPE)
+    h=t1.r*.008;
+    #endif
+  }
   else if(m<8.5){ float fl=.86+.14*sin(uT*2.3+P.x*3.+P.z*5.)*sin(uT*3.1+P.y); emi=alb*(alb.r>alb.b*1.5?5.:.62)*uGlow*fl; alb*=.2; }
   else if(m<9.5){ float ck=smoothstep(.485,.5,t2.r)-smoothstep(.5,.515,t2.r); alb*=.72+t1.r*.5; alb*=1.-ck*.6*lin; alb*=1.-.25*smoothstep(.55,.62,t3.r); spec=.12; gl=30.; }
+  #if defined(CLOTH)&&!defined(WORN)&&!defined(QUILT)
+  else if(m>9.5&&m<11.5){ // a wheel of pine needles (10), a tuft of grass (11): drawn on six flat triangles. red and green tell where on the wheel, blue how much light the tuft keeps
+    vec2 z=(vC.rg-.5)*2.; float r=length(z),gs=step(10.5,m),sd=floor(mod(vC.a*255.+.5,16.)),K=mix(34.,17.,gs),px=max(fwidth(z.x),fwidth(z.y)),x=(atan(z.y+gs*.55*z.x*z.x,z.x)*.1591549+.5)*K,c=mod(floor(x),K),id=h1(vec2(c+.3,sd+.7)),L=mix(.70+.30*id,.45+.55*id,gs); 
+    float d=abs(fract(x)-.5-(id-.5)*.5)/K*6.28318*r,w0=mix(.017,.045,gs)*(1.15-r/L),nd=(1.-smoothstep(w0+px*.25,w0+px*1.1,d))*(1.-smoothstep(L-px,L,r)),bd=1.-smoothstep(.48,.60+px*2.,r+(t2.r-.5)*.5); bd*=1.-gs*.85; nd*=smoothstep(.10,.34,r); float a=max(nd*mix(1.,.8,smoothstep(.02,.08,px)),bd); if(gs>.5&&z.y+.55*z.x*z.x<.05) discard; if(a<.12) discard; cov=min(cov,a*.972);
+    float g=vC.b; vec3 deep=mix(vec3(.020,.050,.040),vec3(.050,.062,.026),gs),lite=mix(vec3(.105,.215,.135),vec3(.20,.21,.085),gs); alb=mix(deep,lite,clamp(g*.95+.35*r-.12,0.,1.))*(.75+.5*t1.r); alb=mix(alb,alb*1.5+.01,nd*.35*(1.-gs*.4)); ln=nd*.42*step(.18,r)*(1.-smoothstep(.02,.07,px)*.6); hat=0.; }
+  #elif !defined(SKIN)&&!defined(CLOTH)
+  else if(m>9.5&&m<10.5&&vC.a*255.>168.){ // the bark of an old pine (given as 10.5; plain 10 is reeds and stalks, further down): scales, each with its own dark rim
+    vec2 q=(uv+(t2.rg-.5)*.05)/vec2(.115,.150); float r=floor(q.y); q.x+=mod(r,2.)*.5; vec2 f=fract(q)-vec2(.5,.38); float id=h1(vec2(floor(q.x),r)),rd=length(f*vec2(1.,.86)),vi=clamp(1.5-FW*22.,0.,1.),e=smoothstep(.36,.50,rd)*vi; alb*=(.62+.55*mix(.5,id,vi))*(.65+t1.r*.6)*(1.-.62*e)*(1.+.28*vi*smoothstep(.34,.05,rd)); h=-e*.012; }
+  #endif
   else if(m<10.5){ alb*=.82+t1.r*.3; hat=.0; }
   else if(m<11.5) { alb*=.5+t1.r*.85; float s=smoothstep(.58,.62,t2.r+t2.b*.12); alb*=1.-.3*s*lin; h=t1.r*.06+t2.r*.03; }
+  #ifdef SKIN
+  else if(m<12.5){ // hair. vH.x: across a lock or round the crown, vH.y: along it, vH.z: 1 on loose locks. broad locks, then single hairs, parted by lines of ink
+    float wv=texture2D(uN,vec2(vH.x*.21+.13,vH.y*.11+.3)).g-.5,x=(vH.x+.012*sin(vH.x*61.)+wv*.05)*38.,c0=floor(x),f0=x-c0,fx=fwidth(x)+.0005,id=h1(vec2(c0,3.1)),q=clamp(1.35-fx*2.2,0.,1.);
+    float hr=h1(vec2(floor(x*3.),9.7)); if(vH.z>.5&&(vH.y>1.-.46*hr*hr||vH.y<.10*h1(vec2(floor(x*3.),4.3)))) discard; /* ends run out in single strands */ float x2=x*7.3+wv*3.,s2=.5+.5*sin(x2*2.7+id*6.+1.7*sin(x2*.61)),q2=clamp(1.3-fx*7.,0.,1.),x3=x*15.+wv*5.,s3=.5+.5*sin(x3*2.9+2.*sin(x3*.37)),q3=clamp(1.3-fx*15.,0.,1.); ln=(1.-smoothstep(fx*.5,fx*1.2+.02,min(f0,1.-f0)))*q*.34*smoothstep(.12,.45,id+wv); alb*=mix(1.,(.84+.28*id)*(.84+.26*sin(f0*3.14159)),q)*mix(1.,.74+.44*s2,q2)*mix(1.,.80+.36*s3,q3); { float sh1=1.-abs(dot(N,normalize(vec3(.1,.72,.2)+V*.6))); alb*=1.+.60*smoothstep(.34,.02,sh1)*(.35+mix(.5,s2,q2)*.5+mix(.5,s3,q3)*.35); } hat=.1; }
+  else if(m<13.5){ // a painted face: the drawing itself, where the head looks forward
+    vec3 fc=texture2D(uFace,vec2(vP.x*uFr.x+.5,.5-(vP.y-uFr.z)*uFr.y)).rgb; alb=mix(alb,fc*fc*(1.-vec3(.40,.45,.45)*vH.x)/* the planes of the head: sides and undersides stay darker in any light */,vH.z*uFr.w); alb*=.90+t1.r*.18; hat=.0; }
+  #endif
   #ifndef SKIN
-  else if(m<12.5){ vec2 q=uv+(t2.rg-.5)*.07; vec2 s=vec2(.36,.25); float r=floor(q.y/s.y); q.x+=h1(vec2(r,1.7))*s.x; float c=floor(q.x/s.x); vec2 f=(vec2(fract(q.x/s.x),fract(q.y/s.y))-.5)*2.; float rd=dot(f*f,f*f); float fd=clamp(1.5-FW*17.,0.,1.); float id=h1(vec2(c,r)); float e=smoothstep(.45+.3*id,.75+.3*id,rd)*fd;
+  else if(m<12.5){ vec2 q=uv+(t2.rg-.5)*.07; vec2 x=dFdx(uv),y=dFdy(uv);vec3 z;
+     if(uTa.z>0.&&uTa.z<1.&&FW>.011){vec2 d=(dot(x,x)>dot(y,y)?x:y)*(.205*smoothstep(.011,.029,FW)*min(1.,(1.-uTa.z)*2.4));z=(stone(q-d)+stone(q+d))*.5;}else z=stone(q);
+     float fd=clamp(1.5-FW*17.,0.,1.),id=z.x,e=z.y*fd,rd=z.z;
      alb*=(.5+.72*mix(.5,id,fd))*(.6+t1.r*.7)*(.86+.28*t2.b); alb*=1.-e*.72; h=(1.-min(1.,rd))*.016*fd+t2.r*.014; float pd=smoothstep(.55,.72,t1.g*.8+t2.g*.18); spec=.28*pd; gl=90.; h*=1.-pd; alb*=1.-pd*.42; }
   else if(m<13.5){ vec2 q=vec2(uv.x+uv.y,uv.x-uv.y)*.86+(t2.rg-.5)*.012; vec2 c=floor(q),f=fract(q); float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y)); vec2 cw=fwidth(q)*1.1+.002,ci=2.*(abs(fract((q-.5*cw)*.5)-.5)-abs(fract((q+.5*cw)*.5)-.5))/cw; float ck=clamp(.5-.5*ci.x*ci.y,0.,1.); float id=h1(c+3.); float g=(1.-smoothstep(.008,.02+FW*1.3,e))*clamp(1.5-FW*12.,0.,1.); alb*=mix(.95,.42,ck)*(.8+.34*id)*(.55+t1.r*.75);
      // a worn lotus pressed into the pale tiles
      vec2 z=f-.5; float an=atan(z.y,z.x),rr=length(z); float pe=abs(rr-(.27+.075*abs(cos(an*4.)))); float lo=(1.-smoothstep(.006,.016+FW*1.2,pe))+(1.-smoothstep(.006,.016+FW*1.2,abs(rr-.11))); lo*=clamp(1.3-FW*22.,0.,1.)*smoothstep(.35,.6,t1.r+t2.r*.25)*(1.-ck); alb*=1.-.5*min(1.,lo); alb*=1.-g*.75; h=(1.-g)*.005-lo*.004+t2.r*.006; spec=.10*smoothstep(.6,.4,t1.g)*(1.-g); gl=60.; }
+  #if !defined(SKIN)&&!defined(CLOTH)
+  else if(m>14.5){ // the face of a gorge (xuan_rock.js). the pigment is in the vertices; here the axe-cut strokes are laid over it: hard on the edge where the brush came down, dry where it left. alpha: how closely they are packed
+    float q=clamp((vC.a*255.-240.)/13.,0.,1.),up=smoothstep(.45,.7,N.y),nx=abs(N.x)/length(N.xz+1e-4); vec2 T=nx<.38?vec2(1.,0.):nx>.92?vec2(0.,1.):vec2(.7071,N.x*N.z>0.?-.7071:.7071);
+    vec2 w=vec2(dot(P.xz,T),P.y); float ink=0.,ed=0.; w.x+=w.y*.08+(t1.r-.5)*.42;
+    for(int i=0;i<3;i++){ float I=float(i),S=i==0?1.05:i==1?.36:.21; vec2 g=w/vec2(S,S*(i==0?4.4:4.6))+I*7.3; float c=floor(g.x); g.y+=h1(vec2(c,4.1+I))*9.; float r=floor(g.y),id=h1(vec2(c+.5,r+I*3.1)),id2=h1(vec2(r+2.7,c+I)); vec2 f=vec2(g.x-c,1.-g.y+r); float fx=FW/S,vis=clamp(1.7-fx*7.,0.,1.);
+      float x=(f.x-.05-.22*id2+f.y*.10*(id2-.5))/(.42+.52*id),tp=.03+.15*id2+.12*f.x,dry=texture2D(uN,vec2(w.x*(i==0?.9:1.9)+id*3.,w.y*.13+id2)).a*.8+t2.r*.35; float on=smoothstep(id-.02,id+.10,q*1.2-.08)*vis;
+      float hd=smoothstep(0.,.02+fx*1.4,x)*smoothstep(tp,tp+.012+fx*.3,f.y)*step(x,1.15); ink=max(ink,on*hd*smoothstep(-.05,.10,dry+.32-.62*x-.80*f.y)*(i==0?.60:.92)); ed=max(ed,on*(1.-smoothstep(.02+fx*.6,.05+fx*1.8,abs(x)))*smoothstep(tp,tp+.04,f.y)*(1.-smoothstep(.35,.9,f.y+(dry-.5)*.6))*(i==0?1.:.7)); }
+    ink*=1.-up*.9; ed*=1.-up; alb*=.76+t1.r*.34+(t2.b-.5)*.14; alb*=1.-.16*smoothstep(.35,.8,q)*(1.-up); alb=mix(alb,alb*vec3(.25,.26,.30),ink*.82);
+    float mo=texture2D(uN,P.xz*vec2(.61,1.3)+t1.r*.2).b*.65+t2.r*.42,md=smoothstep(.56,.62+FW,mo)*up*lin,ml=smoothstep(.44,.39-FW,mo)*up*lin; alb*=1.-.42*md+.22*ml; ln=ed*.55; rag=(t3.r-.5)*.62+(t2.b-.5)*.16; h=t2.r*.02-ink*.012+md*.01; hat=.3; }
+  #endif
+  #ifdef CLOTH
+  else if(m>14.5){ // long hair that hangs free
+    float wv=texture2D(uN,vec2(vT.x*.17+.13,vT.y*.13+.3)).g-.5,x=(vT.x+wv*.10)*26.,c0=floor(x),f0=x-c0,fx=fwidth(x)+.0005,id=h1(vec2(c0,5.7)),q=clamp(1.35-fx*2.2,0.,1.); if(vT.y>1.-vT.z*(.10+.62*id)-.10*vT.z*abs(f0-.5)) discard;
+    ln=(1.-smoothstep(fx*.6,fx*1.5+.02,min(f0,1.-f0)))*q*.62*smoothstep(.12,.45,id+wv); alb*=mix(1.,(.70+.62*id)*(.74+.56*sin(f0*3.14159)),q); h=sin(f0*3.14159)*.006*q; }
+  #endif
   else { vec2 s=vec2(1.5,1.1); float r=floor(uv.y/s.y); vec2 q=vec2(uv.x+mod(r,2.)*.75,uv.y); vec2 c=floor(q/s),f=fract(q/s)*s; vec2 d2=min(f,s-f); float e=min(d2.x,d2.y); float g=1.-smoothstep(.01,.028+FW,e); float rv=1.-smoothstep(.028,.046+FW,length(d2-.11)); float ru=smoothstep(.47,.53,t1.r*.7+t2.r*.4); alb*=.6+.5*h1(c); alb=mix(alb,vec3(.074,.052,.036)*(.6+.8*t2.r),ru*.8); alb*=1.-g*.85; alb*=1.+rv*.5; h=rv*.012-g*.02+ru*.004; metal=.6*(1.-ru); spec=.4*(1.-ru)*(1.-g); gl=34.; }
   #endif
   #ifndef SKIN
   if(m<7.5||m>8.5) { float lm=dot(alb,vec3(.3,.59,.11)); alb=mix(vec3(lm),alb,m>6.5&&m<7.5?.62:.74)*(m>6.5&&m<7.5?.6:.68); }
   #endif
   #ifdef SKIN
-  alb*=(.70+.60*t2.b)*(1.-.22*smoothstep(.55,.63,t3.r+t2.r*.2)*hat);
+  alb*=mix(mix(.92,.97,wear)+mix(.16,.06,wear)*t2.b,1.,fl)*(1.-mix(.22,.045,wear)*smoothstep(.55,.63,t3.r+t2.r*.2)*hat);
   float bare=0.;
-  if(uPeel>0.&&(m<9.5||m>10.5)&&!(m>7.5&&m<8.5)){ float pn=t1.r*.5+t2.r*.45+t1.g*.1; bool mt=m>5.5&&m<6.5; float e=pn-mix(.80,mt?.56:.42,uPeel); vec3 cor=alb.r>alb.b*1.18?vec3(.10,.17,.145):vec3(.055,.06,.07); bare=smoothstep(-.004,.006+FW,e); vec3 un=mix(alb*1.5+.022,mt?cor*(.6+.8*t2.r):LIME*(.55+.5*t2.r),smoothstep(.05,.2,uPeel)); /* a little wear fades the dye; only a lot of it shows the wall */ alb*=1.-.55*smoothstep(-.045,.0,e)*(1.-bare); alb=mix(alb,un,bare); metal*=1.-bare*(mt?.55:1.); spec*=1.-bare*(mt?.7:1.); h-=bare*.012; }
+  if(uPeel>0.&&(m<9.5||m>10.5&&m<11.5)&&!(m>7.5&&m<8.5)){ float pn=texture2D(uN,(P.xy+P.zz*.7)*1.9+.11).r*.55+t2.r*.30+t1.r*.15; bool mt=m>5.5&&m<6.5; float e=pn-mix(.97,mt?.70:.60,uPeel); /* small flakes, and none before the first wound */ vec3 cor=alb.r>alb.b*1.18?vec3(.10,.17,.145):vec3(.055,.06,.07); bare=smoothstep(-.004,.006+FW,e)*.75*smoothstep(.05,.3,uPeel); vec3 un=mix(alb*1.5+.022,mt?cor*(.6+.8*t2.r):LIME*(.55+.5*t2.r),smoothstep(.05,.2,uPeel)); /* a little wear fades the dye; only a lot of it shows the wall */ alb*=1.-.45*smoothstep(-.045,.0,e)*(1.-bare)*smoothstep(.05,.3,uPeel); alb=mix(alb,un,bare); metal*=1.-bare*(mt?.55:1.); spec*=1.-bare*(mt?.7:1.); h-=bare*.012; }
   // never coloured in: the brush drawing on bare plaster, with one thin wash where the paint would have been dark. below zero it is the shadow of a painted man
   if(!(m>7.5&&m<8.5)){ if(uInk>.01){ float g=dot(alb,vec3(.3,.59,.11)); float dk=1.-smoothstep(.014,.085,g+(t2.r-.5)*.02); vec3 w=LIME*1.28*(.70+.42*t2.r)*(1.-.22*smoothstep(.5,.72,t1.g)); alb=mix(alb,mix(w,w*vec3(.26,.27,.31),dk*.86),uInk); metal*=1.-uInk; spec*=1.-uInk*.8; }
     else if(uInk<-.01){ alb=mix(alb,INK*.8+alb*.03,-uInk); metal*=1.+uInk; spec*=1.+uInk; } }
-  alb*=uTone*mix(.5,1.,smoothstep(.02,.75,vP.y+(t1.r-.5)*.5));
+  alb*=uTone*mix(.8,1.,smoothstep(.02,.75,vP.y+(t1.r-.5)*.5));
   #endif
   // relief
   #ifndef LOW
   vec3 dpx=dFdx(vW),dpy=dFdy(vW); vec3 r1=cross(dpy,N),r2=cross(N,dpx); float det=dot(dpx,r1); float bs=clamp(1.4-D*.025,0.,1.); vec3 gr=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*bs*BUMP; gr*=min(1.,.42*abs(det)/(length(gr)+1e-9)); /* a step in the height is a line of paint, not a cliff: without the limit it breaks into 2 by 2 blocks */ vec3 Nb=normalize(abs(det)*N-gr); if(dot(Nb,Nb)>.5) N=normalize(mix(N,Nb,.85));
   #endif
   vec3 L=normalize((vec4(directionalLights[0].direction,0.)*viewMatrix).xyz);
+  float nl=dot(N,L); if(m>6.5&&m<7.5) nl=max(nl,.45*max(0.,dot(-N,L)));
   float sh=1.;
   #if NUM_DIR_LIGHT_SHADOWS > 0
-  if(receiveShadow){ sh=uTa.z>0.?shad(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,vDirectionalShadowCoord[0]):getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,1.,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]); }
+  bool litFace=receiveShadow;
+  #ifndef SKIN
+  litFace=litFace&&(uTa.z<=0.||nl>=0.);
   #endif
-  vec4 dr=texture2D(uN,vW.xz*.0135+vec2(uT*.005,-uT*.0034)); sh*=mix(.42,1.,smoothstep(.18,.62,dr.g*.6+dr.r*.4));
-  float nl=dot(N,L); if(m>6.5&&m<7.5) nl=max(nl,.45*max(0.,dot(-N,L)));
+  if(litFace){ sh=uTa.z>0.?shad(directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,vDirectionalShadowCoord[0],abs(dot(N0,L))):getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,1.,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]); }
+  #endif
+  vec4 dr=texture2D(uN,vW.xz*.0135+vec2(uT*.005,-uT*.0034)); sh*=mix(mix(.42,.70,wear),1.,smoothstep(.18,.62,dr.g*.6+dr.r*.4));
   // light is laid on in two washes with a dry, ragged edge
   #ifdef SKIN
   float dl=max(0.,nl*.85+.15)*sh; float k1=smoothstep(.13,.27,dl+rag*.16),k2=smoothstep(.45,.68,dl+rag*.22); float tone=k1*.52+k2*.36+dl*.16;
@@ -258,16 +355,23 @@ void main(){
   float dl=max(0.,nl)*sh; float k1=smoothstep(.10,.24,dl+rag*.26),k2=smoothstep(.42,.70,dl+rag*.34); float tone=k1*.46+k2*.30+dl*.28;
   #endif
   // in the dark the brush leaves strokes
-  float hs=smoothstep(.46,.56,t3.r+(t2.r-.5)*.25)*(1.-tone)*hat*clamp(1.2-FW*4.,0.,1.); alb=mix(alb,alb*vec3(.5,.53,.62),hs*.62);
+  float hs=smoothstep(.46,.56,t3.r+(t2.r-.5)*.25)*(1.-tone)*hat*clamp(1.2-FW*4.,0.,1.); alb=mix(alb,alb*vec3(.5,.53,.62),hs*mix(.62,.12,wear));
   vec3 amb=mix(uGnd,uSky,N.y*.5+.5)*(.25+.75*ao)*ao; amb=mix(vec3(dot(amb,vec3(.3,.59,.11))),amb,.8); 
   #if defined(SKIN)||defined(CAPE)
   amb*=1.35;
   #endif
+  #if !defined(SKIN)&&!defined(CLOTH)
+  if(m>14.5) amb*=1.6; // a gorge throws light back at itself: the shady side is a grey wash, not a hole
+  #endif
   vec3 bnc=uSunC*.05*max(0.,dot(N,normalize(vec3(-L.x,.15,-L.z))))*ao;
   vec3 lit=uSunC*tone*mix(.6,1.,ao)+amb+bnc+vL.rgb*(1.-metal*.4)*uGlow*(.8+rag*.5);
-  vec3 H=normalize(L+V); float sp=pow(max(0.,dot(N,H)),gl); sp=smoothstep(.30,.46,sp*(.55+.9*t3.r)+rag*.34)*spec*1.5;
-  vec3 S=uSunC*sp*sh*step(.0,nl);
-  vec3 pl=vec3(0.); for(int i=0;i<${NL};i++){ vec3 d=uLP[i].xyz-vW; float dd=dot(d,d); float r=uLP[i].w; float at=max(0.,1.-dd/(r*r)); at*=at; if(at>0.){ d*=inversesqrt(dd+.0001); float n2=max(0.,dot(N,d))*.8+.2; at*=n2; at=mix(at,smoothstep(.05,.2,at+rag*.12)*.3+smoothstep(.32,.5,at+rag*.18)*.45,.55); pl+=uLC[i]*at; S+=uLC[i]*at*spec*smoothstep(.25,.45,pow(max(0.,dot(N,normalize(d+V))),gl)); } }
+  vec3 S=vec3(0.);if(spec>0.&&nl>=0.){vec3 H=normalize(L+V); float sp=pow(max(0.,dot(N,H)),gl); 
+  #ifdef SKIN
+  sp=smoothstep(.30,.46,sp*mix(.55+.9*t3.r,.9+.2*t3.r,vH.z)+rag*mix(.34,.07,vH.z))*spec*1.5;
+  #else
+  sp=smoothstep(.30,.46,sp*(.55+.9*t3.r)+rag*.34)*spec*1.5;
+  #endif
+  S=uSunC*sp*sh;}  vec3 pl=vec3(0.); for(int i=0;i<${NL};i++){ vec3 d=uLP[i].xyz-vW; float dd=dot(d,d); float r=uLP[i].w; float at=max(0.,1.-dd/(r*r)); at*=at; if(at>0.){ d*=inversesqrt(dd+.0001); float n2=max(0.,dot(N,d))*.8+.2; at*=n2; at=mix(at,smoothstep(.05,.2,at+rag*.12)*.3+smoothstep(.32,.5,at+rag*.18)*.45,.55); pl+=uLC[i]*at; if(spec>0.)S+=uLC[i]*at*spec*smoothstep(.25,.45,pow(max(0.,dot(N,normalize(d+V))),gl)); } }
   lit+=pl/(1.+max(pl.r,max(pl.g,pl.b))*.55);
   float ndv=max(0.,dot(N0,V));
   float li=max(lit.r,max(lit.g,lit.b)); { float lm=dot(alb,vec3(.3,.59,.11)); alb=mix(vec3(lm)*vec3(.90,.98,1.12),alb,mix(.34,SATK,smoothstep(.10,.75,li))); alb=max(alb,0.); }
@@ -277,7 +381,7 @@ void main(){
   col+=env*alb*3.*metal*spec*ao+S*mix(vec3(1.),alb*5.,metal);
   #ifdef SKIN
   // the form is turned with ink: a wash that deepens to the contour, then the contour itself
-  float ws=smoothstep(.62,.05,ndv+rag*.2); col*=1.-.42*ws*inn; float cq=ndv/(fwidth(ndv)+.0005); float ct=(1.-smoothstep(1.1,2.4,cq))*inn*step(ndv,.4); float pap=max(0.,uInk),shd=max(0.,-uInk); ct=mix(ct,(1.-smoothstep(2.0,3.6,cq))*inn*step(ndv,.62),shd); col=mix(col,alb*(dot(lit,vec3(.36))+.34)*(1.-.30*ws*inn),pap*.8); col=mix(col,mix(INK,vec3(1.45,.92,.30),shd),ct*mix(.8,.95,shd)); col+=vec3(.75,.46,.14)*ln*shd;
+  float ws=smoothstep(.62,.05,ndv+rag*.2); col*=1.-.42*ws*inn; float fine=vM>11.5&&vM<12.5?.35:fl>0.?.55:1.,cq=ndv/(fwidth(ndv)+.0005); /* thin lines on flesh, hardly any between the locks of hair */ float ct=(1.-smoothstep(1.1*fine,2.4*fine,cq))*inn*step(ndv,.4)*mix(.6,1.,fine); float pap=max(0.,uInk),shd=max(0.,-uInk); ct=mix(ct,(1.-smoothstep(2.0,3.6,cq))*inn*step(ndv,.62),shd); col=mix(col,alb*(dot(lit,vec3(.36))+.34)*(1.-.30*ws*inn),pap*.8); col=mix(col,mix(INK,vec3(1.45,.92,.30),shd),ct*mix(.8,.95,shd)); col+=vec3(.75,.46,.14)*ln*shd;
   float rim=pow(1.-ndv,3.)*inn; col+=uRim*smoothstep(.35,.6,rim+rag*.3)*max(0.,N.y*.6+.4)*.34; col=mix(col,uFlash.rgb,min(1.,uFlash.a*(.12+1.05*rim+.12*max(0.,N.y)))); col+=uTelC*uTel*vTl*(.38+.9*rim);
   if(uDis>0.){ float w=1.-smoothstep(.1,.13,die); col=mix(col,LIME*lit*1.1,w); col*=1.-.7*smoothstep(.02,.0,die); col+=vec3(1.,.62,.24)*1.4*(1.-smoothstep(.0,.035,abs(die-.13)))*(1.-pap); }
   // paper with a lamp behind it, and paper that has caught
@@ -289,12 +393,19 @@ void main(){
   // the Hush: a pale sea below, thin haze with distance
   float nz=dr.r; float hf=smoothstep(uFogY+3.7,uFogY-.7,vW.y+(nz-.5)*2.4); hf*=hf*(3.-2.*hf)*.35+.65; 
   float sub=smoothstep(-.6,1.2,uFogY-1.2-uPl.y+.6)*uCut; hf*=1.-.86*sub*(1.-smoothstep(2.5,11.,distance(vW,uPl))); hf*=1.-.72*smoothstep(uFogY+.8,uFogY+1.6,vW.y)*(1.-smoothstep(5.,17.,distance(vW,uPl)+nz*3.));
+  #ifdef SHORE
+  // over open water the mist is a thin breath on the surface, and wood and stone are seen to go into it, wet and dark for a hand above the line; on flat ground it still lies
+  float lie=1.; if(hf>.002){ lie=max(max(1.-uWK,fld(vW.xz).b),.62*smoothstep(.45,.8,N.y)*smoothstep(.4,1.2,vW.y-uFogY+.35)); hf*=mix(.30*(.35+.9*nz),1.,lie); col*=1.-.55*(1.-lie)*(1.-smoothstep(.10,.55,vW.y-uFogY+.35+(nz-.5)*.35)); }
+  #endif
   #ifdef SKIN
   hf*=.62;
   #endif
-  float lap=1.-smoothstep(.0,.55,abs(vW.y-(uFogY-1.02)+(nz-.5)*.5)); lap*=(1.-smoothstep(30.,60.,D))*(1.-.8*sub);
+  float lap=1.-smoothstep(.0,.55,abs(vW.y-(uFogY-.35)+(nz-.5)*.5)); lap*=(1.-smoothstep(30.,60.,D))*(1.-.8*sub);
+  #ifdef SHORE
+  lap*=lie*.55;
+  #endif
   float df=clamp(1.-exp(-max(0.,D-16.)*uFogK*(1.+.5*nz)),0.,.94); vec3 fc=mix(uFogC,uFogD,smoothstep(-6.,46.,vW.y-uFogY)); 
-  col=mix(col,fc*(1.+.35*max(0.,dot(-V,L))),df); col=mix(col,hush(vW.xz,D,uFogC,uSunC,uT,uN,0.),hf); col+=(uFogC*1.1+vec3(.03,.05,.05))*lap*.55;
+  col=mix(col,fc*(1.+.35*max(0.,dot(-V,L))),df); if(hf>.002) col=mix(col,hush(vW.xz,D,uFogC,uSunC,uT,uN,0.),hf); col+=(uFogC*1.1+vec3(.03,.05,.05))*lap*.55;
   // alpha above 1 carries what the line pass needs: facing, pigment, depth; it fades with the haze. it stays close above 1, so that a pixel
   // with even one sample of a see-through wall in it always resolves to less than 1, and gets no line
   #ifndef SKIN
@@ -304,17 +415,26 @@ void main(){
   float kd=(.62+.7*t1.r)*clamp(.52+.2*dot(N0,vec3(.9,.3,-.55))+.42*(dot(vC.rgb,vec3(.6,.3,.1))-.4)-.05*log2(D*.1),.08,1.2);
   #ifdef SKIN
   kd*=.97/(.62+.7*t1.r); kd=mix(kd,1.02+.14*dot(N0,vec3(.9,.3,-.55))+.16*(dot(vC.rgb,vec3(.6,.3,.1))-.4),abs(uInk));
-  if(vM>9.5&&vM<10.5) kd=mix(kd,.95+.35*(kd-.6),.7); /* flesh: outlines, few strokes inside */ kd=mix(kd,1.04+.3*(kd-.6),smoothstep(8.5,16.,D)*.8); // a small figure keeps its outline and lets the strokes inside it go
+  if(vM>11.5&&vM<12.5||vM>14.5) kd=1.02-.05*log2(D*.1); /* hair and feathers: only their outline */ else if(vM>9.5&&vM<10.5||vM>12.5) kd=mix(kd,.95+.35*(kd-.6),.7); /* flesh: outlines, few strokes inside */ kd=mix(kd,1.04+.3*(kd-.6),smoothstep(8.5,16.,D)*.8); // a small figure keeps its outline and lets the strokes inside it go
+  #elif defined(CLOTH)
+  // Keep dark folds from breaking into flecks of gold below native resolution.
+  if(uFold<1.&&vM>6.5&&vM<7.5)kd=.55+(kd-.55)*mix(1.,uFold,1.-smoothstep(.035,.095,dot(col,vec3(.3,.59,.11))));
+  #endif
+  #ifdef WORN
+  kd*=.97/(.62+.7*t1.r); if(vM>14.5) kd=1.02-.05*log2(D*.1); kd=mix(kd,1.04+.12*(kd-.6),smoothstep(5.,9.,D)*.92); /* thread-thin folds of gold break into dots far off */
   #endif
   cov=1.+vis*kd*.1; }
+  if(!(dot(col,col)<1e4))col=vec3(.03);
   gl_FragColor=vec4(col,cov);
 }`;
 const lightU=()=>T.UniformsUtils.clone(T.UniformsLib.lights);
 G.worldMat=()=>{const m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:Object.assign(lightU(),U),lights:true,side:T.FrontSide});m.shadowSide=T.FrontSide;m.alphaToCoverage=true;return m};
-G.clothMat=()=>{const m=G.worldMat();m.defines={CAPE:1,CLOTH:1,RAG:1};m.side=T.DoubleSide;return m};
+G.clothMat=()=>{const m=G.worldMat();m.defines={CAPE:1,CLOTH:1,RAG:1};m.uniforms.uFold={get value(){const s=U.uTa.value.z;return m===G.capeMat&&s>0?Math.max(.75,s):1}};m.side=T.DoubleSide;return m};
+// cloth on somebody's body: capes, scarf ends, long hair
+G.wornMat=()=>{const m=G.clothMat();m.defines.WORN=1;return m};
 G.robeMat=()=>{const m=G.clothMat();m.defines.QUILT=1;Object.assign(m.uniforms,{uQ:{value:new T.Vector4()},uBare:{value:0},uHot:{value:0},uFl:{value:0}});return m};
 G.fadeMat=()=>{const m=G.worldMat();m.defines={CAPE:1,FADE:1};m.uniforms.uFade={value:1};return m};
-G.skinMat=(NB)=>{const own={uB:{value:Array.from({length:NB*3},()=>new T.Vector4())},uFlash:{value:new T.Vector4(1,1,1,0)},uRim:{value:V3(.25,.32,.36)},uDis:{value:0},uTone:{value:1},uTel:{value:0},uTelC:{value:V3(2.3,.42,.13)},uTelM:{value:0},uPeel:{value:0},uInk:{value:0},uRip:{value:0},uLit:{value:0},uNear:{value:0}};
+G.skinMat=(NB)=>{const own={uB:{value:Array.from({length:NB*3},()=>new T.Vector4())},uFlash:{value:new T.Vector4(1,1,1,0)},uRim:{value:V3(.25,.32,.36)},uDis:{value:0},uTone:{value:1},uTel:{value:0},uTelC:{value:V3(2.3,.42,.13)},uTelM:{value:0},uPeel:{value:0},uInk:{value:0},uRip:{value:0},uLit:{value:0},uNear:{value:0},uFace:{value:null},uFr:{value:new T.Vector4(1,1,0,0)}};
   const m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:Object.assign(lightU(),U,own),lights:true,defines:{SKIN:1,NB,SWAY:1},side:T.DoubleSide});
   const d=new T.ShaderMaterial({uniforms:own,defines:{NB},side:T.DoubleSide,vertexShader:`attribute vec3 aB; uniform vec4 uB[NB*3]; varying vec2 vZ; void main(){ int i=int(aB.x+.5),j=int(aB.y+.5); float w=aB.z; vec4 q=vec4(position,1.); vec4 a=mix(uB[i*3],uB[j*3],w),b=mix(uB[i*3+1],uB[j*3+1],w),c=mix(uB[i*3+2],uB[j*3+2],w); gl_Position=projectionMatrix*modelViewMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.); vZ=gl_Position.zw; }`,
     fragmentShader:`#include <packing>
@@ -323,9 +443,68 @@ G.skinMat=(NB)=>{const own={uB:{value:Array.from({length:NB*3},()=>new T.Vector4
 // drawn just before the player: shows as a flat ghost wherever something else is in front
 G.ghostMat=(own,NB)=>new T.ShaderMaterial({uniforms:{...own,uFl:G.U.uFl||(G.U.uFl={value:0})},defines:{NB},depthFunc:T.GreaterDepth,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.SrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,vertexShader:`attribute vec3 aB; uniform vec4 uB[NB*3]; varying float vH; void main(){ int i=int(aB.x+.5),j=int(aB.y+.5); float w=aB.z; vec4 q=vec4(position,1.); vec4 a=mix(uB[i*3],uB[j*3],w),b=mix(uB[i*3+1],uB[j*3+1],w),c=mix(uB[i*3+2],uB[j*3+2],w); vec4 p=viewMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.); vH=dot(b,q); p.xyz-=normalize(p.xyz)*.45; gl_Position=projectionMatrix*p; }`,fragmentShader:`uniform float uDis,uFl; varying float vH; void main(){ if(uDis>.1||vH<uFl) discard; gl_FragColor=vec4(.05,.075,.075,.5); }`});
 
+// Enclose every bone's vertices in bind space. A blend stays inside the transformed union.
+const skinBoxes=new WeakMap(),bp=new T.Vector3(),bl=new T.Vector3(),bh=new T.Vector3(),bb=new T.Box3();
+function skinBounds(m){
+  if(!m.isMesh||!m.material.defines?.SKIN)return;
+  const g=m.geometry,p=g.attributes.position,j=g.attributes.aB,B=m.material.uniforms.uB?.value;
+  if(!p||p.itemSize!==3||!j||j.itemSize!==3||j.count!==p.count||!B?.[0]?.isVector4||B.length%3){m.frustumCulled=false;return}
+  let a=skinBoxes.get(g);
+  if(!a||a.p!==p||a.j!==j||a.pv!==p.version||a.jv!==j.version||a.n!==B.length){
+    const boxes=Array.from({length:B.length/3},()=>new T.Box3());
+    a={p,j,pv:p.version,jv:j.version,n:B.length,b:[]};skinBoxes.set(g,a);
+    let valid=true;for(let i=0;i<p.count;i++){const w=j.getZ(i),x=boxes[Math.round(j.getX(i))],y=boxes[Math.round(j.getY(i))];
+      if(!x||!y||!(w>=0&&w<=1)){valid=false;break}bp.fromBufferAttribute(p,i);if(w<1)x.expandByPoint(bp);if(w>0)y.expandByPoint(bp)}
+    if(valid)for(let i=0;i<boxes.length;i++){const b=boxes[i];if(!b.isEmpty())a.b.push({i:i*3,c:b.getCenter(new T.Vector3()),d:b.getSize(new T.Vector3()).multiplyScalar(.5)})}
+  }
+  if(!a.b.length){m.frustumCulled=false;return}
+  bb.makeEmpty();for(const {i,c,d} of a.b){for(let k=0;k<3;k++){const v=B[i+k],x=v.x*c.x+v.y*c.y+v.z*c.z+v.w,e=Math.abs(v.x)*d.x+Math.abs(v.y)*d.y+Math.abs(v.z)*d.z;bl.setComponent(k,x-e);bh.setComponent(k,x+e)}bb.expandByPoint(bl);bb.expandByPoint(bh)}
+  // Allow for the two .07 sway offsets.
+  const s=m.boundingSphere||(m.boundingSphere=new T.Sphere());bb.getBoundingSphere(s);s.radius+=.11;m.frustumCulled=true;
+}
+
+// Trim only the ends of an indexed static chunk. The light and the eye have different frusta.
+function trimChunks(r){
+  const ranges=new WeakMap(),tmp=new T.Vector3(),step=512*3,draw=r.renderBufferDirect;
+  const view=new T.Frustum(),light=new T.Frustum(),vp=new T.Matrix4(),pad=new T.Vector3(.13,.01,.30);
+  function bounds(o,g,p,I){
+    const b=[],a=I.array;for(let i=0;i<a.length;i+=step){
+      const q=new T.Box3(),end=Math.min(i+step,a.length);
+      for(let j=i;j<end;j++)q.expandByPoint(tmp.fromBufferAttribute(p,a[j]));
+      b.push(q.expandByVector(pad).applyMatrix4(o.matrixWorld));
+    }
+    ranges.set(o,{p,I,pv:p.version,iv:I.version,m:o.matrixWorld.clone(),b});return b;
+  }
+  // Only geometry close to the two sight lines can be cut away. Other chunks can write depth early.
+  const solid=G.worldMat(),cut=new T.Box3(),target=new T.Vector3(),ball=new T.Sphere();solid.defines.SOLID=1;solid.alphaToCoverage=false;
+  let seen=false,lit=false;
+  r.renderBufferDirect=function(c,s,g,m,o,k){
+    if((o.material!==G.wMat&&o.material!==G.cMat)||o.matrixAutoUpdate||k||!g.index||Math.abs(U.uWind.value)>1)return draw.call(r,c,s,g,m,o,k);
+    const eye=c===G.cam;if(!eye&&c!==G.sun.shadow.camera)return draw.call(r,c,s,g,m,o,k);
+    // City batches can supply their own ranges for the eye and the sun.
+    if(g.drawRange.start||g.drawRange.count!==Infinity){
+      if(eye&&m===G.wMat&&U.uAr.value.w<=.01&&g.boundingSphere){ball.copy(g.boundingSphere);ball.radius+=.33;if(U.uCut.value<=0||!cut.intersectsSphere(ball.applyMatrix4(o.matrixWorld)))m=solid}
+      return draw.call(r,c,s,g,m,o,k);
+    }
+    const fr=eye?view:light;
+    if(eye?!seen:!lit){fr.setFromProjectionMatrix(vp.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));if(eye)seen=true;else lit=true}
+    const a=ranges.get(o),p=g.attributes.position,I=g.index,b=a&&a.p===p&&a.I===I&&a.pv===p.version&&a.iv===I.version&&a.m.equals(o.matrixWorld)?a.b:bounds(o,g,p,I);
+    let i=0,j=b.length-1;while(i<=j&&!fr.intersectsBox(b[i]))i++;if(i>j)return;while(j>i&&!fr.intersectsBox(b[j]))j--;
+    if(eye&&m===G.wMat&&U.uAr.value.w<=.01){
+      let h=i;if(U.uCut.value>0.)while(h<=j&&!cut.intersectsBox(b[h]))h++;if(U.uCut.value<=0||h>j)m=solid;
+    }
+    g.setDrawRange(i*step,(j+1-i)*step);try{draw.call(r,c,s,g,m,o,k)}finally{g.setDrawRange(0,Infinity)}
+  };
+  return ()=>{
+    seen=lit=false;const t=U.uTg.value;
+    cut.makeEmpty().expandByPoint(U.uCam.value).expandByPoint(U.uPl.value);if(t.w>.1)cut.expandByPoint(target.copy(t));
+    cut.expandByScalar(Math.max(2.41,t.w*1.15+.01));cut.min.y=Math.max(cut.min.y,U.uPl.value.y+U.uLow.value-.01);
+  };
+}
+
 // ---------- renderer & post ----------
 G.initGfx=function(canvas){
-  const r=G.r=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',alpha:false,stencil:false});
+  const r=G.r=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',alpha:false,stencil:false,depth:false});
   r.outputColorSpace=T.LinearSRGBColorSpace;r.autoClear=true;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.info.autoReset=false;
   U.uN.value=noiseTex();U.uStar.value=starTex();
   const sc=G.scene=new T.Scene();G.cam=new T.PerspectiveCamera(40,1,.5,420);
@@ -333,51 +512,89 @@ G.initGfx=function(canvas){
   sc.add(sun,sun.target);G.sunDir=V3(-.74,.78,.3).normalize();
   // sky
   const sky=G.sky=new T.Mesh(new T.SphereGeometry(300,24,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:U,vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=p.xyww;}',
-    fragmentShader:`varying vec3 d;uniform sampler2D uN;uniform float uT;uniform vec3 uFogC,uFogD,uSky,uSunC;uniform float uSunK;uniform vec3 uSunD;uniform sampler2D uStar;void main(){vec3 n=normalize(d);float y=n.y;vec3 c=mix(uFogC,uFogD*1.05,smoothstep(-.05,.28,y));c=mix(c,uSky*.55,smoothstep(.2,.9,y));vec2 q=n.xz/(max(.06,y)+.25);
+    fragmentShader:`varying vec3 d;uniform sampler2D uN;uniform float uT,uGrv;uniform vec3 uFogC,uFogD,uSky,uSunC;uniform float uSunK;uniform vec3 uSunD;uniform sampler2D uStar;void main(){vec3 n=normalize(d);float y=n.y;vec3 c=mix(uFogC,uFogD*1.05,smoothstep(-.05,.28,y));c=mix(c,uSky*.55,smoothstep(.2,.9,y));vec2 q=n.xz/(max(.06,y)+.25);
     float k=texture2D(uN,q*.16+uT*.0012).r*.65+texture2D(uN,q*.43-uT*.001).r*.35;c=mix(c,uFogC*1.08+uSunC*.05,smoothstep(.42,.8,k)*smoothstep(.02,.3,y)*.62);float sd=max(0.,dot(n,uSunD));c+=uSunC*(.16*pow(sd,7.)+uSunK*(.1*pow(sd,30.)+.3*pow(sd,320.)+2.2*smoothstep(.99885,.9993,sd)));
     // the vault of a tomb: a star chart in gold and lime, its plaster letting go
     float kk=smoothstep(.42,.8,k); vec2 g=n.xz/(1.+max(0.,y)); vec4 pn=texture2D(uN,g*2.6),pf=texture2D(uN,g*7.3+.2); float up=smoothstep(.02,.16,y)*(1.-uSunK); 
     float cv=texture2D(uN,q*.21+uT*.0009).g*.75+pn.r*.25; float fw=fwidth(cv)+.002; float cb=smoothstep(.02,.12,y); for(int i=0;i<3;i++){float e=abs(cv-(.40+float(i)*.055));c+=vec3(.030,.034,.038)*(1.-smoothstep(fw*.6,fw*1.8,e))*cb*(1.-float(i)*.28)*(1.-uSunK);} c=mix(c,c*1.35+vec3(.004,.007,.012),smoothstep(.40,.42,cv)*cb*.55);
     float st=texture2D(uStar,g*.5+.5).r*(1.-smoothstep(.36,.46,cv)*.85); c+=vec3(.62,.44,.20)*st*up*(.35+.65*smoothstep(.30,.6,pf.r+.1));
     vec2 gs=vec2(g.x*.83+g.y*.56,g.y*.83-g.x*.56); float pe=texture2D(uN,gs*vec2(1.5,4.6)+.31).r*.50+texture2D(uN,gs*vec2(6.,13.)+.7).r*.30+texture2D(uN,g*31.).r*.20; float fl=smoothstep(.645,.655,pe)*up; /* long flakes that have come away along the grain of the wash */ c*=1.-.20*(smoothstep(.62,.645,pe)*up-fl); c=mix(c,mix(c*1.7,vec3(.10,.092,.082),.5)*(.6+.6*pf.b),fl*.6); c*=.88+.24*pf.r*up+.12*(1.-up);
-    gl_FragColor=vec4(c,1.);}`}));sky.frustumCulled=false;sky.renderOrder=10;sc.add(sky);
+    /* lying in the ground there is only earth */c=mix(c,vec3(.016,.013,.011)*(.7+.6*k),uGrv);gl_FragColor=vec4(c,1.);}`}));sky.frustumCulled=false;sky.renderOrder=10;sc.add(sky);
   // fog sea surface
-  const sea=G.sea=new T.Mesh(new T.PlaneGeometry(700,700,1,1).rotateX(-PI/2),new T.ShaderMaterial({uniforms:U,vertexShader:'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader:HUSH+`varying vec3 w;uniform vec3 uTa;uniform sampler2D uN;uniform float uT;uniform vec3 uFogC,uSunC,uCam,uPl;uniform float uFogY,uCut;void main(){vec3 c=hush(w.xz,distance(uCam,w),uFogC,uSunC,uT,uN,1.);float sub=smoothstep(-.6,1.2,uFogY-1.2-uPl.y+.6)*uCut;vec3 rd=normalize(w-uCam),q=uPl+vec3(0.,.8,0.)-uCam;float r=length(q-rd*dot(q,rd))+(texture2D(uN,w.xz*.05+uT*.01).r-.5)*2.5;float cov=1.-sub*(1.-smoothstep(3.,9.5,r));cov+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uTa.y,vec2(.06711056,.00583715))))-.5)*.16*step(cov,.99);if(cov<.06)discard;gl_FragColor=vec4(c,cov);}`}));sea.material.alphaToCoverage=true;sc.add(sea);
+  G.initWater(sc);
   // post
   const gl=r.getContext();const hf=!!(gl.getExtension('EXT_color_buffer_half_float')||gl.getExtension('EXT_color_buffer_float'));G.hdr=hf;
   const mk=(w,h,o={})=>new T.WebGLRenderTarget(w,h,Object.assign({type:hf?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false},o));
   const rt=G.rt={main:mk(4,4,{depthBuffer:true,samples:4,depthTexture:new T.DepthTexture(4,4,T.UnsignedIntType)}),b:[]};for(let i=0;i<5;i++)rt.b.push(mk(4,4));
   const qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(new T.PlaneGeometry(2,2));q.frustumCulled=false;qs.add(q);
   const vs='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';const pm=(fs,u)=>new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,uniforms:u,depthTest:false,depthWrite:false});
-  const down=pm(`varying vec2 v;uniform sampler2D t;uniform vec2 px;uniform float th;vec3 f(vec2 o){vec3 c=min(texture2D(t,v+o*px).rgb,vec3(12.));float l=max(c.r,max(c.g,c.b));return th>0.?c*smoothstep(th,th+.9,l):c;}void main(){gl_FragColor=vec4((f(vec2(-1.,-1.))+f(vec2(1.,-1.))+f(vec2(-1.,1.))+f(vec2(1.,1.))+f(vec2(0.))*2.)/6.,1.);}`,{t:{value:null},px:{value:new T.Vector2()},th:{value:0}});
-  const up=pm(`varying vec2 v;uniform sampler2D t;uniform vec2 px;uniform float k;void main(){vec3 c=texture2D(t,v).rgb*4.;c+=(texture2D(t,v+px*vec2(1.,0.)).rgb+texture2D(t,v-px*vec2(1.,0.)).rgb+texture2D(t,v+px*vec2(0.,1.)).rgb+texture2D(t,v-px*vec2(0.,1.)).rgb)*2.;c+=texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+px*vec2(1.,-1.)).rgb+texture2D(t,v+px*vec2(-1.,1.)).rgb;gl_FragColor=vec4(c/16.*k,1.);}`,{t:{value:null},px:{value:new T.Vector2()},k:{value:1}});up.blending=T.AdditiveBlending;up.transparent=true;
+  const down=pm(`varying vec2 v;uniform sampler2D t;uniform vec2 px;uniform float th;vec3 f(vec2 o){vec3 c=min(max(vec3(0.),texture2D(t,v+o*px).rgb),vec3(12.));/* max first: it also drops a colour that is not a number */ float l=max(c.r,max(c.g,c.b));return th>0.?c*smoothstep(th,th+.9,l):c;}void main(){gl_FragColor=vec4((f(vec2(-1.,-1.))+f(vec2(1.,-1.))+f(vec2(-1.,1.))+f(vec2(1.,1.))+f(vec2(0.))*2.)/6.,1.);}`,{t:{value:null},px:{value:new T.Vector2()},th:{value:0}});
+  // Pair adjacent taps of the tent filter, including the fractional shift at odd sizes.
+  const up=pm(`varying vec2 v;uniform sampler2D t;uniform vec2 px;uniform float k;void main(){
+    vec2 p=v/px-.5,f=fract(p),b=floor(p)+.5,w=3.-2.*f,h=1.+2.*f;
+    vec2 x=(b-1.+(2.-f)/w)*px,y=(b+1.+f/h)*px;
+    vec3 c=w.y*(w.x*texture2D(t,x).rgb+h.x*texture2D(t,vec2(y.x,x.y)).rgb)+h.y*(w.x*texture2D(t,vec2(x.x,y.y)).rgb+h.x*texture2D(t,y).rgb);
+    gl_FragColor=vec4(c/16.*k,1.);}`,{t:{value:null},px:{value:new T.Vector2()},k:{value:1}});up.blending=T.AdditiveBlending;up.transparent=true;
   const fu={t:{value:null},b:{value:null},px:{value:new T.Vector2()},ln:{value:1},uT:U.uT,desat:{value:.06},hurt:{value:0},fade:{value:0},fadeC:{value:V3()},asp:{value:1},ab:{value:0},tintS:{value:V3(.93,1,1.08)},tintH:{value:V3(1.03,1,.95)},i:{value:null},ip:{value:new T.Vector2()},sh:{value:0}};
   // lines, bloom and grade, at the size the scene is drawn
   const fin=G.fin=pm(`varying vec2 v;uniform sampler2D t,b;uniform vec2 px;uniform float desat,asp,ab,ln;uniform vec3 tintS,tintH;
   vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-  void main(){vec2 c=v-.5;vec3 col;if(ab>0.){vec2 o=c*dot(c,c)*ab;col=vec3(texture2D(t,v).r,texture2D(t,v-o).g,texture2D(t,v-o*2.).b);}else col=texture2D(t,v).rgb;
+  void main(){vec2 c=v-.5;vec4 mid=texture2D(t,v);vec3 col;if(ab>0.){vec2 o=c*dot(c,c)*ab;col=vec3(mid.r,texture2D(t,v-o).g,texture2D(t,v-o*2.).b);}else col=mid.rgb;
   
   // contour: a step in the code the surfaces left in alpha. Ink where it is lit, gold leaf where it is dark
   if(ln>0.){ vec2 x=vec2(px.x,0.),y=vec2(0.,px.y); vec4 w=vec4(texture2D(t,v-x).a,texture2D(t,v+x).a,texture2D(t,v-y).a,texture2D(t,v+y).a); float a1=abs(w.x-w.y),b1=abs(w.z-w.w); vec4 p=texture2D(t,v-x*2.),q=texture2D(t,v+x*2.),r=texture2D(t,v-y*2.),s=texture2D(t,v+y*2.); float a2=abs(p.a-q.a),b2=abs(r.a-s.a);
-    float g=max(max(0.,2.*a1-a2),max(0.,2.*b1-b2)); /* something only a few pixels wide has two edges and no inside: gold on both would turn reeds and ropes into beads */ float a5=abs(texture2D(t,v-x*5.).a-texture2D(t,v+x*5.).a),b5=abs(texture2D(t,v-y*5.).a-texture2D(t,v+y*5.).a),wd=max(clamp(2.*a1-a2,0.,1.)*smoothstep(.15,.7,a5/(a1+1e-4)),clamp(2.*b1-b2,0.,1.)*smoothstep(.15,.7,b5/(b1+1e-4)))/max(g,1e-4); /* the step as a share of the whole edge is how much of this pixel the line covers: that is what makes it smooth */ vec2 gg=vec2(2.*a1-a2,2.*b1-b2),cg=smoothstep(vec2(.0035),vec2(.018),gg)*smoothstep(vec2(0.),vec2(.8),gg/(vec2(a2,b2)+1e-4)); float e=max(cg.x,cg.y)*ln*smoothstep(.965,.995,min(min(min(min(p.a,q.a),min(r.a,s.a)),texture2D(t,v).a),min(min(w.x,w.y),min(w.z,w.w)))); vec3 hi=max(max(p.rgb,q.rgb),max(r.rgb,s.rgb)); float lu=dot(hi,vec3(.3,.59,.11)); float dk=smoothstep(.085,.03,lu); col=mix(mix(col,vec3(.012,.009,.010),e*.88),col+vec3(.150,.104,.050)*e*mix(.12,1.,clamp(wd,0.,1.)),dk); }
+    /* the step as a share of the whole edge is how much of this pixel the line covers: that is what makes it smooth */ vec2 gg=vec2(2.*a1-a2,2.*b1-b2),cg=smoothstep(vec2(.0035),vec2(.018),gg)*smoothstep(vec2(0.),vec2(.8),gg/(vec2(a2,b2)+1e-4)); float e=max(cg.x,cg.y)*ln,veil=smoothstep(.965,.995,min(min(min(min(p.a,q.a),min(r.a,s.a)),mid.a),min(min(w.x,w.y),min(w.z,w.w)))); e*=veil; vec3 hi=max(max(p.rgb,q.rgb),max(r.rgb,s.rgb)); float lu=dot(hi,vec3(.3,.59,.11)); float dk=smoothstep(.085,.03,lu); float wd=0.;
+    // A stalk under about two pixels has no inside to leave open: its two outlines close and open along it like beads. Ink right through a dark one. A pale one keeps its two lines.
+    vec2 o2=max(vec2(p.a,r.a),vec2(q.a,s.a)),n1=min(w.xz,w.yw),nb=min(max(w.xz,w.yw),max(o2,n1)),rg=mid.a-nb; rg=smoothstep(.0005,.006,rg)*(1.-smoothstep(.2,.5,(nb-1.)/max(mid.a-1.,1e-4)));
+    e=max(e,max(rg.x,rg.y)*ln*veil*(1.-dk)*(1.-smoothstep(.6,1.,dot(mid.rgb,vec3(.3,.59,.11))/(lu+.003))));
+    if(e>0.&&dk>0.){
+      float g=max(max(0.,2.*a1-a2),max(0.,2.*b1-b2)); /* something only a few pixels wide has two edges and no inside: gold on both would turn reeds and ropes into beads */ float a5=abs(textureLod(t,v-x*5.,0.).a-textureLod(t,v+x*5.,0.).a),b5=abs(textureLod(t,v-y*5.,0.).a-textureLod(t,v+y*5.,0.).a); wd=max(clamp(2.*a1-a2,0.,1.)*smoothstep(.15,.7,a5/(a1+1e-4)),clamp(2.*b1-b2,0.,1.)*smoothstep(.15,.7,b5/(b1+1e-4)))/max(g,1e-4);
+    }
+    col=mix(mix(col,vec3(.012,.009,.010),e*.88),col+vec3(.150,.104,.050)*e*mix(.12,1.,clamp(wd,0.,1.)),dk); }
   col+=texture2D(b,v).rgb*.55; vec2 q=c*vec2(mix(1.,asp,.35),1.);float vg=1.-dot(q,q)*.95;col*=mix(.42,1.,smoothstep(0.,.95,vg));
   col=aces(col*.9);float l=dot(col,vec3(.299,.587,.114));col=mix(col,vec3(l),desat);col=mix(col*tintS,col*tintH,smoothstep(.05,.7,l));col+=(tintS-1.)*.03*(1.-l);
   col=pow(max(col,0.),vec3(1./2.2)); col=mix(col,col*col*(3.-2.*col),.32);
-  /* a wall that has been made see-through is marked: two things lie in that spot, each going its own way */ gl_FragColor=vec4(col,step(.97,texture2D(t,v).a));}`,fu);
+  /* a wall that has been made see-through is marked: two things lie in that spot, each going its own way */ gl_FragColor=vec4(col,step(.97,mid.a));}`,fu);
   // last step, at the size of the canvas: a little sharpening held back where it would ring, the flash of a blow, grain, fades
   const out=pm(`varying vec2 v;uniform sampler2D i;uniform vec2 ip;uniform float uT,hurt,fade,sh;uniform vec3 fadeC;void main(){vec4 c0=texture2D(i,v);vec3 col=c0.rgb;
-  if(sh>0.){float fr=mod(floor(c0.a*3.+.5),2.); /* a spot with no past yet is not worth sharpening */vec3 a=texture2D(i,v-vec2(ip.x,0.)).rgb,b=texture2D(i,v+vec2(ip.x,0.)).rgb,c=texture2D(i,v-vec2(0.,ip.y)).rgb,d=texture2D(i,v+vec2(0.,ip.y)).rgb;float lo=min(col.g,min(min(a.g,b.g),min(c.g,d.g))),hi=max(col.g,max(max(a.g,b.g),max(c.g,d.g)));float w=-sqrt(clamp(min(lo,1.-hi)/max(hi,1e-3),0.,1.))*sh*.2*(1.-fr);col=clamp((col+(a+b+c+d)*w)/(1.+4.*w),0.,1.);}
+  if(sh>0.){float fr=mod(floor(c0.a*3.+.5),2.); /* a spot with no past yet is not worth sharpening */vec3 a=texture2D(i,v-vec2(ip.x,0.)).rgb,b=texture2D(i,v+vec2(ip.x,0.)).rgb,c=texture2D(i,v-vec2(0.,ip.y)).rgb,d=texture2D(i,v+vec2(0.,ip.y)).rgb;float lo=min(col.g,min(min(a.g,b.g),min(c.g,d.g))),hi=max(col.g,max(max(a.g,b.g),max(c.g,d.g)));float w=-sqrt(clamp(min(lo,1.-hi)/max(hi,1e-3),0.,1.))*sh*.2*(1.-fr);
+    // Filter along moving edges. Keep the sharpener from amplifying isolated peaks.
+    if(c0.a>.5){
+      vec2 g=vec2(b.g-a.g,d.g-c.g),t=vec2(g.y,-g.x)*ip/max(.001,max(abs(g.x),abs(g.y)));
+      vec3 x=(textureLod(i,v+t,0.).rgb+textureLod(i,v-t,0.).rgb)*.5;
+      float l=length(g);col=mix(col,x,.4*smoothstep(.035,.10,l));
+      w*=1.-.5*smoothstep(.45,1.1,(4.*col.g-a.g-b.g-c.g-d.g)/(l+.005));
+    }
+    col=clamp((col+(a+b+c+d)*w)/(1.+4.*w),0.,1.);}
   float l=dot(col,vec3(.299,.587,.114));col=mix(col,vec3(.42,.06,.05)*(.4+l),hurt*smoothstep(.28,.8,length(v-.5)*1.25));uvec2 k=uvec2(gl_FragCoord.xy)+uint(fract(uT)*61.)*uvec2(971u,383u);k=k*1664525u+1013904223u;k.x+=k.y*1664525u;k.y+=k.x*1664525u;k^=k>>16u;k.x+=k.y*1664525u;float g=float((k.x>>16u)&65535u)/65535.;col+=(g-.5)*.026;
   gl_FragColor=vec4(mix(col,fadeC,fade),1.);}`,fu);
   const pass=(m,to)=>{q.material=m;r.setRenderTarget(to);r.render(qs,qc)};
   if(G.initTaa)G.initTaa(r,rt,pass,pm);const taa=G.taa;
   // dpr: size the scene is drawn at; full: size of the canvas, reached by gathering frames
-  G.setSize=function(w,h,dpr,full){const W=w*dpr|0,H=h*dpr|0;if(!taa.on||!full||full<dpr)full=dpr;r.setPixelRatio(1);if(r.domElement.width!==(w*full|0)||r.domElement.height!==(h*full|0))r.setSize(w*full|0,h*full|0,false);rt.main.setSize(W,H);taa.size(W,H,w*full|0,h*full|0);let a=W,b=H;for(const x of rt.b){a=Math.max(2,a>>1);b=Math.max(2,b>>1);x.setSize(a,b)}G.cam.aspect=w/h;fin.uniforms.asp.value=w/h;G.W=W;G.H=H};
+  G.setSize=function(w,h,dpr,full){const W=w*dpr|0,H=h*dpr|0;if(!taa.on||!full||full<dpr)full=dpr;if(r.domElement.width!==(w*full|0)||r.domElement.height!==(h*full|0))r.setSize(w*full|0,h*full|0,false);rt.main.setSize(W,H);taa.size(W,H,w*full|0,h*full|0);let a=W,b=H;for(const x of rt.b){a=Math.max(2,a>>1);b=Math.max(2,b>>1);x.setSize(a,b)}G.cam.aspect=w/h;fin.uniforms.asp.value=w/h;G.W=W;G.H=H};
   const H0=()=>rt.main.height;
+  const idleDepth=new T.DepthTexture(1,1,T.UnsignedIntType);idleDepth.compareFunction=T.LessEqualCompare;idleDepth.needsUpdate=true;
+  // Sample the hardware depth comparison directly. The plain path still uses packed colour.
+  function shadowTarget(){
+    const s=sun.shadow;
+    if(s.map&&!!s.map.depthTexture!==taa.on){s.map.dispose();s.map=null}
+    if(taa.on&&!s.map){
+      const {x:w,y:h}=s.mapSize,d=new T.DepthTexture(w,h,T.UnsignedIntType);d.compareFunction=T.LessEqualCompare;d.magFilter=d.minFilter=T.LinearFilter;
+      s.map=new T.WebGLRenderTarget(w,h,{format:T.RedFormat,depthTexture:d,minFilter:T.NearestFilter,magFilter:T.NearestFilter});s.camera.updateProjectionMatrix();
+    }
+    U.uDepth.value=taa.on?s.map.depthTexture:idleDepth;
+  }
+  // Discard only a separate MSAA buffer, never a texture resolved in place.
+  const discard=[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT];let lastMS,canDiscard;
+  function releaseMS(){
+    const ms=r.properties.get(rt.main).__webglMultisampledFramebuffer;
+    if(ms!==lastMS){lastMS=ms;canDiscard=ms&&gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)===ms}
+    if(canDiscard)gl.invalidateFramebuffer(gl.DRAW_FRAMEBUFFER,discard);
+  }
+  const startCull=trimChunks(r);
   G.render=function(){
-    r.info.reset();U.uCam.value.copy(G.cam.position);{let y=U.uFogY.value-1.2;/* never level with the stones underfoot: the two would fight over every pixel */for(const o of[-6,-6.5,G.focus?G.focus.y:0])if(Math.abs(y-o)<.07)y=o-.07;sea.position.set(Math.round(G.cam.position.x),y,Math.round(G.cam.position.z))}
-    taa.begin(G.cam);r.setRenderTarget(rt.main);r.render(sc,G.cam);taa.end(G.cam);const au=r.shadowMap.autoUpdate;r.shadowMap.autoUpdate=false;
+    r.info.reset();U.uCam.value.copy(G.cam.position);G.waterTick();
+    startCull();shadowTarget();if(!G.cityCulling||!G.fitSkins)sc.traverseVisible(skinBounds);taa.begin(G.cam);r.setRenderTarget(rt.main);r.render(sc,G.cam);releaseMS();taa.end(G.cam);const au=r.shadowMap.autoUpdate;r.shadowMap.autoUpdate=false;
     let src=rt.main;rt.b.forEach((x,i)=>{down.uniforms.t.value=src.texture;down.uniforms.px.value.set(1/src.width,1/src.height);down.uniforms.th.value=i?0:.95;pass(down,x);src=x});
     r.autoClear=false;for(let i=4;i>0;i--){up.uniforms.t.value=rt.b[i].texture;up.uniforms.px.value.set(1/rt.b[i].width,1/rt.b[i].height);up.uniforms.k.value=.8;pass(up,rt.b[i-1])}r.autoClear=true;
     fin.uniforms.t.value=rt.main.texture;fin.uniforms.px.value.set(Math.max(1,H0()/1500)/rt.main.width,Math.max(1,H0()/1500)/rt.main.height);fin.uniforms.b.value=rt.b[0].texture;pass(fin,rt.ink);const pic=taa.go();fu.i.value=pic;fu.ip.value.set(1/pic.image.width,1/pic.image.height);fu.sh.value=taa.on?taa.sharp:0;pass(out,null);r.shadowMap.autoUpdate=au;

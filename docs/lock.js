@@ -58,7 +58,7 @@ G.hook('prop',(M,dt)=>{if(!D.key)return;const p=M&&M.p;if(!M||M.rush||!p){D.key.
 const TURN=Object.assign({},G.REACH);
 G.boatLock={has,open:isOpen,mark:R=>{mark(R).k=1},
  // null once the way is free
- look(M,act){if(isOpen(M))return null;if(!has(M))return{k:'boat',n:'船锁着，锁上刻着你的名字',f:null};return{k:'boat',n:'开锁',f:()=>{const p=M.p;mark(M.R).o=1;M.save();G.setLock(null);D.fall={t:-1.15};
+ look(M,act){if(isOpen(M))return null;if(!has(M)){const f=M.R.folk||(M.R.folk={});f.lkT=1;return{k:'boat',n:'船锁着，锁上刻着你的名字',f:null}}return{k:'boat',n:'开锁',f:()=>{const p=M.p;mark(M.R).o=1;M.save();G.setLock(null);D.fall={t:-1.15};
   G.film({T:4.6,skip:1,fade:[[0,.25,1,0],[4.25,4.55,0,1]],end:()=>{D.fall=null;p.state='free';ui.black&&ui.black();ui.toast('去空冢的船能走了')},shots:[[0,2.45,[PX+.3,PY+1.65,PZ-3.1,PX-.36,PY+.66,PZ-.2,50],[PX+.25,PY+1.5,PZ-2.85,PX-.3,PY+.5,PZ-.25,48],EASE.io,.95],[2.45,2.15,[1.3,3.2,112.9,-4.6,-1.5,114.2,54],[1.7,3.0,113.4,-4.7,-1.35,114.2,53],EASE.io,.95]],
    ev:[[.02,()=>{p.reset(PX-1.0,PY,PZ-.62,1.15);p.state='act';p.t=0;p.aT=2.3;p.aP=TURN;p.aF=null}]]})}}}};
 G.hook('look',(M,p,act,nr)=>{if(M.rush||M.R.intro===1||has(M)||!nr({x:KP[0]+Math.sin(RK[3])*.5,y:RK[1],z:KP[2]+Math.cos(RK[3])*.5},1.6))return null;

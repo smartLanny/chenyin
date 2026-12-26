@@ -104,7 +104,7 @@ G.gunTick=(a,dt)=>{const t=a.gt;if(t&&!t.dead){a.yaw=dampAng(a.yaw,Math.atan2(t.
     for(let i=G.shots.length-1;i>=0;i--){const q=G.shots[i];if(!q.by.mon)continue;const d=hyp(q.x-a.x,q.z-a.z);if(d<R&&Math.abs(angDiff(a.yaw,Math.atan2(q.x-a.x,q.z-a.z)))<.3){G.burst(q.x,q.y,q.z,8,4,c,{life:.3,size:.09});G.shots.splice(i,1)}}
     G.sfx&&G.sfx.gun(a);G.shake(.2);G.vib(24);a.kx=-dx*1.7;a.kz=-dz*1.7;
     if(b){const w=(a.tier>0?.38:.3),hq=up&&gi.ai.act!=null&&gi.ai.act<2?gi.rig.world(gi.ai.act?8:5,0,-1.2,0,V3()):null,hx=hq?hq.x:b.x-dx*b.r*.7,hy=hq?hq.y:b.y+Math.min(2.2,b.s*1.1),hz=hq?hq.z:b.z-dz*b.r*.7;G.burst(hx,hy,hz,16,6,c,{life:.35,size:.1,dx:dx*3,dz:dz*3});
-      if(b.state==='atk'&&b.mv&&b.wt-b.t<w&&b.t<b.wt+b.mv.ac/b.sp){a.res=Math.min(100,a.res+20*a.b.res);a.cnt=1.3;G.sfx&&G.sfx.parry(b);G.slow(.16,.2);G.shake(.28);G.burst(hx,hy,hz,24,9,[2.1,1.5,.6],{life:.4,size:.12,kind:3});G.spark(hx,hy,hz,0,0,0,.16,2.6,c,0);if(a.isP)G.ui.word('打断');{const n=b.gunN=(b.gunN||0)+1;b.opened(a,b.boss?[1,.6,.3][Math.min(2,n-1)]:1,1);b.pry(a);a.rl*=.4}b.lastBy=a;b.lastT=G.time;if(a.tier>1)a.ripple(b,34)}
+      if(b.state==='atk'&&b.mv&&b.wt-b.t<w&&b.t<b.wt+b.mv.ac/b.sp){a.res=Math.min(100,a.res+20*a.b.res);a.cnt=1.3;G.sfx&&G.sfx.parry(b);G.slow(.16,.2);G.shake(.28);G.burst(hx,hy,hz,24,9,[2.1,1.5,.6],{life:.4,size:.12,kind:3});G.spark(mz.x+(hx-mz.x)*.8,hy+.1,mz.z+(hz-mz.z)*.8,0,0,0,.035,1.1,c,0);if(a.isP)G.ui.word('打断');{const n=b.gunN=(b.gunN||0)+1;b.opened(a,b.boss?[1,.6,.3][Math.min(2,n-1)]:1,1);b.pry(a);a.rl*=.4}b.lastBy=a;b.lastT=G.time;if(a.tier>1)a.ripple(b,34)}
       else b.hurt(7*a.b.dmg,12,a,dx,dz,{proj:1})}}
   if(a.t>.5)a.state='free'};
 // ---------- 涨潮: the boat that never came back, for as long as a wave lasts

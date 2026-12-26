@@ -23,7 +23,8 @@
 | 内容 | 怎么来的 |
 |---|---|
 | 阿应的贴图（`docs/guide_art.js`） | 衣服和头发先用 OpenAI Codex 按本项目的设定画出来，再由脚本加工；五官由 Claude Code 写的程序画。画的时候会对照上面的参考，没有描图，也没有裁贴 |
-| 其余模型、场景、贴图、图标 | 由程序生成，代码由 AI（Claude Code）编写 |
+| 其余人物的身体和脸（`docs/body.js`、`docs/faces.js`） | 身体和头由 MakeHuman 的 CC0 基础网格混合而来，见 [THIRD_PARTY.md](THIRD_PARTY.md)。脸先用 OpenAI Codex 按本项目的设定画成设定图，再由脚本贴到模型上 |
+| 其余模型、衣服、场景、贴图、图标 | 由程序生成，代码由 AI（Claude Code）编写 |
 | 音效（`sfx/`） | 用 OpenAI Codex 的声音功能生成，再裁切、叠加和调音量。没有采样别人的作品 |
 | 音乐和其余声音 | 由 `docs/audio.js` 实时合成 |
 

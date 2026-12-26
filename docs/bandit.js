@@ -204,7 +204,7 @@ class Bandit{
   form(h,q){const a=this.a,r=a.rig;if(this.h===h&&!q)return;this.h=h;a.morph(h==='sickle'?1:0);r.wi=h==='sickle'?{tip:.46,mid:.12,mz:.1,tz:.16}:this.wi0||(this.wi0=r.wi);r.grip2=h==='sickle'?-.1:this.wi0.g2;r.noGrip=h!=='great';r.show(h);if(!q&&a.vis){a.rig.world(8,0,-.05,0,V);G.burst(V.x,V.y,V.z,7,3,[1.5,1.35,1.0],{life:.22,size:.07,kind:3});G.sfx&&G.sfx.morph&&G.sfx.morph(a,h!=='sickle')}}
   // ---- coming in: he walks up, bows, and does not always wait for yours
   start(){const a=this.a,p=G.P;this.c0=G.run.B&&G.run.B.D.c||[a.x,a.z];this.go=1;this.gt=0;a.state='enter';a.t=0;a.yaw=Math.atan2(p.x-a.x,p.z-a.z);this.form('great',1);smokeAt(a);this.first=G.run&&G.run.R.wuN?.62:0}
-  intro(){G.setLock(this.a,1)}
+  intro(){G.introCam(this.a,1.9)}
   seq(L){const Q=this.a.M0.L;this.q.length=0;for(const i of L)this.q.push(Q[i]);this.next();this.deep=0;this.n++;this.md='hover';this.mT=.5+RD()*.8}
   next(){const m=this.q.shift();if(m){this.deep=1;this.cast(m)}}
   cast(m){const a=this.a;const sw=m.h!==this.h;if(m.k!=='bk')this.form(m.h);a.own.uTelM.value=m.k==='bk'?11:m.h==='sickle'?10:0;a.begin(m,'L');if(sw&&m.k!=='bk')a.wt+=.10;a.stam-=m.c;a.stD=.75;this.cd=(m.h==='great'?.28:.24)+RD()*.45;if(a.hp<a.hpM*.5)this.cd*=.4}
@@ -333,8 +333,25 @@ G.hook('tick',(M1,dt)=>{kids(dt);leave(M1);if(M1.rush)return;const p=M1.p;
 G.hook('respawn',M1=>{M1.hold=0;M1.wuF=0;const p=M1.p;p.fou=p.fouT=0;for(const k of mine)drop(M1,k);document.getElementById('dead').classList.remove('wu');document.body.classList.remove('wu');G.zoomTo(1,.01)});
 G.hook('rest',M1=>{clean(M1.p,1);for(const k of mine)drop(M1,k)});
 G.hook('down',(M1,id)=>{if(!mine.includes(id))return;M1.wuF=0;const p=M1.p;p.fou=Math.min(p.fou||0,0);wipe();if(!M1.rush){const q=M1.bs[id].a,it=id==='bandit'?'wunail':'wuhood';G.after(2.6,()=>{if(!M1.R.got[id]){M1.take({k:id,it,x:q.x,y:q.y,z:q.z})}})}});
+// ---------- beaten is not dead. he lies there until he thinks nobody is looking, is up, and gone; the straw shoes stay where he lay
+{let shoes=null;const T=THREE,mkShoes=()=>{const k=new G.Kit();k.single=new G.Buf();k.vox=false;const ST=0xb79a5e,DK=0x6f5a38;
+    const oval=(cx,cz,yw,r,y)=>Array.from({length:17},(_,i)=>{const a=i/16*TAU,x=Math.cos(a)*.052*r,z=Math.sin(a)*.128*r,c=Math.cos(yw),s=Math.sin(yw);return[cx+x*c+z*s,y,cz-x*s+z*c]});
+    for(const[cx,cz,yw,up]of[[-.16,.05,.5,0],[.20,-.12,-1.1,1]]){for(const r of[.16,.36,.56,.76,.95])k.tube(oval(cx,cz,yw,r,.014),.0125,5,r>.9?ST:r>.5?DK:ST,4);
+      const c=Math.cos(yw),s=Math.sin(yw),at=(x,y,z)=>[cx+x*c+z*s,y,cz-x*s+z*c];/* the cap over the toes, pressed flat on the one he trod on */for(let i=0;i<7;i++){const x=lerp(-.046,.046,i/6),h=(up?.028:.058)*Math.sqrt(Math.max(0,1-(x/.056)**2))+.012;k.tube([at(x*1.02,.018,.05+.06*Math.sqrt(1-(x/.056)**2)),at(x*.86,h,.062),at(x*.6,h*.94,.018)],.0062,4,i&1?ST:DK,4)}
+      k.tube([at(-.048,.018,-.02),at(-.02,.046,.01),at(.02,.044,.014),at(.05,.018,-.03)],.005,4,ST,4);k.tube([at(.05,.018,-.03),at(.085,.010,-.075),at(.075,.008,-.14),at(.11,.008,-.17)],.0045,4,ST,4)}
+    const m=new T.Mesh(k.single.geo(),G.fadeMat());m.castShadow=m.receiveShadow=true;m.frustumCulled=false;G.scene.add(m);return m};
+  const bare=a=>{const g=a.mesh.geometry;if(!g.straw||!g.index)return;const c=new T.BufferGeometry();for(const n in g.attributes)c.setAttribute(n,g.attributes[n]);Object.assign(c,{hum:g.hum,hbk:g.hbk});const I=g.index.array,o=[],sh=v=>g.straw.some(q=>v>=q[0]&&v<q[1]);for(let i=0;i<I.length;i+=3)if(!sh(I[i])&&!sh(I[i+1])&&!sh(I[i+2]))o.push(I[i],I[i+1],I[i+2]);c.setIndex(o);c.boundingSphere=g.boundingSphere;a.mesh.geometry=c};
+  class Off{constructor(a){this.a=a;this.t=0;this.go=2}reset(){}notice(){}hitBy(){}
+    way(){const a=this.a,p=G.P;let b=-9,w=a.yaw;for(let i=0;i<16;i++){const q=i/16*TAU,s=Math.sin(q),c=Math.cos(q);let d=0,y=a.y;for(;d<11;d+=.7){const h=G.ground(a.x+s*d,a.z+c*d,y,.7,.9);if(h==null||G.blocked(a.x+s*d,a.z+c*d,h))break;y=h}const v=d-3.2*Math.cos(angDiff(q,Math.atan2(p.x-a.x,p.z-a.z)));if(v>b){b=v;w=q}}return w}
+    tick(dt){const a=this.a;if(a.gone)return;this.t+=dt;const t=this.t;a.mx=a.mz=0;
+      if(t<1.15){a.t=Math.min(a.t,1.2);return}
+      if(this.go===2){this.go=3;this.w=this.way();a.state='free';a.lay=0;a.trail.on=false;a.kx=a.kz=0;a.faceT=null;if(!shoes)shoes=mkShoes();shoes.visible=true;const y=G.ground(a.x,a.z,a.y,1,1)??a.y;shoes.position.set(a.x,y+.012,a.z);shoes.rotation.y=a.yaw;bare(a);G.dust&&G.dust(a.x,a.y,a.z);G.sfx&&G.sfx.step&&G.sfx.step(a,1)}
+      if((this.wT=(this.wT||0)-dt)<0){this.wT=.5;if(t>1.7)this.w=this.way()}a.stam=a.stM;a.tired=false;a.sprint=t>1.5;a.mx=Math.sin(this.w);a.mz=Math.cos(this.w);
+      if(t>3.5){smokeAt(a,26);a.gone=true;a.mesh.visible=false;a.vis=false;a.trail.m.visible=false}}}
+  G.hook('down',(M1,id)=>{if(!mine.includes(id)||M1.rush)return;const q=M1.bs[id].a;q.ai=new Off(q);q.still=1});
+  G.hook('run',()=>{if(shoes)shoes.visible=false});G.hook('rest',()=>{if(shoes)shoes.visible=false})}
 // ---------- what he leaves: things that fell out of his sack while he ran
 Object.assign(G.ITEMS,{
- wunail:{id:'wunail',slot:'ring',n:'撬棺钩',w:1,xd:.18,sl:.12,d:'他吃饭的家伙，钩头磨得发亮。处决和背刺更狠，遗声也多得一些'},
- wuhood:{id:'wuhood',slot:'head',n:'青布头巾',w:1,dr:.02,po:4,dodge:.12,hush:.3,d:'一个大盗的头巾，洗过很多次，还是有味。躲闪省力，敌人要走近些才会发现你'}});
+ wunail:{id:'wunail',slot:'ring',n:'撬棺钩',w:1,xd:.18,sl:.12,d:'他吃饭的家伙，钩头磨得发亮。处决和背刺重近两成，遗声多得一成二'},
+ wuhood:{id:'wuhood',slot:'head',n:'青布头巾',w:1,dr:.02,po:4,dodge:.12,hush:.3,d:'一个大盗的头巾，洗过很多次，还是有味。躲闪少费一成二体力，敌人发现你的距离近三成'}});
 }

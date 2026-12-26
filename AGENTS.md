@@ -1,18 +1,18 @@
 # 给修改这个仓库的人和 AI 助手
 
-**不要从 `main` 开工。** 第三版在 [`next` 分支](https://github.com/smartLanny/chenyin/tree/next)上，几乎每个人物文件都换过。先 `git switch next`，读那边的 HANDOFF.md 和 TASKS.md，PR 提到 `next`。
+第一次来先读 [HANDOFF.md](HANDOFF.md)：做到哪了、画风底线、哪些地方一改就坏、怎么发布。要做的事在 [TASKS.md](TASKS.md)。**从 `next` 分支开工，PR 也提到 `next`。**
 
 《沉音》是手机浏览器里的单机魂类动作游戏。three.js 加普通脚本，**没有编译步骤**，`docs/` 就是线上的样子，GitHub Pages 直接发布它。
 
 | 目录 | 内容 |
 |---|---|
-| `docs/` | 游戏本身。`index.html` 里 `<script>` 的先后就是加载顺序，不能随便换 |
+| `docs/` | 游戏本身。`index.html` 里 `<script>` 的先后就是加载顺序，不能随便换。文件名后面的 `?v=` 是指纹，用 `node tools/stamp.js` 更新 |
 | `test/` | 用真的 Chrome 跑的测试和出图脚本 |
-| `tools/` | 静态检查，打包字体和音效 |
+| `tools/` | 静态检查，打包字体和音效，文件指纹。`tools/people/` 生成人物的身体和脸 |
 | `sfx/` | 单个的音效文件。打包进 `docs/sfx.js` |
 | `media/` | README 的截图 |
 
-不要手改打包出来的文件：`docs/three.js`、`docs/fonts.css`、`docs/sfx.js`、`docs/guide_art.js`。
+不要手改打包出来的文件：`docs/three.js`、`docs/fonts.css`、`docs/sfx.js`、`docs/guide_art.js`、`docs/body.js`、`docs/faces.js`、`docs/stone.js`。
 
 想加地图、头目、人物、埋伏，先看 [DEVELOPING.md](DEVELOPING.md)，大多数情况不用动老文件。
 
@@ -47,16 +47,17 @@ npm run smoke             # 竖屏、横屏各打开一次，点进游戏，截�
 | 想改什么 | 看哪里 |
 |---|---|
 | 启动、镜头、锁定、主循环 | `main.js` |
-| 画风：墨线、金线、颜料色、墙皮、雾、天空 | `gfx.js` |
+| 画风：墨线、金线、颜料色、墙皮、雾、天空 | `gfx.js`，水面 `water.js` |
 | 抗锯齿：借前几帧的画面抹平，再放大 | `taa.js`，开关存在 `sv.aa`。会动的东西要给出自己的位移，否则身后会拖碎点 |
-| 地面、建筑、寻路 | `world.js`，各区域的 `*_map.js`，拼几何体的工具 `kit.js` |
+| 地面、建筑、寻路 | `world.js`，各区域的 `*_map.js`，拼几何体的工具 `kit.js`。悬关的山壁和松树 `xuan_rock.js`，堵住墙和柱子的圆 `stone.js` |
 | 一段路的进度、门、归钟、敌人和拾取放在哪、难度 | `run.js` |
 | 走、躲、挨打、韧性、出招的规则 | `actors.js` |
 | 每件兵器的招式 | `moves.js`，渡 `du.js`，烛 `magic.js` |
 | 属性、装备、负重、诅咒 | `gear.js`，图标 `icons.js` |
 | 普通敌人的 AI | `ai.js` |
 | 头目的 AI | `minds.js`（衡、二郎、执伞人、抬棺人），`ling.js` 骁，`su.js` 百衣和素，`shades.js` 五影，`feng.js` 皋，`bao.js` 抱钟人（巨人的骨架在 `titan.js`），`dang.js` 当圹，`wuding.js` 五丁·末，`bandit.js` 掘冢客·伍 |
-| 人物模型 | 骨架和布料 `rig.js`，五个主角 `heroes.js`，敌人 `chars.js`、`bosses.js`，纸马和骁 `horse.js`、`rider.js`，飞廉和皋 `feng_beast.js`、`feng_man.js`，路上的人 `roadmen.js` |
+| 人物的身体、脸、衣服 | 每人一个 `cast_<代号>.js`，公用的做法在 `human.js`，身体和脸的数据在 `body.js`、`faces.js`（脚本生成，见 `tools/people/README.md`）。长裙的骨头在 `cast_husk.js` 的 `G.hemRig` |
+| 骨架、布料、旧的人物模型 | `rig.js`，`heroes.js`、`chars.js`、`bosses.js`（`cast_*.js` 会盖过它们，抱钟人和当圹仍用旧的），纸马和骁 `horse.js`、`rider.js`，飞廉和皋 `feng_beast.js`、`feng_man.js`，路上的人 `roadmen.js`，纤夫和背棺人的新招 `tow.js` |
 | 公用的小函数、枢纽的位置 | `util.js` |
 | 头目被处决的样子 | `vic.js` |
 | 枢纽、阿应、路上的人 | `hub_map.js`、`guide.js`（贴图在 `guide_art.js`，两个文件要一起换，不然五官会错位）、`folk.js`、`road*.js` |
@@ -78,13 +79,17 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 画质、抗锯齿 | `aa`（开和关各一张），`adapt`（用假想的手机看档位怎么变，不要加 `DPR`） |
 | 阿应 | `guide`（台词、老存档、升级花费），`folk` |
 | 触屏、按键 | `touch` |
-| 界面 | `ui 390 844 u`、`ui 844 390 u`、`pages`，再看 `tmp/u.jpg`、`tmp/pages.jpg` |
-| 地形、门、捷径 | `reach`（输出末尾是 `[]` 才对）、`map_open`、`doors`、`road2`、`xuan_walk` |
+| 界面 | `ui 390 844 u`、`ui 844 390 u`、`pages`、`sell`，`scr s 390x844,844x390`（十六个页面一次拍完，电脑尺寸加 `DESK=1`），再看 `tmp/u.jpg`、`tmp/pages.jpg` |
+| 地形、门、捷径 | `reach`（输出末尾是 `[]` 才对）、`map_open`、`doors`、`road2`、`xuan_walk`、`yard`。动过墙和楼梯重跑 `stone`（会改写 `docs/stone.js`） |
 | 战斗规则、敌人 | `foe guard xun`、`aggro`、`feng_chk`、`fb mu xun .7 6 3` |
+| 人物的衣服和头 | `hem2 h husk`（长裙走路和前两刀），`side jiang s -1 0`（主角横着跑），`head shan h`（路人的头） |
+| 小约定：狗会倒地、弹开计数、船钥匙的提示、连战九场 | `small`、`dog`、`tow qian t` |
+| 难度、退出、动作有没有单帧跳 | `diff`、`quit`、`heft` |
 | 某个头目的动作 | `bmv heng heng 0,1,2`，逐帧拼成 `tmp/bmv.jpg` |
 | 死亡、诅咒、重打、读档 | `flow`、`map_save` |
 | 宝箱、埋伏、对话、新手关、船 | `chest`、`map_trap`、`folk`、`iwall`、`iback`、`kt` |
-| 换城 | `city`、`xuan_fight` |
+| 换城 | `city`、`xuan_travel`、`xuan_death`、`xuan_fight` |
+| 路上的故事 | `story1`、`story2` |
 | 连战、结局 | `rush`、`rush_bell`、`ending pick xun e` |
 | 三角形数量 | `perf` |
 
@@ -94,12 +99,12 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 
 ## 提 PR
 
-1. 从最新的 `main` 开分支，一个 PR 只做一件事。
+1. 从最新的 `next` 开分支，PR 也提到 `next`，一个 PR 只做一件事。
 2. 源码是压得很紧的长行，两个人改同一行就会冲突。只改需要的几处，不要整文件重新排版。
 3. 跑 `npm test`，再跑和改动有关的测试。画面变了就在 PR 里贴改前改后的截图。
 4. 按模板写清楚：改了什么，怎么试的，什么没试。没试过的直接说。
-5. `docs/fonts.css`、`docs/sfx.js` 冲突了不用手工合，随便取一边，再用对应的脚本重做一次。
-6. 检查没过不要合。Pages 直接发布 `main`，合进去的错误马上就会到玩家手里。
-7. 合进 `main` 以后，GitHub Pages 会自动更新，一般几分钟。浏览器会缓存十分钟左右，没看到变化就等一下再刷新。
+5. `docs/fonts.css`、`docs/sfx.js` 冲突了不用手工合，随便取一边，再用对应的脚本重做一次。`index.html` 里的指纹也一样：随便取一边，再跑 `node tools/stamp.js`。
+6. 检查没过不要合。
+7. `next` 合进 `main` 就是发布，步骤在 HANDOFF.md。合进去的错误马上就会到玩家手里。GitHub Pages 会自动更新，一般几分钟。浏览器会缓存十分钟左右，没看到变化就等一下再刷新。
 
-维护者有时会把工作区里的新版本整批合进来，改动会比较多。准备大改之前，先看最近的提交，或者开一个 issue 说一声。
+准备大改之前，先看最近的提交和没合的 PR，或者开一个 issue 说一声。

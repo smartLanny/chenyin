@@ -37,40 +37,21 @@ const C=G.CITIES.xuan={n:'悬关',
  basket:{x0:0,y0:-60,z0:10,x1:0,y1:-60,z1:12},bossSpots:{},
  terr({samp}){
   const wob=(x,z)=>(fbm(x*.07+3,z*.07+1)-.5);
-  const env=(x,z)=>{let e=6+(19-z+wob(x,z)*16)*1.18;e+=Math.max(0,Math.abs(x)-30)*.5;const s=5.4,t=e/s,i=Math.floor(t),u=t-i;e=s*(i+smooth(.18,.62,u)*.86+u*.14);return clamp(e,-15,43+wob(x*2.6,z*2.6)*26+Math.max(0,Math.abs(x)-24)*.3)};
-  return(x,z)=>{let h=env(x,z);for(const s of samp){const dx=x-s[0],dz=z-s[2],d=Math.sqrt(dx*dx+dz*dz);if(d>34)continue;const f=s[3],hang=f.nd&&f.area!=='ferry',far=f.area==='hall'&&f.t==='c'?4.5:0,up=dz<-.2?5.4:dz<1.2&&d>1?1.1:.10,dr=hang?(f.area==='plank'||f.area==='inn'?4.6:3.4):1;const c=s[1]-dr+Math.max(0,d-(hang?1.0:1.2)-(dz<0?far:0))*up;if(c<h)h=c}
+  const env=(x,z,raw)=>{let e=6+(19-z+wob(x,z)*16)*1.18;e+=Math.max(0,Math.abs(x)-30)*.5;const s=5.4,t=e/s,i=Math.floor(t),u=t-i;if(!raw)e=s*(i+smooth(.18,.62,u)*.86+u*.14);return clamp(e,-15,43+wob(x*2.6,z*2.6)*26+Math.max(0,Math.abs(x)-24)*.3)};
+  // the samples laid out flat: this is asked some thirty thousand times while the city goes up
+  const m=samp.length,S=new Float64Array(m*6);samp.forEach((s,i)=>{const f=s[3],hang=f.nd&&f.area!=='ferry';S.set([s[0],s[2],s[1]-(hang?(f.area==='plank'||f.area==='inn'?4.6:3.4):1),hang?1.0:1.2,f.area==='hall'&&f.t==='c'?4.5:0,0],i*6)});
+  // raw: the hill before it is stepped. xuan_rock.js cuts its own steps into that
+  return(x,z,raw)=>{let h=env(x,z,raw);for(let i=0;i<m*6;i+=6){const dx=x-S[i],dz=z-S[i+1],q=dx*dx+dz*dz;if(q>1156)continue;const y=S[i+2];if(y>=h)continue;const d=Math.sqrt(q),c=y+Math.max(0,d-S[i+3]-(dz<0?S[i+4]:0))*(dz<-.2?5.4:dz<1.2&&d>1?1.1:.10);if(c<h)h=c}
    if(z<-52&&h>41)h=41+(h-41)*.12;{const w=smooth(17,9,Math.abs(z+22+(x+27)*-.03))*smooth(-26.5,-30,x);if(w>0){const g=26-(-27.5-x)*5.2+wob(x*2,z*2)*5;if(h>g)h=lerp(h,g,w)}}return Math.max(-15,h)}},
  build:build};
 // ------------------------------------------------------------------------------------------------ the shapes this city is made of
 function build({k,R,F,AREAS,terr}){
   const o={vox:false},hx=c=>typeof c==='number'?hex(c):c;
-  // ---- rock
-  {const st=1.5,x0=-60,z0=-92,nx=80,nz=112,H=new Float32Array((nx+1)*(nz+1)),J=(i,j)=>{const e=hash2(i*3+1,j*5+2)-.5;return e*.55};
-   const at=(i,j)=>[x0+i*st+(i&&i<nx?J(i,j):0),H[j*(nx+1)+i],z0+j*st+(j&&j<nz?J(j,i):0)];
-   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=x0+i*st+(i&&i<nx?J(i,j):0),z=z0+j*st+(j&&j<nz?J(j,i):0);H[j*(nx+1)+i]=terr(x,z)}
-   const ro=hex(ROCK),r2=hex(ROCK2),gr=hex(GREEN),g2=hex(GREEN2),bl=hex(BLUE);k.sub=99;
-   const tint=(y,ny,x,z)=>{const top=smooth(.52,.78,ny),hi=smooth(20,46,y+wn(x,z)*10),dn=smooth(4,-6,y),band=.98+.15*Math.sin(y*1.15+wn(x*2,z)*4)+.09*Math.sin(y*3.1+wn(x,z*2)*3);const rk=ro.map((v,i)=>lerp(v,r2[i],clamp(hi*.8+dn*.6))*band),gn=gr.map((v,i)=>lerp(lerp(v,g2[i],clamp(.5+wn(x*3,z*3)*1.6)),bl[i],hi));return rk.map((v,i)=>lerp(v,gn[i],top))},wn=(x,z)=>fbm(x*.11+9,z*.11+4)-.5;
-   // near the road the steep faces are cut into upright folds, the way a brush would lay them: ridges the rain left, and the dark between them
-   const h0=(i,j)=>H[clamp(j,0,nz)*(nx+1)+clamp(i,0,nx)],steep=(i,j)=>{const q=[h0(i,j),h0(i+1,j),h0(i,j+1),h0(i+1,j+1)];return Math.max(...q)-Math.min(...q)>1.5&&Math.max(...q)>-2},near=(x,y,z)=>{for(const f of F){const t=f.t==='s'?clamp(((x-f.x0)*(f.x1-f.x0)+(z-f.z0)*(f.z1-f.z0))/((f.x1-f.x0)**2+(f.z1-f.z0)**2)):0,px=f.t==='s'?lerp(f.x0,f.x1,t):clamp(x,f.x-(f.hw||f.r),f.x+(f.hw||f.r)),pz=f.t==='s'?lerp(f.z0,f.z1,t):clamp(z,f.z-(f.hd||f.r),f.z+(f.hd||f.r)),py=f.t==='s'?lerp(f.y0,f.y1,t):f.y;if(hyp(x-px,z-pz)<8.5&&Math.abs(y-py)<13)return true}return false};
-   const FN=new Int8Array(nx*nz);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)FN[j*nx+i]=steep(i,j)&&near(x0+(i+.5)*st,(h0(i,j)+h0(i+1,j+1))/2,z0+(j+.5)*st)?1:0;
-   const fine=(i,j)=>i>=0&&j>=0&&i<nx&&j<nz&&FN[j*nx+i],ed=(i,j)=>{if(!(fine(i,j)&&fine(i-1,j)&&fine(i,j-1)&&fine(i-1,j-1)))return[0,0];const gx=h0(i-1,j)-h0(i+1,j),gz=h0(i,j-1)-h0(i,j+1),l=hyp(gx,gz)||1;return[gx/l,gz/l]},fold=(x,y,z)=>{const s=x+z*.7+Math.sin(y*.5+x*.2)*.35+wn(x*3,z*3)*2.2;return-.62*Math.pow(Math.abs(Math.sin(s*1.25)),.8)+.16+.12*Math.sin(y*1.7+s*2)};
-   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=at(i,j+1),b=at(i+1,j+1),c=at(i+1,j),d=at(i,j),mx=Math.max(a[1],b[1],c[1],d[1]),mn=Math.min(a[1],b[1],c[1],d[1]);if(mx<-6)continue;
-     const u=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],v=[d[0]-b[0],d[1]-b[1],d[2]-b[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=hyp(...n)||1,ny=Math.abs(n[1]/l),q=.98+.04*hash2(i,j),y=(mx+mn)/2;
-     const cc=tint(y,ny,(a[0]+c[0])/2,(a[2]+c[2])/2).map(v=>v*q);if(!fine(i,j))k.quad(a,b,c,d,cc,3);else{const V=[a,b,c,d],E=[ed(i,j+1),ed(i+1,j+1),ed(i+1,j),ed(i,j)],mz=(p,u,v,q)=>lerp(lerp(p[0][q],p[1][q],u),lerp(p[3][q],p[2][q],u),v),nu=3,nv=mx-mn>3.4?3:2,G0=[];
-      for(let e=0;e<=nv;e++){const L=[];for(let g=0;g<=nu;g++){const u=g/nu,v=e/nv,x=mz(V,u,v,0),y=mz(V,u,v,1),z=mz(V,u,v,2),f=fold(x,y,z),ex=mz(E,u,v,0),ez=mz(E,u,v,1);L.push([x+ex*f,y,z+ez*f,f*hyp(ex,ez)])}G0.push(L)}
-      for(let e=0;e<nv;e++)for(let g=0;g<nu;g++){const A=G0[e][g],B=G0[e][g+1],C=G0[e+1][g+1],D=G0[e+1][g],m=(A[3]+B[3]+C[3]+D[3])/4;k.quad(A,B,C,D,cc.map(v=>v*clamp(1.07+m*.95,.5,1.14)),3)}}
-     const lo=Math.max(-14,mn-3),hh=mn-.5-lo;if(hh>.2)k.vbox((a[0]+c[0])/2,lo,(a[2]+c[2])/2,st,hh,st)}
-   k.sub=1.7}
-  // a skin over level rings, wound so that its outside is the side one sees
-  const skin=(S,...a)=>k.loft(S.map(v=>{const w=[...v];w[8]=-w[8];return w}),...a);
-  // a single peak standing in the river: narrow at the waist, round in the crown, green where rain can lie
-  const peak=(x,y,z,h,r,sd,seg=11,cap=1,mat=3,cs=[ROCK,GREEN2,BLUE])=>{const q=RNG(sd*97+5),n=9,S=[];const lx=(q()-.5)*r*.7,lz=(q()-.5)*r*.7,wa=.78+q()*.2;for(let i=0;i<=n;i++){const t=1-Math.pow(1-i/n,1.7),pr=(t<.18?1.12-.9*t:lerp(.96,wa,smooth(.18,.45,t)))*(t>.62?Math.sqrt(Math.max(.015,1-((t-.62)/.38)**2.3)):1),jx=(q()-.5)*r*.16,jz=(q()-.5)*r*.16,rr=r*pr;S.push([x+lx*t*t+jx,y+h*t,z+lz*t*t+jz,rr*(1+(q()-.5)*.16),0,0,0,0,rr*(1+(q()-.5)*.16)])}
-    const s0=k.sub;k.sub=40;const mix=(a,b,t)=>hex(a).map((v,i)=>lerp(v,hex(b)[i],t));skin(S,seg,cs[0],mat,{flat:1,j:.05,fold:.24,fk:3+(sd%3),cf:(t,u)=>.74+.36*t+.12*Math.sin(u*TAU*3+sd+t*9)});
-    if(cap){const T=S.slice(6).map((s,i)=>[s[0],s[1]+.12+.05*i,s[2],s[3]*1.05+.12,0,0,0,0,s[8]*1.05+.12]);skin(T,seg,mix(cs[1],cs[2],clamp(h/60+.1+q()*.3)),mat,{flat:1,j:.05,jag:h*.05,fold:.24,fk:3+(sd%3),cf:t=>.86+.3*t})}k.sub=s0;return[x+lx,y+h,z+lz]};
-  // a pine that learnt to grow sideways
-  const pine=(x,y,z,s,a,sd=1)=>{const q=RNG(sd*31+7),dx=Math.cos(a),dz=Math.sin(a),P=[[0,-.4,0],[.35,.7,.02],[.5,1.7,.1],[1.1,2.5,.02],[1.9,3.0,-.12]].map(p=>[x+(p[0]*dx-p[2]*dz)*s,y+p[1]*s,z+(p[0]*dz+p[2]*dx)*s]);k.tube(P,.15*s,5,0x5a4a42,11,{rf:t=>1.15-.75*t});
-    const pad=(c,r,g)=>{const S=[],n=2;for(let i=0;i<=n;i++){const t=i/n,rr=r*[1,.74,.1][i];S.push([c[0]+(q()-.5)*.1,c[1]+r*.34*t-.04*r,c[2]+(q()-.5)*.1,rr,0,0,0,0,rr*.82])}skin(S,7,[0x3a5f50,0x466c4f,0x355a5c][Math.abs(g)%3],10,{flat:1,cap:1,jag:r*.16,fold:.3,fk:4,cf:t=>.7+.5*t,sway:t=>.12+.1*t})};
-    const e=P[4],m=P[3],l=P[2];pad([e[0]+.3*dx*s,e[1],e[2]+.3*dz*s],.95*s,sd);pad([m[0]-.5*dz*s,m[1]+.25*s,m[2]+.5*dx*s],.8*s,sd+1);pad([l[0]-.75*dx*s,l[1]+.65*s,l[2]-.75*dz*s],.72*s,sd+2);k.tube([l,[l[0]-.75*dx*s,l[1]+.62*s,l[2]-.75*dz*s]],.06*s,5,0x5a4a42,11);pad([m[0]+.65*dz*s,m[1]-.28*s,m[2]-.65*dx*s],.62*s,sd+1)};
+  // ---- rock: made last, when everything that hangs on it hangs. see xuan_rock.js
+  const XR=G.XROCK(k,{F,terr}),hold=[],tie=[];
+  // peaks and pines are cut in xuan_rock.js. burn: they take as many numbers from the kit as they always did, so that everything after them stays where it stood
+  const burn=(n,f)=>{for(let i=0;i<n;i++)k.rnd();const r=k.rnd;k.rnd=RNG(77);const v=f();k.rnd=r;return v};
+  const peak=(x,y,z,h,r,sd,far=0,cs)=>burn(2,()=>XR.peak(x,y,z,h,r,sd,far,cs)),pine=(...a)=>burn(6,()=>XR.pine(...a));
   // ---- roofs: four slopes that ease outward, and corners that lift off
   const hip=(x,y,z,w,d,{rise=1.8,out=.95,lift=.75,ridge=.42,c=TILE,ry=0,vox=1}={})=>k.at(x,y,z,ry,()=>{const W=w/2+out,D=d/2+out,al=w>=d,rx=al?w*ridge:.05,rz=al?.05:d*ridge,cc=k.col(c,.05),un=cc.map(v=>v*.42),s0=k.sub;k.sub=3;
     // u along the side, v from ridge to eave
@@ -102,7 +83,9 @@ function build({k,R,F,AREAS,terr}){
   // the oldest kind: one trunk, hollowed, with the ends left rough
   const log=(l,c)=>{const q=l/2,e=(z,y,a,b)=>[0,y,z,a,0,0,0,b,0];k.loft([e(-q*1.08,.36,.16,.15),e(-q*.94,.34,.33,.31),e(-q*.4,.33,.4,.36),e(q*.5,.34,.42,.38),e(q*.96,.36,.35,.33),e(q*1.12,.42,.15,.13)],9,c,4,{flat:1,cap:3,j:.1});for(const z of[-q*.55,q*.5])k.loft([[0,.335,z-.07,.445,0,0,0,.405,0],[0,.335,z+.07,.445,0,0,0,.405,0]],9,0xa89a78,4,{flat:1,cap:0});k.quad([-.41,.42,q*.6],[-.41,.42,-q*.6],[-.4,.47,-q*.6],[-.4,.47,q*.6],hx(INK),4)};
   // hung on two pegs. a: along the wall. ty: 0 boards, 1 a trunk, 2 the lid pushed off, 3 nothing left but the pegs and the cloth
-  const hang=(x,y,z,a,l=2.4,c=LAC,sag=0,ty=0)=>{k.at(x,y,z,a,()=>{for(const s of[-1,1])k.box(0,-.17,s*l*.3,ty===3&&s>0?1.5:2.3,.15,.15,OLD,4,o);if(ty<3)k.at(.42,0,0,sag,()=>ty===1?log(l,c):box(k,l,c,ty===2?1:0));if(ty===2)k.at(1.02,-.42,.2,sag+.12,()=>k.at(0,0,0,0,()=>k.box(0,0,0,.12,1.0,l*.94,c,4,{vox:false,tp:.9})));k.vbox(.42,0,0,.9,.9,l)});
+  const hang=(x,y,z,a,l=2.4,c=LAC,sag=0,ty=0)=>{hold.push([x,y,z-.62,1]);k.at(x,y,z,a,()=>{for(const s of[-1,1])k.box(0,-.17,s*l*.3,ty===3&&s>0?1.5:2.3,.15,.15,OLD,4,o);if(ty<3)k.at(.42,0,0,sag,()=>ty===1?log(l,c):box(k,l,c,ty===2?1:0));if(ty===2)k.at(1.02,-.42,.2,sag+.12,()=>k.at(0,0,0,0,()=>k.box(0,0,0,.12,1.0,l*.94,c,4,{vox:false,tp:.9})));k.vbox(.42,0,0,.9,.9,l);
+     // the rope it came up on: some of it still tied, some of it only hanging
+     if(ty<2&&(x*11|0)%5<2)burn(0,()=>{for(const s of[-.32,.30])k.tube([[.0,.2,s*l],[.02,.78,s*l],[.42,1.02,s*l],[.86,.72,s*l],[.88,.1,s*l]],.035,4,0xa89a78,4);const s=(x*7|0)%2?.30:-.32;tie.push([x+.42*Math.cos(a)+s*l*Math.sin(a),y+1.02,z-.42*Math.sin(a)+s*l*Math.cos(a)]);k.tube([[.88,.1,-s*l],[.92,-.5,-s*l+.05],[.88,-1.0-Math.abs(x%1)*.7,-s*l-.03]],.03,4,0x9a8a6a,4)})});
     // a white cloth with a name on it, for those who had somebody
     if(ty===3||(x*7|0)%3===0)strip(x+(ty===3?-.7:.5),y+(ty===3?-.1:.1),z+.98,.26,1.2+Math.abs(x%1)*.8,0,ty===3?0x9c9484:PALE)};
   // ---- a road of planks on beams let into the rock. cl: which side the rock is on
@@ -176,7 +159,7 @@ function build({k,R,F,AREAS,terr}){
    for(const[x,z,a]of[[20.8,41.2,1.2],[26.4,41.4,.6],[30.2,37.4,-.2]]){const c=Math.sin(a),s=Math.cos(a),L=[];for(let i=0;i<=8;i++){const t=i/8;L.push([x+c*t*3.2-c*3,-.57-(1-t)*1.4+.03*Math.sin(t*9),z+s*t*3.2-s*3+Math.sin(t*5+x)*.25])}k.tube(L,.05,5,0xa89a78,4)}
    lamp(18.9,-.6,40.2,.6);lamp(29.2,-.6,31.9,2.2);flag(29.4,-.6,38.6,3.6,1.2);lamp(20.6,4,21.6,.4);flag(28,4,21.8,3.4,.8);
    // the niche: three carved into the rock, faces washed away
-   for(let i=0;i<3;i++){const x=21.4+i*2.7,z=13;k.at(x,4,z,0,()=>{k.arch(0,0,0,1.7,1.7,2.6,3.6,1,STONE,1,{pt:.25,seg:8,trim:false});k.lathe(0,.1,-.1,[[.62,0],[.66,.5],[.46,.95],[.4,1.35],[.22,1.62],[.25,1.9],[.18,2.15],[.02,2.24]],10,0x9b8f7c,1,{cap:false,smooth:false})});for(let j=0;j<4;j++){const h=.1+R()*.16,px=x-.5+j*.33;k.lathe(px,4.02,z+.9,[[.045,0],[.04,h]],6,0xe8dcc0,0);if(j%2)k.lathe(px,4.03+h,z+.9,[[.001,0],[.03,.05],[.001,.13]],5,GLOW,8,{cap:false})}k.lamp(x,4.5,z+1.3,GLOW,.7,4)}
+   for(let i=0;i<3;i++){const x=21.4+i*2.7,z=13;for(const y of[4.2,6.2,8.2])hold.push([x,y,z-.75]);k.at(x,4,z,0,()=>{k.arch(0,0,0,1.7,1.7,2.6,3.6,1,STONE,1,{pt:.25,seg:8,trim:false});k.lathe(0,.1,-.1,[[.62,0],[.66,.5],[.46,.95],[.4,1.35],[.22,1.62],[.25,1.9],[.18,2.15],[.02,2.24]],10,0x9b8f7c,1,{cap:false,smooth:false})});for(let j=0;j<4;j++){const h=.1+R()*.16,px=x-.5+j*.33;k.lathe(px,4.02,z+.9,[[.045,0],[.04,h]],6,0xe8dcc0,0);if(j%2)k.lathe(px,4.03+h,z+.9,[[.001,0],[.03,.05],[.001,.13]],5,GLOW,8,{cap:false})}k.lamp(x,4.5,z+1.3,GLOW,.7,4)}
    way(sg('niche',12,16.5),{cl:1,sd:4})}
 
   // ------------------------------------------------------------------ 悬棺壁
@@ -213,9 +196,9 @@ function build({k,R,F,AREAS,terr}){
    // one plank's width out over nothing, and no rail. far below, somebody's lamps go by on the water
    way(sg('look',-30,-25),{sd:21,strut:0,rail:0});for(const s of[-1,1])k.tube([[-35.6,29.7,-25+s*.8],[-28.6,24.6,-25+s*1.2]],.12,6,OLD,4);
    for(const[x,z,a]of[[-38,-19.5,.6],[-42.5,-28.5,2.1],[-50,-22,1.2],[-36.5,-31,.2]]){k.at(x,-1.05,z,a,()=>box(k,2.6,LAC2));lantern(x+.3,-.1,z,3,1.6,9)}
-   for(const[x,z,h,r,q]of[[-32,-38,36,5.6,31],[-25.6,-37,31,4.8,32],[-37.5,-41,30,5,33]])peak(x,14,z,h,r,q,11);
+   for(const[x,z,h,r,q]of[[-32,-43.5,36,5.6,31],[-25.6,-42.5,31,4.8,32],[-37.5,-46.5,30,5,33]])peak(x,14,z,h,r,q);
    // and the tops of what stands in the river, so that the eye can tell how far it is
-   for(const[x,z,h,r]of[[-40.5,-20.6,10,1.5],[-44,-30.4,16,2.1],[-47.5,-24.6,6,1.3],[-53,-18,14,2.4],[-39.4,-32.6,7,1.4]]){const t=peak(x,-14,z,h+14,r,(x*z)|0,9);pine(t[0],t[1]-.3,t[2],.8,x,z|0)}}
+   for(const[x,z,h,r]of[[-40.5,-20.6,10,1.5],[-44,-30.4,16,2.1],[-47.5,-24.6,6,1.3],[-53,-18,14,2.4],[-39.4,-32.6,7,1.4]]){const t=peak(x,-14,z,h+14,r,(x*z)|0,.5);pine(t[0],t[1]-.3,t[2],.8,x,z|0,1)}}
 
   // ------------------------------------------------------------------ 望阕台: from here you see where you came from
   {k.at(-26,30,-25,0,()=>{for(const b of[-1,1]){k.box(0,-1,b*1.5,.34,5.4,.34,OAK,4,o);G.addOb(-26,30,-25+b*1.5,.3,4)}k.box(0,4.2,0,.4,.36,4.2,OAK,4,o);k.at(0,4.9,0,0,()=>{const L=[];for(let i=0;i<=16;i++){const a=i/16*TAU;L.push([Math.cos(a)*.62,Math.sin(a)*.62,0])}k.tube(L,.08,5,IRON2,6)})});
@@ -236,13 +219,13 @@ function build({k,R,F,AREAS,terr}){
    k.box(-6.8,A.y-.3,-35.9,2.2,.9,2.2,STONE,1);G.addOb(-6.8,A.y,-35.9,1.25,1);k.box(-6.8,A.y+.6,-35.9,1.5,.34,1.5,0x968b78,1,o);
    // the cleft he holds shut, and the rings the chain runs through
    // the face he works against: buttresses the water left, close set, rounded at the head like knuckles
-   for(const[a,d,h,r,q]of[[-108.5,22,31,4.6,1],[-71.5,22.2,34,4.7,2],[-124,21.6,25,4.6,3],[-57,21.4,27,4.4,4],[-144,21.8,20,4.4,5],[-37,21.8,22,4.8,6],[-164,22.2,15,4.2,7],[-16,22.2,16,4.4,8],[-114,28,38,6.4,9],[-90,29.5,41,7.4,10],[-66,28,36,6.2,11],[-134,28.5,30,6,12],[-46,28.5,31,6.2,13],[-182,22.4,10,3.6,14],[3,22.4,11,3.8,15]]){const t=a/180*PI;peak(A.x+Math.cos(t)*d,A.y-6,A.z+Math.sin(t)*d,h+6,r,q,11)}
+   for(const[a,d,h,r,q]of[[-108.5,22,31,4.6,1],[-71.5,22.2,34,4.7,2],[-124,21.6,25,4.6,3],[-57,21.4,27,4.4,4],[-144,21.8,20,4.4,5],[-37,21.8,22,4.8,6],[-164,22.2,15,4.2,7],[-16,22.2,16,4.4,8],[-114,28,38,6.4,9],[-90,29.5,41,7.4,10],[-66,28,36,6.2,11],[-134,28.5,30,6,12],[-46,28.5,31,6.2,13],[-182,22.4,10,3.6,14],[3,22.4,11,3.8,15]]){const t=a/180*PI;peak(A.x+Math.cos(t)*d,A.y-6,A.z+Math.sin(t)*d,h+6,r,q)}
    // the gap he holds shut. nothing in it, not even the light of the lamps
    {const L=[-2.1,-1.5,-2.5,-1.2,-1.9,-.7,-1.0,-.1],Rr=[1.9,2.6,1.5,2.3,1.1,1.5,.5,.35],H=[-.4,2.4,5.2,8,11.4,15,19.5,25],n=H.length-1,z=-66.4,zb=-69.6,pt=(x,i,z)=>[x+H[i]*.05,33+H[i],z],W=(i,s)=>s*(9.5+(i%2)*.7),rk=hex(ROCK),r2=hex(ROCK2),lip=hex(0xcfc3a4),ink=hex(0x070b12);k.sub=99;
-    for(let i=0;i<n;i++){const c=rk.map((v,q)=>lerp(v,r2[q],i/n)*(.86+.14*(i%2))),m=i=>-4.6-(i%2)*.8,M=i=>4.7+(i%2)*.7,z2=z-.5;k.quad(pt(W(i,-1),i,z-1.2),pt(m(i),i,z2),pt(m(i+1),i+1,z2),pt(W(i+1,-1),i+1,z-1.2),c,3);k.quad(pt(m(i),i,z2),pt(L[i],i,z),pt(L[i+1],i+1,z),pt(m(i+1),i+1,z2),c.map(v=>v*1.12),3);
-     k.quad(pt(Rr[i],i,z),pt(M(i),i,z2),pt(M(i+1),i+1,z2),pt(Rr[i+1],i+1,z),c.map(v=>v*1.08),3);k.quad(pt(M(i),i,z2),pt(W(i,1),i,z-1.2),pt(W(i+1,1),i+1,z-1.2),pt(M(i+1),i+1,z2),c,3);
+    for(let i=0;i<n;i++){const c=rk.map((v,q)=>lerp(v,r2[q],i/n)*(.86+.14*(i%2))),m=i=>-4.6-(i%2)*.8,M=i=>4.7+(i%2)*.7,z2=z-.5;k.quad(pt(W(i,-1),i,z-1.2),pt(m(i),i,z2),pt(m(i+1),i+1,z2),pt(W(i+1,-1),i+1,z-1.2),c,XR.FACE(.5));k.quad(pt(m(i),i,z2),pt(L[i],i,z),pt(L[i+1],i+1,z),pt(m(i+1),i+1,z2),c.map(v=>v*1.12),XR.FACE(.5));
+     k.quad(pt(Rr[i],i,z),pt(M(i),i,z2),pt(M(i+1),i+1,z2),pt(Rr[i+1],i+1,z),c.map(v=>v*1.08),XR.FACE(.5));k.quad(pt(M(i),i,z2),pt(W(i,1),i,z-1.2),pt(W(i+1,1),i+1,z-1.2),pt(M(i+1),i+1,z2),c,XR.FACE(.5));
      // the broken edge is still pale. inside there is a little light, and it is not from here
-     k.quad(pt(L[i],i,z),pt(L[i]+.5,i,z-1),pt(L[i+1]+.4,i+1,z-1),pt(L[i+1],i+1,z),lip,3);k.quad(pt(Rr[i]-.5,i,z-1),pt(Rr[i],i,z),pt(Rr[i+1],i+1,z),pt(Rr[i+1]-.4,i+1,z-1),lip.map(v=>v*.8),3);k.quad(pt(L[i]-1,i,zb+1.6),pt(Rr[i]+1,i,zb+1.6),pt(Rr[i+1]+1,i+1,zb+1.6),pt(L[i+1]-1,i+1,zb+1.6),ink,8);
+     k.quad(pt(L[i],i,z),pt(L[i]+.5,i,z-1),pt(L[i+1]+.4,i+1,z-1),pt(L[i+1],i+1,z),lip,XR.FACE(.5));k.quad(pt(Rr[i]-.5,i,z-1),pt(Rr[i],i,z),pt(Rr[i+1],i+1,z),pt(Rr[i+1]-.4,i+1,z-1),lip.map(v=>v*.8),XR.FACE(.5));k.quad(pt(L[i]-1,i,zb+1.6),pt(Rr[i]+1,i,zb+1.6),pt(Rr[i+1]+1,i+1,zb+1.6),pt(L[i+1]-1,i+1,zb+1.6),ink,8);
      const u=(L[i]+Rr[i])/2,v=(L[i+1]+Rr[i+1])/2,g=hex(0x3d6f86).map(q=>q*(.75-.09*i));k.quad(pt(u-.17,i,zb+1.7),pt(u+.13,i,zb+1.7),pt(v+.12,i+1,zb+1.7),pt(v-.15,i+1,zb+1.7),g,8)}
     // two staples across it. the chain is made fast to the lower one, and it is the only thing that is
     for(const[y,w,t]of[[37,3.4,.27],[42.6,3,.22]]){k.tube([[-w,y+.1,z-.5],[-w+.1,y+.05,z+.42],[0,y,z+.5],[w-.1,y-.08,z+.42],[w,y-.1,z-.5]],t,7,IRON,6);for(const s of[-1,1])k.box(s*(w-.05),y-.4,z+.02,1,1.2,.7,IRON2,6,o)}k.sub=1.7}
@@ -255,13 +238,28 @@ function build({k,R,F,AREAS,terr}){
    for(const p of A.pil){for(let i=0;i<4;i++){const a=i*1.7+p.x,h=.1+R()*.2,x=p.x+Math.cos(a)*1.45,z=p.z+Math.sin(a)*1.45;k.lathe(x,A.y+.02,z,[[.055,0],[.05,h]],6,0xe8dcc0,0);if(i%2)k.lathe(x,A.y+.04+h,z,[[.001,0],[.035,.06],[.001,.15]],5,GLOW,8,{cap:false})}k.lamp(p.x,A.y+.6,p.z+(p.z>-48?1.4:1.6),GLOW,.8,5.5)}}
 
   // ------------------------------------------------------------------ the rest of the painting
-  {const Q=RNG(41);for(const[x,z,h,r,sd]of[[0,-88,78,17,2],[-21,-80,60,10,5],[19,-83,66,11,8],[-38,-72,68,11,4],[37,-74,56,11,9],[-55,-58,60,12,3],[56,-54,66,12.5,7],[-60,-44,54,10,6],[57,-24,56,11,1],[-12,-74,48,5.5,11],[13,-73,45,5,12]]){const t=peak(x,-14,z,h+14,r,sd,13);if(h<62)pine(t[0],t[1]-.5,t[2],2.2,sd,sd)}
-   for(const[x,z,h,r]of[[-47,22,40,8],[-44,40,30,6.4],[-38,52,17,4.6],[46,20,44,8.6],[44,42,26,6],[38,54,15,4.2],[-52,2,58,9],[52,-4,60,9.6],[-30,66,12,3.6],[27,66,20,4.4]]){const t=peak(x,-14,z,h+14,r,(x+z)|0);if(h<50)pine(t[0],t[1]-.4,t[2],1.5+Q(),Q()*6,x|0)}
+  // the coarse stone that stops the lens and the arrows, one block for every 1.5 m. it goes into the grid at the very end; the face one sees may not stand in front of it where the lens can hang
+  const LENS=[],LT=new Float32Array(80*112).fill(-99);
+  {const st=1.5,x0=-60,z0=-92,nx=80,nz=112,H=new Float32Array((nx+1)*(nz+1)),J=(i,j)=>{const e=hash2(i*3+1,j*5+2)-.5;return e*.55};
+   const at=(i,j)=>[x0+i*st+(i&&i<nx?J(i,j):0),H[j*(nx+1)+i],z0+j*st+(j&&j<nz?J(j,i):0)];
+   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=x0+i*st+(i&&i<nx?J(i,j):0),z=z0+j*st+(j&&j<nz?J(j,i):0);H[j*(nx+1)+i]=terr(x,z)}
+   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=at(i,j+1),b=at(i+1,j+1),c=at(i+1,j),d=at(i,j),mx=Math.max(a[1],b[1],c[1],d[1]),mn=Math.min(a[1],b[1],c[1],d[1]);LT[j*nx+i]=mn-.5;if(mx<-6)continue;
+     const lo=Math.max(-14,mn-3),hh=mn-.5-lo;if(hh>.2)LENS.push([(a[0]+c[0])/2,lo,(a[2]+c[2])/2,st,hh,st])}}
+  const RK=burn(0,()=>XR.cliff(hold,LT));
+  {const Q=RNG(41);for(const[x,z,h,r,sd]of[[0,-88,78,17,2],[-21,-80,60,10,5],[19,-83,66,11,8],[-38,-72,68,11,4],[37,-74,56,11,9],[-55,-58,60,12,3],[56,-54,66,12.5,7],[-60,-44,54,10,6],[57,-24,56,11,1],[-12,-74,48,5.5,11],[13,-73,45,5,12]]){const t=peak(x,-14,z,h+14,r,sd,.5);if(h<62)pine(t[0],t[1]-.5,t[2],2.2,sd,sd,1)}
+   for(const[x,z,h,r]of[[-47,22,40,8],[-44,40,30,6.4],[-38,52,17,4.6],[46,20,44,8.6],[44,42,26,6],[38,54,15,4.2],[-52,2,58,9],[52,-4,60,9.6],[-30,66,12,3.6],[27,66,20,4.4]]){const t=peak(x,-14,z,h+14,r,(x+z)|0,.5);if(h<50)pine(t[0],t[1]-.4,t[2],1.5+Q(),Q()*6,x|0,1)}
    // pines wherever the face leaves a hand's breadth of ground
-   let n=0;for(let i=0;i<900&&n<26;i++){const x=lerp(-42,42,Q()),z=lerp(-34,22,Q()),h=terr(x,z),e=Math.abs(terr(x+1,z)-h)+Math.abs(terr(x,z+1)-h);if(e>2.6||h<6)continue;let ok=1;for(const f of F){const m=f.t==='s'?0:(f.hw||f.r);if(f.t==='s'){for(let t=0;t<=1;t+=.12)if(hyp(x-lerp(f.x0,f.x1,t),z-lerp(f.z0,f.z1,t))<f.w+2.4&&Math.abs(h-lerp(f.y0,f.y1,t))<7)ok=0}else if(Math.abs(x-f.x)<m+2.6&&Math.abs(z-f.z)<(f.hd||f.r)+2.6)ok=0}if(!ok)continue;pine(x,h-.2,z,.9+Q()*.8,Q()*TAU,i);n++}
+   let n=0;for(let i=0;i<900&&n<26;i++){const x=lerp(-42,42,Q()),z=lerp(-34,22,Q()),h=terr(x,z),e=Math.abs(terr(x+1,z)-h)+Math.abs(terr(x,z+1)-h);if(e>2.6||h<6)continue;let ok=1;for(const f of F){const m=f.t==='s'?0:(f.hw||f.r);if(f.t==='s'){for(let t=0;t<=1;t+=.12)if(hyp(x-lerp(f.x0,f.x1,t),z-lerp(f.z0,f.z1,t))<f.w+2.4&&Math.abs(h-lerp(f.y0,f.y1,t))<7)ok=0}else if(Math.abs(x-f.x)<m+2.6&&Math.abs(z-f.z)<(f.hd||f.r)+2.6)ok=0}if(!ok)continue;Q();Q();burn(6,()=>0);n++}/* the old places, asked for only so that the numbers after them come out the same */
+   burn(0,()=>{const q=RNG(63);RK.ledges(q,26,4.8,4.4,19).forEach((l,i)=>XR.pine(l[0],l[1]-.12,l[2],.95+q()*.75,l[3]+(q()-.5)*.6,i*7+3,l[4]>11?1:0,[0,2,3,1,0][i%5]));XR.bits(RK);
+    // the ropes of the boxes go up to a peg in the stone. where there is no stone in reach the rope was cut
+    for(const[x,y,z]of tie){let w=null;for(const h of[2.3,1.7,3])if(!w){w=RK.wall(x+(q()-.5)*.8,y+h,z+.2,3.6);if(w&&w[4]>.6)w=null}if(!w){k.tube([[x,y,z],[x+.05,y+.10,z+.16],[x+.02,y-.35,z+.30]],.03,4,0x9a8a6a,4);continue}
+     const[u,v,t,a,b,c]=w,e=[u+a*.2,v+b*.2,t+c*.2];k.tube([[u-a*.25,v-b*.25-.02,t-c*.25],[u+a*.34,v+b*.34+.05,t+c*.34]],.065,5,OLD,4);k.tube([[x,y,z],[lerp(x,e[0],.5),lerp(y,e[1],.5)-.07,lerp(z,e[2],.5)],e,[e[0]+.05,e[1]-.45-q()*.5,e[2]+.03]],.032,4,0xa89a78,4)}});
    // houses up on the ledges, far enough off that nobody will ever knock
-   for(const[x,z,ry,tw]of[[31,-8,-.5,0],[36,8,-.6,1],[-36,6,.6,0],[17,-15,-.2,0],[28,-26,-.4,0],[-38,-2,.7,1]]){const y=terr(x,z);loft(x,y+2.2,z,4.4,3.8,2.5,{legs:5,ry,two:tw,lit:.5,c:R()<.5?TILE:TILE2})}
-   k.sub=60;for(const[rr,m,h0,h1,rad,sd,c]of[[88,15,26,58,9,3,[0x7d7a72,0x567a72,0x4c6c86]],[128,17,34,86,14,60,[0x74787a,0x5d7c80,0x577490]],[182,17,44,118,22,120,[0x6c767c,0x64808a,0x60809a]]])for(let i=0;i<m;i++){const a=i/m*TAU+Q()*.3+sd,x=Math.cos(a)*rr*(1+Q()*.16),z=Math.sin(a)*rr*(1+Q()*.16)-6,h=lerp(h0,h1,Q()*Q()*.7+(z<-20?.35:0));if(z>40&&Math.abs(x)<26||x<-50&&rr<150&&Math.abs(z+20)<rr*.3)continue;peak(x,-22,z,h+22,rad*(.7+Q()*.7),sd+i,9,1,3,c)}k.sub=1.7}
+   for(const[x,z,ry,tw]of[[31,-8,-.5,0],[36,8,-.6,1],[-36,6,.6,0],[17,-15,-.2,0],[28,-26,-.4,0],[-38,-2,.7,1]]){const y=terr(x,z);loft(x,y+2.2,z,4.4,3.8,2.5,{legs:9,ry,two:tw,lit:.5,c:R()<.5?TILE:TILE2})}
+   k.sub=60;for(const[rr,m,h0,h1,rad,sd,c]of[[88,15,26,58,9,3,[0x7d7a72,0x567a72,0x4c6c86]],[128,17,34,86,14,60,[0x74787a,0x5d7c80,0x577490]],[182,17,44,118,22,120,[0x6c767c,0x64808a,0x60809a]]])for(let i=0;i<m;i++){const a=i/m*TAU+Q()*.3+sd,x=Math.cos(a)*rr*(1+Q()*.16),z=Math.sin(a)*rr*(1+Q()*.16)-6,h=lerp(h0,h1,Q()*Q()*.7+(z<-20?.35:0));if(z>40&&Math.abs(x)<26||x<-50&&rr<150&&Math.abs(z+20)<rr*.3)continue;peak(x,-22,z,h+22,rad*(.7+Q()*.7),sd+i,1,c)}k.sub=1.7}
+  RK.air();
+  // and what the lens and the arrows run into
+  for(const b of LENS)k.vbox(...b);
 }
 // ------------------------------------------------------------------------------------------------ what 阕城 has to have for the two to meet
 const CABLE=G.CABLE={x:18.3,y:22,z:-19.2};

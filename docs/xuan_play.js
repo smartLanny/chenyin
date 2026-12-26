@@ -74,7 +74,7 @@ G.hook('props',sc=>{const add=(g,cast=1)=>{const m=new T.Mesh(g,G.fadeMat());m.c
     }
   // the seat under the cable, and the boat
   {const k=new G.Kit();k.single=new G.Buf();k.vox=false;k.box(0,-.1,0,1.5,.1,.9,0x7c6350,4);k.box(0,-.16,0,1.6,.08,.16,0x353a44,6);for(const s of[-1,1])k.tube([[s*.7,-.05,0],[s*.5,2.2,0],[0,3.9,0]],.03,5,0xa89a78,4);k.lathe(0,3.8,0,[[.03,0],[.2,.05],[.2,.2],[.03,.25]],8,0x353a44,6);PL.seat=add(k.single.geo());PL.seat.position.set(-38.1,30,-25)}
-  PL.boat=add(skiff());PL.boat.position.set(-3.9,-1.02,58.6);PL.boat.rotation.y=.05},'xuan');
+  PL.boat=add(skiff());PL.boat.position.set(-3.9,-1.88,58.6);PL.boat.rotation.y=.05;G.hulls=G.hulls.filter(h=>h.m.parent&&h.m!==PL.boat);G.hulls.push({m:PL.boat,l:2.75,w:.66});PL.boat.material.uniforms.uFogY={value:-4.6}},'xuan');
 function skiff(){const k=new G.Kit();k.single=new G.Buf();k.vox=false;const n=9,A=[];for(let i=0;i<=n;i++){const t=i/n*2-1,w=.82*Math.pow(1-Math.abs(t)**2.6,.6)+.04;A.push([t*3.1,w,.32*t*t])}const c=hx(0x4a3629),c2=hx(0x7c6350);for(let i=0;i<n;i++){const[a,b]=[A[i],A[i+1]];for(const s of[-1,1]){const P=[[s*a[1]*.7,a[2]-.1,a[0]],[s*b[1]*.7,b[2]-.1,b[0]],[s*b[1],b[2]+.42,b[0]],[s*a[1],a[2]+.42,a[0]]];s>0?k.quad(P[1],P[0],P[3],P[2],c,4):k.quad(...P,c,4);const I=P.map(p=>[p[0]*.93,p[1]+.02,p[2]]);s>0?k.quad(...I,c2,4):k.quad(I[1],I[0],I[3],I[2],c2,4)}k.quad([-a[1]*.7,a[2],a[0]],[a[1]*.7,a[2],a[0]],[b[1]*.7,b[2],b[0]],[-b[1]*.7,b[2],b[0]],c2,4);k.quad([-b[1]*.7,b[2],b[0]],[b[1]*.7,b[2],b[0]],[a[1]*.7,a[2],a[0]],[-a[1]*.7,a[2],a[0]],c2,4)}
   for(const z of[-1.3,.2,1.6])k.box(0,.2,z,1.3,.07,.3,0x5e4636,4);k.tube([[.5,.1,2],[.9,2.4,1.4],[1.1,4.4,.9]],.035,5,0x7f8a5c,4);k.tube([[0,.6,2.9],[0,1.9,2.95]],.035,5,0x4a3629,4);k.lathe(0,1.5,2.7,[[.06,0],[.15,.05],[.17,.17],[.15,.3],[.06,.35]],8,0xd98a45,8,{cap:false});return k.single.geo()}
 const ch=(M,i)=>M.R.doors['lift'+i];
@@ -119,7 +119,7 @@ G.hook('tick',(M,dt)=>{const p=M.p;if(M.rush)return;
 },'xuan');
 G.hook('prop',(M,dt)=>{if(!LF.a)return;const a=LF.a,b=LF.b,T0=34.4,y=LF.y,yb=28-Math.min(28,y)+.0,sw=Math.sin(G.time*1.3)*.02;a.position.set(W.x,y,W.z);a.rotation.z=sw;b.position.set(W.x2,yb,W.z);b.rotation.z=-sw;for(const[c,x,q]of[[LF.ca,W.x,y],[LF.cb,W.x2,yb]]){c.position.set(x,q+2.3,W.z);c.scale.y=Math.max(.1,T0-q-2.3)}
   for(const f of FALL){f.m.visible=!f.done;f.d.visible=!!f.done;if(!f.done){f.m.position.y=f.y+f.h-(f.t?f.dy||0:0);const w=f.t?.12*Math.sin(f.t*40):.035*Math.sin(G.time*.9+f.x);f.m.rotation.z=f.r.rotation.z=w}}
-  if(PL.boat){PL.boat.position.y=-1.02+Math.sin(G.time*1.1)*.05;PL.boat.rotation.z=Math.sin(G.time*.63)*.03}
+  if(PL.boat){PL.boat.position.y=-1.88+Math.sin(G.time*1.1)*.05;PL.boat.rotation.z=Math.sin(G.time*.63)*.03}
   if(PL.seat&&!PL.cable){PL.seat.position.set(-38.1,30,-25);PL.seat.rotation.y=PI/2}},'xuan');
 // ---------------------------------------------------------------- the first time the boat comes in: from the water, up the face, to the gate
 {let C=null;const body=document.body,L=[[0,4.6,[7.5,1.2,61,-1,7,20,58],[4.5,7,53,-2,17,4,56]],[4.6,5.4,[-19,17,33,-1,20,4,52],[-9,33,18,0,33,-26,46]],[10,3.4,[2.6,4.2,64.5,0,9,30,58],[.2,2.6,62.2,0,1.6,50,58]]],T=13.4;

@@ -125,7 +125,7 @@ const rewrite=M=>{const f=F(M),R=M.R,lv={...R.lv},sum=lv.vit+lv.str+lv.end,cost=
   on('[data-m]',b=>{const k=b.dataset.m;if(lv[k]){lv[k]--;draw()}});on('[data-p]',b=>{if(left){lv[b.dataset.p]++;draw()}});const out=()=>{ui.close();G.mkCut=1;ui.dip()};on('[data-x]',out);on('[data-ok]',()=>{if(!ok){ui.toast(left?'还有 '+left+' 笔没落':same?'跟原来一样':'遗声不够');return}if(cost)R.souls-=cost;else f.rw=(f.rw||0)+1;Object.assign(R.lv,lv);M.refit();M.p.hp=Math.min(M.p.hp,M.p.hpM);M.save();G.sfx&&G.sfx.pillar&&G.sfx.pillar(M.p);out();ui.toast('名字重新写过了')})};draw()};
 
 // ================================================================= the bell-founder and the one under the quilt
-const SIT=G.IDLE.palmbell,PAT=P({...SIT,c:[.44,.1,0],hd:[.18,.05,0],w:[-.02,-.36,.46],k:4}),HAND=P({...SIT,w:[-.05,-.26,.4],lh:[.07,-.26,.4],hd:[.3,0,0],c:[.24,0,0]}),FACE=P({...SIT,w:[-.05,-.02,.24],lh:[.06,-.02,.24],d:[.2,.9,.1],hd:[.5,0,0],c:[.5,0,0]}),RISE=P({...SIT,hd:[-.14,0,0],c:[.06,0,0]}),LOW=P({...SIT,hd:[.3,0,0],c:[.4,0,0]});
+const SIT=G.IDLE.palmbell,PAT=P({...SIT,c:[.44,.1,0],hd:[.18,.05,0],w:[-.02,-.36,.46],k:4}),HAND=P({...SIT,w:[-.05,-.26,.4],lh:[.07,-.26,.4],hd:[.3,0,0],c:[.24,0,0]}),FACE=P({...SIT,w:[-.10,.06,.40],lh:[.12,.06,.40],d:[.2,.9,.1],hd:[.5,0,0],c:[.30,0,0]}),RISE=P({...SIT,hd:[-.14,0,0],c:[.06,0,0]}),LOW=P({...SIT,hd:[.3,0,0],c:[.4,0,0]});
 SET.zhM=[SET.mnd[0]-1.35,1,SET.mnd[2]-.35,1.15];
 const zhS=M=>F(M).zh||0,COT=[9.76,3.34,37.0,11.05,2.44,36.76];
 G.folk({id:'zh',n:'铸钟匠',k:'zhuz',r:2.7,at:()=>zhS(G.run)>=4?SET.zhM:SET.zh,when:()=>!H.who,
@@ -164,9 +164,10 @@ G.folk({id:'lao',n:'老船工',k:'lao',r:1.95,at:()=>H.who==='lao'?LAOW:BUR&&BUR
  talk(M,a){const f=F(M);
   if(dawn(M)&&!f.lao_d){f.lao_d=1;return[{t:'总算有人，站着上我的船。',pose:SEA},'不急。天亮了，水路好走。']}
   if(!f.lao){f.lao=1;return['上岸啦。这条船只管来，不管回。',...(M.id==='du'?['……师弟。锚还沉吗？']:[]),{t:'绳上五个结。一个结，是一个我送上岸的。',pose:KNOT},'没有一个回来坐过船。',{t:'你是第六个。结我先不打。',pose:KNOT}]}
+  if(f.lkT&&!f.lao_k&&!f.k.zhong&&!won(M,'dang')){f.lao_k=1;return['去空冢的船，我上了锁。底下那东西认坟，不认人。','钥匙在名册塔顶上。先走得到那儿，再说回去。']}
   if(won(M,'shades')&&f.lao<2){f.lao=2;return['五个都见着了？','……到底还是没走远。',{t:'这绳子，我替他们解了吧。一个，两个……',pose:KNOT},{t:'第六个，你自己留着。上头要是站不稳，喊我一声。锚我带着。',pose:KNOT}]}
   if(won(M,'mu')&&!f.lao_x){f.lao_x=1;return['风停了。那条旧船撑得出去了。','往西，是悬关。那边的人不往土里埋，棺材挂在崖上。',{t:'我不去。我那根绳子，有一个结是在那儿打的。',pose:KNOT}]}
-  return turn(f,'lao_n',[[{t:'第六个结，我先不打。',pose:KNOT}],won(M,'dang')?['空冢那位，你把它放倒了？','守了三百年空坟。也该歇了。']:!(f.k&&f.k.zhong)?['去空冢的船，我上了锁。底下那东西认坟，不认人。','钥匙在名册塔顶上。先走得到那儿，再说回去。']:['钥匙拿到了？架子上六个钉子，这下全空了。','船认得路。你坐稳就行。'],['撑船不难。难的是等。'],...(f.lao>1?[['夜里绳子轻了，我反倒睡不着。']]:[])])}});
+  return turn(f,'lao_n',[[{t:'第六个结，我先不打。',pose:KNOT}],won(M,'dang')?['空冢那位，你把它放倒了？','守了三百年空坟。也该歇了。']:!(f.k&&f.k.zhong)?f.lao_k?['塔上风大。钥匙还挂在那儿，没人去拿。']:['去空冢的船，我上了锁。底下那东西认坟，不认人。','钥匙在名册塔顶上。先走得到那儿，再说回去。']:['钥匙拿到了？架子上六个钉子，这下全空了。','船认得路。你坐稳就行。'],['撑船不难。难的是等。'],...(f.lao>1?[['夜里绳子轻了，我反倒睡不着。']]:[])])}});
 
 // ================================================================= small things lying about
 const PK=[{k:'lock',x:-2.6,y:-6,z:60.9,when:f=>(f.zh||0)<2},{k:'p2',x:-22.1,y:-6,z:70.4,when:f=>!f.g2},{k:'p3',x:-14.5,y:18,z:-7.1,when:f=>!f.g3}];

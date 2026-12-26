@@ -35,17 +35,18 @@
 
 ## 已知不足
 
-- 还没在真的 iPhone 上量过帧率和发热。一帧大约 38 万到 78 万个三角形，旧手机可能会卡，可以在设置里把画质调成“流畅”。
-- 跑动时裙摆和腿的边缘还有少量毛点。
+- 还没在真的 iPhone 上量过帧率和发热。一帧大约 20 万到 60 万个三角形，打头目时没有算在内，旧手机可能会卡，可以在设置里把画质调成“流畅”。
+- 电脑上能用键盘玩，还不能用鼠标打。界面是给手机做的，在大屏上字和按钮偏小。
+- 石犁、渡、烛跑动时，手臂有时会穿出外衣。头发和胡子近看像一条条剪纸。
+- 抱钟人还是旧模型，两只手是现在最弱的一块。
+- 竖屏打头目时，名字和血条有时会压住对方的头。
 - 难度只用电脑模拟的玩家量过，没有请人系统地试过。
 - 还没有人仔细听过音效在实战里混在一起的效果。
-- 连战里还没有第二座城悬关的头目、新手关的当圹和路上的入侵者。
+- 连战里还没有第二座城悬关的头目和新手关的当圹。
 
 ## 参与修改
 
-**第三版在 [`next` 分支](https://github.com/smartLanny/chenyin/tree/next)上接着做，改动请从那里开工，PR 也提到 `next`。** 先看那边的 [HANDOFF.md](https://github.com/smartLanny/chenyin/blob/next/HANDOFF.md)（做到哪了、怎么发布）和 [TASKS.md](https://github.com/smartLanny/chenyin/blob/next/TASKS.md)（要做的事）。
-
-写给人和 AI 助手的说明在 [AGENTS.md](AGENTS.md)，加地图、头目、人物的接口在 [DEVELOPING.md](DEVELOPING.md)。没有编译步骤，改完刷新就能看。
+接手先看 [HANDOFF.md](HANDOFF.md)，要做的事在 [TASKS.md](TASKS.md)。源码地图和测试在 [AGENTS.md](AGENTS.md)，加地图、头目、人物的接口在 [DEVELOPING.md](DEVELOPING.md)。没有编译步骤，改完刷新就能看。
 
 ```
 npm ci

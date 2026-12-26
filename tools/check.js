@@ -17,13 +17,16 @@ for (const u of refs) {
   else if (!docs.includes(u.split(/[?#]/)[0])) fail('路径', `index.html 写了 ${u}，docs/ 里没有`);
 }
 const lazy = ['sfx.js'];
-for (const f of docs) if (/\.(js|css)$/.test(f) && !refs.includes(f) && !lazy.includes(f)) fail('路径', `docs/${f} 没有被 index.html 用到`);
+for (const f of docs) if (/\.(js|css)$/.test(f) && !refs.some(u => u.split(/[?#]/)[0] === f) && !lazy.includes(f)) fail('路径', `docs/${f} 没有被 index.html 用到`);
 if (!docs.includes('.nojekyll')) fail('路径', 'docs/.nojekyll 不见了');
 for (const f of docs) if (/\.(js|css|html)$/.test(f) && !PACKED.includes(f)) {
   const t = read(path.join(DOCS, f)).replace(/data:[^"')]+/g, '');
   for (const m of t.matchAll(/(?:https?|wss?):\/\/[^\s"'`)]+/g)) if (!m[0].startsWith('http://www.w3.org/')) fail('外链', `docs/${f}: ${m[0]}`);
   for (const m of t.matchAll(/url\(\s*["']?(\/[^)"']*)|["'`](\/{1,2}[\w.-]+(?:\/[\w.-]+)*\.\w{2,5}|\/\/[\w-]+\.\w[^"'`]*)["'`]|\b(?:src|href)\s*=\s*["'`](\/[^"'`]*)/g)) fail('路径', `docs/${f} 要用相对路径: ${m[1] || m[2] || m[3]}`);
 }
+
+const { old, html: want } = require('./stamp').stamp();
+if (old !== want) fail('指纹', 'docs/ 改过了，index.html 里的指纹还是旧的，运行 node tools/stamp.js');
 
 // 2 语法
 for (const f of all) if (/\.m?js$/.test(f)) try { execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' }); } catch (e) { fail('语法', rel(f) + '\n' + String(e.stderr).split('\n').slice(0, 5).join('\n')); }

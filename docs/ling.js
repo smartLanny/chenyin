@@ -171,7 +171,7 @@ G.MINDS.ling=class{
   wake(dt){const a=this.a,T=this.T+=dt,E=a.rig.eyes,h=a.ho;still(a);h.tv=0;
     if(T>.55&&!this.w1){this.w1=1;G.introCam(a);a.asleep=0;h.lit=.5;G.light(a.x,a.y+1.6,a.z,[2.2,1.2,.45],10,.7,1.8);G.sfx&&G.sfx.flare&&G.sfx.flare(a,.5)}
     if(T>1.05&&!E[0]){E[0]=1;a.rig.world(2,0,.09,.16,V);G.spark(V.x,V.y,V.z,0,0,0,.3,1.7,[2,1.3,.4],0);G.sfx&&G.sfx.tele(a)}
-    if(T>1.65&&!E[1]){E[1]=1;a.rig.world(2,0,.19,.16,V);G.spark(V.x,V.y,V.z,0,0,0,.3,2.1,[2.2,1.4,.4],0);G.sfx&&G.sfx.tele(a);G.setLock(a,1)}
+    if(T>1.65&&!E[1]){E[1]=1;a.rig.world(2,0,.24,.11,V);G.spark(V.x,V.y,V.z,0,0,0,.3,2.1,[2.2,1.4,.4],0);G.sfx&&G.sfx.tele(a);G.setLock(a,1)}
     if(T>1.9&&!this.w2){this.w2=1;h.rig.to(SHY,9);a.shy=.5;G.sfx&&G.sfx.neigh&&G.sfx.neigh(a)}
     if(T>2.35||a.hp<a.hpM){E[0]=E[1]=1;a.asleep=0;this.wk=1;this.w1=this.w2=0;G.setLock(a,1);this.pl={k:'charge',n:1};this.cd=0}}
   hitStone(){this.pl=null;this.cd=1.2}

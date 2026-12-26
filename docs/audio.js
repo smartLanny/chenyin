@@ -108,7 +108,7 @@ S.die=a=>{const q=at(a,26);if(!q)return;const h=a.s>1.2?1.5:1;noise(q.t,.3*q.v,.
 S.aggro=a=>{const q=at(a,20);if(!q||lim('ag',.6))return;organ(TONE[a.id]+7,q.t,.22,.035*q.v,wReed,{bus:sfx,gl:.7,wet:.5,pan:q.p})};
 S.rage=a=>{const q=at(a,50);if(!q)return;for(const m of[38,39,45,51])organ(m,q.t,1.5,.09,wReed,{bus:sfx,gl:.8,wet:.7})};
 S.bossDie=()=>{const q=at(null);if(!q)return;for(const[i,m]of[38,50,57,62,66,69,74].entries())organ(m,q.t+.3+i*.06,3.2,.05,wPrin,{bus:sfx,wet:.9,a:.12})};
-let ch=0,chT=0;S.note=v=>{const q=at(null);if(!q)return;if(q.t-chT>1.1)ch=0;chT=q.t;const sc=[74,77,79,81,84,86,89,91,93,96];fork(sc[Math.min(9,ch++)],q.t,.06,.8,{bus:sfx,wet:.4});if(v>1)fork(sc[Math.min(9,ch)]+12,q.t+.05,.04,.8,{bus:sfx,wet:.4})};
+let ch=0,chT=0;S.note=()=>{const q=at(null);if(!q)return;const old=q.t-chT<1.1;chT=q.t;if(!old)noise(q.t,.030,.42,820,.6,{f2:380,wet:.55})/* one breath for all of them, without a tone */};
 S.pillar=p=>{const q=at(p,60);if(!q)return;for(const[i,m]of[50,57,62,66,69].entries())organ(m,q.t+i*.05,1.5,.05*Math.max(.35,q.v),wPrin,{bus:sfx,wet:.8})};
 S.phase=k=>{A.section(k);const q=at(null);if(!q)return;const C={hunt:[50,57,62],ev:[50,57,62,65],boss:[38,45,50,51],tide:[38,50,57,58,62]}[k]||[50];for(const[i,m]of C.entries())organ(m,q.t+i*.07,1.6,.05,wPrin,{bus:sfx,wet:.9})};
 S.ui=(m=81)=>{const q=at(null);if(q)fork(m,q.t,.05,.5,{bus:sfx,wet:.25})};

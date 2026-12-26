@@ -59,7 +59,7 @@ G.GLOW.ding=[2.0,1.25,.5];
 const Q=(w,d,c,o={})=>P({w,d,c,...o});
 G.IDLE.wuzhu=Q([-.36,-.10,.10],[-.12,.86,-.50],[.10,.12,0],{hd:[-.12,0,0],h:[0,-.10,0],fw:1});
 G.RUN.wuzhu=Q([-.38,-.12,.08],[-.15,.8,-.58],[.22,.1,0],{hd:[-.16,0,0],h:[0,-.12,0],fw:.9});
-const FREE=Q([-.24,-.42,.36],[-.52,.62,.42],[.30,.10,0],{hd:[-.22,0,0],h:[0,-.18,0],fw:1.3}),
+const FREE=Q([-.24,-.42,.36],[-.52,.62,.42],[.30,.10,0],{lh:[.33,-.42,.30],hd:[-.22,0,0],h:[0,-.18,0],fw:1.3}),
  PULL=Q([-.44,-.52,-.02],[-.10,-.98,.12],[-.30,.10,.04],{hr:[-.16,.1,0],hd:[.20,0,0],lh:[.10,.06,.60],h:[0,-.24,-.14],fw:1.7}),
  LOOK=Q([-.42,-.56,.10],[-.08,-.98,.16],[.34,.10,0],{hd:[.50,.28,0],lh:[.16,-.20,.50],h:[0,-.10,0],fw:.9}),
  OPEN=Q([-.42,-.56,.10],[-.08,-.98,.16],[.10,.05,0],{hd:[.30,.20,0],lh:[.34,-.16,.46],h:[0,-.08,0],fw:.9}),
@@ -72,7 +72,8 @@ const ACT=[
  [Q([-.44,-.22,-.40],[-.02,.10,1],[.18,-.55,0],{hr:[.05,-.3,0],hd:[-.15,.5,0],h:[0,-.2,-.2],fw:1.7}),Q([-.16,-.14,.72],[.02,.02,1],[.46,.25,0],{hr:[.12,.2,0],hd:[-.35,-.1,0],h:[0,-.24,.28],fw:1.9}),Q([-.2,-.22,.6],[.02,-.06,1],[.44,.2,0],{hr:[.1,.2,0],hd:[-.3,-.1,0],h:[0,-.26,.22],fw:1.8})],
  [UPL,DNL,DNL],[UPL,DNL,DNL],
  [Q([-.62,-.12,-.30],[-.75,.05,-.62],[.12,-.95,0],{hr:[0,-.5,0],hd:[-.1,.6,0],h:[0,-.22,0],fw:1.4}),Q([-.60,-.16,.24],[-.92,-.08,.35],[.22,-.2,0],{hd:[-.2,.2,0],h:[0,-.24,0],fw:1.6}),Q([-.1,-.3,.56],[.5,-.1,.85],[.34,.3,0],{hd:[-.2,0,0],h:[0,-.24,0],fw:1.6})]];
-const two=(L,o)=>L.map(p=>{const r={...p,...o};delete r.lh;return r});
+// one hand on the shaft; the other keeps the balance, clear of the belly
+const two=(L,o)=>L.map((p,i)=>({...p,lh:[[.36,-.30,.20],[.34,-.34,.42],[.38,-.36,.24]][i],...o}));
 ACT[7]=two(ACT[2]);ACT[8]=two(ACT[0]);ACT[9]=two(ACT[1]);ACT[10]=two(ACT[2]);ACT[12]=two(ACT[2]);
 ACT[11]=[Q([-.42,-.40,-.30],[-.25,-.1,-.96],[.52,.62,0],{hr:[.2,.4,0],hd:[-.1,-.5,0],lh:[.30,-.28,.42],h:[0,-.34,-.26],fw:1.9}),Q([-.44,-.34,-.40],[-.25,.1,-.96],[.92,.85,0],{hr:[.28,.5,0],hd:[-.35,-.7,0],lh:[.24,-.20,.44],h:[0,-.32,.32],fw:1.9}),Q([-.4,-.4,.0],[-.25,.3,-.9],[.5,.3,0],{hr:[.1,.2,0],hd:[-.3,-.2,0],lh:[.4,-.4,.2],h:[0,-.28,.1],fw:1.7})];
 const SPIN=P(ACT[6][1]),DUCK=Q([-.3,-.5,.2],[-.3,.7,-.6],[.62,0,0],{hr:[.2,0,0],hd:[-.4,0,0],h:[0,-.5,0],fw:1.5});
@@ -167,5 +168,5 @@ G.CURSES.grip={n:'不撒手',c:[1.7,1.1,.45],from:'五丁·末',up:'蓄力的时
 G.hook('run',()=>{putBack();CH.loose=0},'xuan');
 G.hook('prop',(M,dt)=>{if(!CH.m)return;const B=M&&M.bs&&M.bs.ding,a=B&&B.a,on=a&&!(M.R.boss.ding);if(!a&&!CH.loose||M&&M.R.boss.ding&&!CH.loose){boxTick(dt,null);CH.m.visible=false;return}CH.m.visible=true;
   if(CH.loose>0){CH.loose+=dt;const u=CH.loose/1.25;if(u>=1){CH.m.visible=false;return}const k=u*u;CH.lay(CH.hx,lerp(CH.hy,WD.y+.1,Math.min(1,u*5)),CH.hz,HOLE.x,HOLE.y,HOLE.z,1.9,k*.985);return}
-  if(!a||!a.vis&&hyp(M.p.x-a.x,M.p.z-a.z)>60)return;a.rig.world(5,0,-.16,.03,V2);const d=hyp(V2.x-HOLE.x,V2.z-HOLE.z),y=a.ai&&a.ai.yk||0;CH.hx=V2.x;CH.hy=V2.y;CH.hz=V2.z;const sag=clamp((TETH+1-d)*.24,.12,2.6)*(1-.8*Math.min(1,y))+(y>0?Math.sin(G.time*44)*.10*y:0);CH.lay(V2.x,V2.y,V2.z,HOLE.x,HOLE.y,HOLE.z,sag)},'xuan');
+  if(!a||!a.vis&&hyp(M.p.x-a.x,M.p.z-a.z)>60)return;a.rig.world(5,-.025,-.076,-.006,V2);const d=hyp(V2.x-HOLE.x,V2.z-HOLE.z),y=a.ai&&a.ai.yk||0;CH.hx=V2.x;CH.hy=V2.y;CH.hz=V2.z;const sag=clamp((TETH+1-d)*.24,.12,2.6)*(1-.8*Math.min(1,y))+(y>0?Math.sin(G.time*44)*.10*y:0);CH.lay(V2.x,V2.y,V2.z,HOLE.x,HOLE.y,HOLE.z,sag)},'xuan');
 }

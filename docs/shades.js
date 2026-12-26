@@ -110,9 +110,9 @@ class Five extends Shade{
   intro(){}
   // whatever else lies down here lies still while they stand
   hush(){const M=G.run;for(const w of G.winds)if(w.b==='shades')G.windOn(w,true);for(const f of M.foes){const b=f.a;if(b&&!b.dead&&b.y<-4){b.dead=true;b.state='dead';b.t=0;b.mv=null;b.trail.on=false;b.vx=b.vz=0;if(G.P.lock===b)G.setLock(null)}}}
-  start(){const a=this.a;this.hush();if(G.faceCam)G.faceCam(Math.atan2(C[0]+2.2-G.P.x,C[2]+2-G.P.z)+PI,2.8);this.T=0;this.on=1;this.i=-1;this.line=[...a.kin,a];G.setLock(null);G.audio.section('off');a.name='五影';G.sfx&&G.sfx.draft&&G.sfx.draft(a)}
+  start(){const a=this.a;this.hush();if(G.faceCam)G.faceCam(Math.atan2(C[0]+2.2-G.P.x,C[2]+2-G.P.z)+PI,2.8);this.T=0;this.on=1;this.i=-1;this.line=[...a.kin,a];G.setLock(null);G.introCam({x:C[0]+3.4,y:C[1],z:C[2],ly:C[1],s:1,def:{hd:2.3}},4,1);G.audio.section('off');a.name='五影';G.sfx&&G.sfx.draft&&G.sfx.draft(a)}
   // the next one steps down off the wall
-  step(){const b=this.line[++this.i];G.run.boss=b;b.act=true;b.name=this.i<4?`五影 ${'一二三四'[this.i]}  ${WN[b.def.base]}`:'五影  你';if(this.i===0)G.audio.section('boss');if(this.i<4){b.ai.come();smoke(b,24)}else this.rise0();G.setLock(b,1);G.sfx&&G.sfx.pillar&&G.sfx.pillar(b)}
+  step(){const b=this.line[++this.i];G.run.boss=b;b.act=true;b.name=this.i<4?`五影 ${'一二三四'[this.i]}  ${WN[b.def.base]}`:'五影  你';if(this.i===0)G.audio.section('boss');if(this.i<4){b.ai.come();smoke(b,24)}else this.rise0();if(this.i===0)G.introCam(b,1.9);else G.setLock(b,1);G.sfx&&G.sfx.pillar&&G.sfx.pillar(b)}
   rise0(){const a=this.a,p=G.P;G.audio.section('off');a.hide=0;a.still=0;a.thin=1;this.rise=0;a.x=C[0];a.z=C[2];const d=hyp(p.x-C[0],p.z-C[2]);if(d<2.4){const[x,z]=rim(p.x+(p.x-C[0]||.1)/d*-3.6,p.z+(p.z-C[2]||.1)/d*-3.6,8.4);a.x=x;a.z=z}a.y=a.ly=G.ground(a.x,a.z,a.y,1.5,1.5)??a.y;a.yaw=Math.atan2(p.x-a.x,p.z-a.z);if(a.cape)a.cape.init=false;G.ringFx(a.x,a.y,a.z,.2,5,1.4,[1.2,.85,.35],.5)}
   kinDown(v){if(!this.line||v!==this.line[this.i])return;this.wait=1.15;G.setLock(null);const n=this.line[this.i+1];G.shots.length=0;G.sfx&&G.sfx.bell&&G.sfx.bell(v);
     // what he was made of goes over to the next
@@ -145,7 +145,7 @@ class Five extends Shade{
 for(const k in ST){G.MINDS['sh_'+k]=Shade;G.MINDS['me_'+k]=Five}
 // ---------- where they are, and what the water does
 const SP=[[111,'xun'],[71,'shi'],[31,'du'],[351,'zhu']],pid=()=>G.run&&G.run.id||G.P&&G.P.id||'xun';
-G.BOSSES.shades={id:'shades',ord:3,n:'五影',get k(){return'me_'+pid()},x:C[0],y:C[1],z:C[2],yaw:-PI/2,c:[C[0],C[2]],in:[9.6,-6.5,68,PI/2],back:[4.2,-6.3,67],curse:'shade',line:'你来之前，已经来过五个人',word:'',down:'影子散了',rem:[17.5,-6.5,70.5],sr:7.6,qr:13.5,open:1,lazy:1,view:'five',
+G.BOSSES.shades={id:'shades',ord:3,n:'五影',get k(){return'me_'+pid()},x:C[0],y:C[1],z:C[2],yaw:-PI/2,c:[C[0],C[2]],in:[9.6,-6.5,68,PI/2],back:[4.2,-6.3,67],curse:'shade',line:'你来之前，已经来过五个人',word:'',down:'影子散了',rem:[17.5,-6.5,70.5],sr:7.6,qr:13.5,open:1,lazy:1,view:'five',cut:[C[0],C[2],11,1,1],
   get kin(){const me=pid();return SP.map(([d,k])=>{const a=d*PI/180,x=C[0]+Math.cos(a)*8,z=C[2]+Math.sin(a)*8;return['sh_'+(k===me?'jiang':k),x,z,Math.atan2(C[0]-x,C[2]-z)]})}};
 G.CURSES.shade={n:'影从',c:[1.5,1.1,.45],from:'五影',up:'你打中的每一下，影子跟着再打一下，伤害是两成五',down:'每次喝息，影子分走三分之一',line:'他们也以为自己是最后一个来的。'};
 // the Hush goes down for them and comes back when nobody is looking

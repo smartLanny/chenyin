@@ -9,7 +9,7 @@ const look=V3(),cpos=V3(),tgt=V3(),fwd=V3(),tmp=V3();
 let hvK=0,hv0=0,lkA=9,rimK=0,ofs=0,ofS=1,swg=0,cyV=0,exD=0,exP=0;let cy=0,cp=0,lkT=9,snap=true,zk=1,zt=0,zv=1,clr=1,lift=0,hot=0,intro=0,sw=0,mk=0,placeA=null,placeT=0;G.camYaw=0;let rk=0,rw=0,snap0=false,tk=0,mc0=false;const tcp=V3(),tct=V3(),tq=V3(),tr=V3();
 // a camera behind the shoulder: [pitch, distance, field of view]
 const VIEW={go:[.29,10,60],fight:[.4,10.8,60],boss:[.36,14.6,62],duel:[.33,11.4,60],yard:[.42,11.8,62],five:[.36,12.2,60],ride:[.38,14.2,63],robe:[.25,14.6,64]},VIEWL={go:[.25,7.4,48],fight:[.32,8.2,48],boss:[.27,11.4,50],duel:[.25,8.8,48],yard:[.36,7.6,57],five:[.27,9.2,48],ride:[.27,10.6,51],robe:[.17,12.6,56]};let vw=[...VIEW.go];
-G.inFight=()=>hot>0;let fcW=0,fcT=0;G.faceCam=(w,t)=>{fcW=w;fcT=t};G.zoomTo=(k,t)=>{zk=k;zt=t};G.introCam=b=>{intro=2.1;G.setLock(b,1)};
+G.inFight=()=>hot>0;let fcW=0,fcT=0;G.faceCam=(w,t)=>{fcW=w;fcT=t};G.zoomTo=(k,t)=>{zk=k;zt=t};let ent=null,entL=null,entK=0,tilt=0;const eps=V3(),etg=V3();G.introCam=(b,T=2.3,free)=>{intro=2.1;if(!free)G.setLock(b,1);ent={a:b,t:0,T}};
 G.snapCam=()=>{const p=G.P;if(p){cy=p.yaw+PI;cp=0;snap=true;lkT=9}};
 G.threat=()=>{const p=G.P;return G.actors.some(a=>a.mon&&!a.dead&&!a.gone&&a.ai&&a.ai.tg&&hyp(a.x-p.x,a.z-p.z)<15&&Math.abs(a.y-p.y)<4)};
 // ---- lock-on
@@ -23,7 +23,8 @@ G.look=(dx,dy)=>{const p=G.P;if(p&&p.lock){sw+=dx;if(Math.abs(sw)>64){G.cycleLoc
 // how far the lens can back away before it meets stone
 // stone also means the inside of a stair or a terrace, which is hollow in the model
 let nearF=[],nfT=0,xc=null,xk=0;const xp=V3(),xm=V3();const buried=(x,y,z)=>{for(const f of nearF){const b=f.bb;if(x<b[0]||x>b[1]||z<b[2]||z>b[3]||!G.inF(f,x,z))continue;const t=G.yF(f,x,z);if(y<t+(t>G.P.ly+.8?1.7:.25)&&y>t-7)return true}return false};
-const clearTo=(ox,oy,oz,pi,D,w=cy)=>{const c=Math.cos(pi),dx=Math.sin(w)*c,dy=Math.sin(pi),dz=Math.cos(w)*c;let run=0,ok=D;for(let d=.9;d<=D+.31;d+=.3){if(buried(ox+dx*d,oy+dy*d,oz+dz*d))return Math.min(ok,d-.45);if(G.solid(ox+dx*d,oy+dy*d,oz+dz*d)){if(++run===1)ok=d-.45;if(run>3)return ok}else run=0}return run?ok:D};
+// in a master's ring the stone outside it is not drawn on the side of the lens (uAr): there the lens may hang behind a wall, only not in one
+let ringC=null;const clearTo=(ox,oy,oz,pi,D,w=cy)=>{const c=Math.cos(pi),dx=Math.sin(w)*c,dy=Math.sin(pi),dz=Math.cos(w)*c;let run=0,ok=D,en=0;for(let d=.9;d<=D+.31;d+=.3){const x=ox+dx*d,z=oz+dz*d;const u=buried(x,oy+dy*d,z);if(ringC&&hyp(x-ringC[0],z-ringC[1])>ringC[2]+.1){if(!ringC[4]&&(u||G.solid(x,oy+dy*d,z)))en=en||d-.45;else en=0;run=0;continue}if(u)return Math.min(ok,d-.45);if(G.solid(x,oy+dy*d,z)){if(++run===1)ok=d-.45;if(run>3)return ok}else run=0}return Math.min(run?ok:D,en||D)};
 function camGame(dt){const p=G.P,M=G.run,land=innerWidth>innerHeight;lkT+=dt;if(G.menuCam){mk=G.mkCut?1:damp(mk,1,6,dt)}else{if(mc0&&mk>.3){mk=0;G.ui.dip()}mk=damp(mk,0,8,dt)}mc0=!!G.menuCam;G.mkCut=0; // out of a page the lens is simply back, it does not sweep through whatever stands there
 
   if(p.lock&&(!lockable(p.lock,p.lock.boss?40:19)||p.dead))G.setLock(null);const L=p.lock,B=L&&L.boss?L:null;
@@ -40,32 +41,55 @@ function camGame(dt){const p=G.P,M=G.run,land=innerWidth>innerHeight;lkT+=dt;if(
   if(L&&!p.dead){const dx=L.x-p.x,dz=L.z-p.z,d=hyp(dx,dz)||1,k=Math.min(d*(B?.36:.3),B?4:2.6)/d*Math.max(0,-(dx*Math.sin(cy)+dz*Math.cos(cy))/d);tx=p.x+dx*k;tz=p.z+dz*k;ty+=clamp(L.y-p.y,-1.5,1.5)*.3+(B?.8+intro*.35:0);eT+=clamp(d-5,0,7)*.42}
   exD=snap?eT:damp(exD,eT,2.6,dt);D+=exD;
   snap0=snap;if(snap){look.set(tx,ty,tz);clr=1;lift=0;ofs=0;swg=0}else{look.x=damp(look.x,tx,9,dt);look.z=damp(look.z,tz,9,dt);look.y=damp(look.y,ty,6,dt)}
+  // how much more than the picture holds lies between your feet and the top of his head, as an angle, for a lens at this slope and distance
+  const fitL=land?.72:.6,fitF=.56,over=(pi,d,w)=>{const b=B.def.titan?null:B;if(!b)return-1;const F=Math.tan(vw[2]*PI/360),c=Math.cos(pi)*d,sx=Math.sin(w),sz=Math.cos(w),X=look.x+sx*c,Z=look.z+sz*c,Y=look.y+Math.sin(pi)*d;return Math.atan2(Y-p.ly,Math.max(.3,(X-p.x)*sx+(Z-p.z)*sz))-Math.atan2(Y-b.ly-(b.def.hd||2.05*b.s),Math.max(.3,(X-b.x)*sx+(Z-b.z)*sz))-Math.atan(fitF*F)-Math.atan(fitL*F)};
   // with your back to the rim of a ring the lens would hang outside and show the roofs below: it climbs and comes in instead
-  {const q=MB&&MB.D&&MB.D.cut;let o=0;if(q){const c=Math.cos(pitch)*D,w=cy+ofs;o=clamp((hyp(look.x+Math.sin(w)*c-q[0],look.z+Math.cos(w)*c-q[1])-q[2]-.5)/5.5)}rimK=snap?o:damp(rimK,o,2,dt);pitch=Math.min(1.15,pitch+rimK*(land?.2:.34));D*=1-rimK*(land?.08:.15)}
+  {const q=MB&&MB.D&&MB.D.cut;let o=0;if(q&&q[3]!==0){const c=Math.cos(pitch)*D,w=cy+ofs;o=clamp((hyp(look.x+Math.sin(w)*c-q[0],look.z+Math.cos(w)*c-q[1])-q[2]-.5)/5.5)}rimK=snap?o:damp(rimK,o,2,dt);D*=1-rimK*(land?.08:.15);let to=Math.min(1.15,pitch+rimK*(land?.2:.34));
+    // but never so steep that your feet go under the buttons or his head behind his own name
+    if(B&&over(to,D,cy+ofs)>0){let a=Math.min(pitch,vw[0]),b=to;for(let i=0;i<7;i++){const m=(a+b)/2;if(over(m,D,cy+ofs)>0)b=m;else a=m}to=Math.max(a,Math.min(pitch,to))}pitch=to}
   // if stone is in the way, climb a little first, then come closer
-  let bl=0,bc=0,bw=0;const tryW=w=>{let l0=0,c0=0;for(const l of[0,.2,.42,.68]){const c=clearTo(look.x,p.ly+1.4,look.z,Math.min(1.25,pitch+l),D,cy+ofs+w);if(c>c0+.9||c>=D-.01&&c0<D-.01){c0=c;l0=l}if(c0>=D-.01)break}return[c0,l0]};
+  const ind=p.z>179&&G.city==='que';/* down in the grave: no climbing over the walls */let bl=0,bc=0,bw=0;ringC=MB&&MB.D&&U.uAr.value.w>.6&&MB.D.cut||null;const tryW=w=>{let l0=0,c0=0;for(const l of ind?[0]:[0,.2,.42,.68]){const c=clearTo(look.x,p.ly+1.4,look.z,Math.min(1.25,pitch+l),D,cy+ofs+w);if(c>c0+.9||c>=D-.01&&c0<D-.01){c0=c;l0=l}if(c0>=D-.01)break}return[c0,l0]};
   [bc,bl]=tryW(0);if(bc<5.4){const g0=Math.sign(swg)||1;for(const w of[.4,-.4,.8,-.8,1.2,-1.2]){const[c,l]=tryW(w*g0);if(c>bc+1.3){bc=c;bl=l;bw=w*g0;if(c>5.8)break}}}
-  swg=snap?bw:damp(swg,bw,bw?2.6:1.5,dt);lift=damp(lift,bl,bl>lift?6:1.6,dt);const yw=cy+ofs+swg;G.camYaw=yw;const now=clamp(clearTo(look.x,p.ly+1.4,look.z,Math.min(1.25,pitch+lift),D,yw),3,D)/D;clr=snap?now:now<clr?Math.max(damp(clr,now,11,dt),clr-1.2*dt):damp(clr,now,2.4,dt);pitch=Math.min(1.25,pitch+lift);D*=clr;G.camD=D;snap=false;
+  // between him and a wall it looks for the place that keeps both of you in the picture, not for the steepest
+  if(B&&!ind&&over(Math.min(1.25,pitch+bl),bc,cy+ofs+bw)>.01){let m=1e9;for(const w of[0,.4,-.4,.8,-.8,1.2,-1.2])for(const l of[-.12,0,.12,.24,.36,.5,.68]){const pi=Math.min(1.25,pitch+l),c=Math.min(clearTo(look.x,p.ly+1.4,look.z,pi,D,cy+ofs+w),w?clearTo(look.x,p.ly+1.4,look.z,pi,D,cy+ofs+w*.8):D),k=Math.max(0,over(pi,Math.max(3,c),cy+ofs+w))*6+Math.max(0,6-c)*.4+(D-c)*.08+Math.abs(w)*.3+Math.abs(l)*.3+(Math.abs(l-lift)+Math.abs(w-swg))*.16;if(k<m){m=k;bc=c;bl=l;bw=w}}}
+  swg=snap?bw:damp(swg,bw,bw?B?3.6:2.6:1.5,dt);lift=damp(lift,bl,bl>lift?6:1.6,dt);const yw=cy+ofs+swg;G.camYaw=yw;const now=clamp(clearTo(look.x,p.ly+1.4,look.z,Math.min(1.25,pitch+lift),D,yw),ind?1.9:3,D)/D;/* in the grave the lens comes close rather than take a wall away */ringC=null;clr=snap?now:now<clr?Math.max(damp(clr,now,11,dt),clr-1.2*dt):damp(clr,now,2.4,dt);pitch=Math.min(1.25,pitch+lift);D*=clr;G.camD=D;snap=false;
   const c=Math.cos(pitch)*D,s=Math.sin(pitch)*D;cpos.set(look.x+Math.sin(yw)*c,look.y+s,look.z+Math.cos(yw)*c);tgt.copy(look);let fov=vw[2];
   // a finishing blow is seen from the side and close, then the lens goes back to where it was
   if(p.state==='exec'&&p.xt){const x=p.xt,b=x.boss,mk0=b?.5:land?.5:.43,mx=lerp(p.x,x.x,mk0),mz=lerp(p.z,x.z,mk0),my=p.ly+(x.def.titan?(land?2.2:2.7):b?2:land?1.2:1);if(!xc){xk=0;const a=Math.atan2(x.x-p.x,x.z-p.z)+PI,r=b?.72:1.05,fv=b?52:land?40:46,gp=hyp(x.x-p.x,x.z-p.z),tn=Math.tan(fv*PI/360),d=clamp(Math.max((gp*Math.sin(r)/2+(b?1.35:p.id==='shi'||p.id==='jiang'?1:.86))/(tn*innerWidth/innerHeight),(b?2.9:p.id==='du'?1.95:1.65)/tn),4.6,13),pi=b?.16:.24,c=q=>[clearTo(mx,my,mz,pi,d,a+q*r),a+q*r,q],u=c(1),v=c(-1);const k=Math.abs(u[0]-v[0])>.8?(u[0]>v[0]?u:v):Math.abs(angDiff(yw,u[1]))<Math.abs(angDiff(yw,v[1]))?u:v;xc=x.def.titan?{w:(mx>0?-1:1)*.62,d:land?7.6:10.2,pi:.13,s:(mx>0?-1:1),fov:land?46:58}:k[0]>2.6?{w:k[1],d:k[0],pi,s:k[2],fov:fv}:{no:1};xm.set(mx,my,mz)}else xm.set(damp(xm.x,mx,8,dt),damp(xm.y,my,8,dt),damp(xm.z,mz,8,dt));xk=damp(xk,1,8,dt)}else if(xc){xk=damp(xk,0,5,dt);if(xk<.004){xc=null;xk=0}}
+  // whoever strikes it stays in the picture, however far the last leap carries: past the inner three quarters the lens goes along
+  if(xc&&!xc.no){const w=xc.w+xc.s*p.t*.05,rx=Math.cos(w),rz=-Math.sin(w),o=(p.x-xm.x)*rx+(p.z-xm.z)*rz,lim=Math.max(.5,Math.tan(xc.fov*PI/360)*innerWidth/innerHeight*xc.d*.76-.55),e=o-clamp(o,-lim,lim);xm.x+=rx*e;xm.z+=rz*e}
   if(xc&&!xc.no&&xk>.004){const e=EASE.io(xk),w=xc.w+xc.s*p.t*.05,q=Math.cos(xc.pi)*xc.d;xp.set(xm.x+Math.sin(w)*q,xm.y+Math.sin(xc.pi)*xc.d,xm.z+Math.cos(w)*q);cpos.lerp(xp,e);tgt.lerp(xm,e);fov=lerp(fov,xc.fov,e)}
   // on the basket the lens hangs behind and above, so the whole city slides by underneath
   {const on=M&&M.riding&&p.lp&&p.state==='leap';rk=snap0?0:damp(rk,on?1:0,on?1.5:2.6,dt);if(rk>.004){if(on)rw=Math.atan2(p.lp.x1-p.lp.x0,p.lp.z1-p.lp.z0);const e=EASE.io(Math.min(1,rk*1.02)),d=land?8.5:10.5,sd=land?2.6:1.9,dn=on&&p.lp.y1<p.lp.y0;xp.set(p.x-Math.sin(rw)*d+Math.cos(rw)*sd,p.ly+(dn?5.4:4.2),p.z-Math.cos(rw)*d-Math.sin(rw)*sd);cpos.lerp(xp,e);xm.set(p.x+Math.sin(rw)*9,p.ly-(dn?1.6:-2.2),p.z+Math.cos(rw)*9);tgt.lerp(xm,e);fov=lerp(fov,land?56:68,e);if(on)cy=rw+PI}}
   // before somebody that size the lens stays low behind you and looks up at him, wherever his hands are
-  {const still=M&&!M.fight&&M.bs.bell&&M.bs.bell.a.dead&&p.y>29&&p.z<-72.5?M.bs.bell.a:null;const on=(MB&&MB.D&&MB.D.view==='titan'||still)&&p.state!=='exec';tk=snap0?(on?1:0):damp(tk,on?1:0,on?2.2:5,dt);const TB=MB&&MB.camAt?MB:M&&M.bs.bell?M.bs.bell.a:null;if(TB&&tk>.003){const C=TB.camAt,dx=p.x-C.x,dz=p.z-C.z+7,l=hyp(dx,dz)||1,d=land?12.2:14.6,hh=land?5.6:7.2,e=EASE.io(Math.min(1,tk));/* you stand above the buttons, his face is under the bars: the slope of the lens follows from that */tq.set(p.x+dx/l*d*.8,p.ly+hh,p.z+Math.max(.72,dz/l)*d);tr.set(p.x*.42+C.x*.58,0,C.z+3);tr.y=tq.y-Math.tan(Math.atan2(hh-1,hyp(tq.x-p.x,tq.z-p.z))-(land?.33:.21)-intro*.1)*hyp(tr.x-tq.x,tr.z-tq.z);if(tk<.02||snap0){tcp.copy(tq);tct.copy(tr)}else{tcp.lerp(tq,1-Math.exp(-6*dt));tct.lerp(tr,1-Math.exp(-5*dt))}cpos.lerp(tcp,e);tgt.lerp(tct,e);fov=lerp(fov,land?60:69,e);const w=Math.atan2(cpos.x-tgt.x,cpos.z-tgt.z);G.camYaw=lerp(G.camYaw,G.camYaw+angDiff(G.camYaw,w),e);if(on)cy=G.camYaw}}
+  {const still=M&&!M.fight&&M.bs.bell&&M.bs.bell.a.dead&&p.y>29&&p.z<-72.5?M.bs.bell.a:null;const on=(MB&&MB.D&&MB.D.view==='titan'||still)&&p.state!=='exec';tk=snap0?(on?1:0):damp(tk,on?1:0,on?2.2:5,dt);const TB=MB&&MB.camAt?MB:M&&M.bs.bell?M.bs.bell.a:null;if(TB&&tk>.003){const C=TB.camAt,dx=p.x-C.x,dz=p.z-C.z+7,l=hyp(dx,dz)||1,d=land?12.2:14.6,hh=land?5.6:7.2,e=EASE.io(Math.min(1,tk));/* you stand above the buttons, his face is under the bars: the slope of the lens follows from that */tq.set(p.x+dx/l*d*.8,p.ly+hh,p.z+Math.max(.72,dz/l)*d);tr.set(p.x*.42+C.x*.58,0,C.z+3);tr.y=tq.y-Math.tan(Math.atan2(land?hh:hh-1,hyp(tq.x-p.x,tq.z-p.z))-(land?.29:.21)-intro*.1)*hyp(tr.x-tq.x,tr.z-tq.z);if(tk<.02||snap0){tcp.copy(tq);tct.copy(tr)}else{tcp.lerp(tq,1-Math.exp(-6*dt));tct.lerp(tr,1-Math.exp(-5*dt))}cpos.lerp(tcp,e);tgt.lerp(tct,e);fov=lerp(fov,land?60:69,e);const w=Math.atan2(cpos.x-tgt.x,cpos.z-tgt.z);G.camYaw=lerp(G.camYaw,G.camYaw+angDiff(G.camYaw,w),e);if(on)cy=G.camYaw}}
+  // the first look at whoever stands far across the ring: over your shoulder and close, his head below the bars. it ends when blows start
+  {const E=ent;if(E){E.t+=dt;const b=E.a,d=hyp(b.x-p.x,b.z-p.z);if(E.t>E.T||b.dead||p.dead||!M||!M.fight||d<4.6||p.state==='atk'||p.hurtT>0||b.state==='atk'&&d<9||b.def.titan)ent=null}
+    entK=snap0&&!ent?0:damp(entK,ent?1:0,ent?3.4:2.4,dt);
+    if(entK>.004&&(ent||entL)){const nw=!entL||entK<.05,b=(entL=ent?ent.a:entL),w=Math.atan2(b.x-p.x,b.z-p.z),sx=Math.cos(w),sz=-Math.sin(w),bk=land?4.6:5.2,sd=land?1.5:.62,f=land?33:41,d=hyp(b.x-p.x,b.z-p.z),hh=p.ly+(land?1.9:2.25);
+      let k=Math.min(bk,clearTo(p.x,p.ly+1.5,p.z,.1,bk,w+PI));const e=EASE.io(Math.min(1,entK*1.03));
+      const g=nw?1:1-Math.exp(-7*dt);eps.lerp(tmp.set(p.x-Math.sin(w)*k+sx*sd,hh,p.z-Math.cos(w)*k+sz*sd),g);
+      // his head lands a third of the way down
+      const top=b.ly+(b.def.hd||2.05*b.s),an=Math.atan2(top-hh,d+k)-Math.atan((land?.3:.3)*Math.tan(f*PI/360));tmp.set(p.x+Math.sin(w)*d*.6+sx*sd*.55,0,p.z+Math.cos(w)*d*.6+sz*sd*.55);tmp.y=hh+Math.tan(an)*hyp(tmp.x-eps.x,tmp.z-eps.z);etg.lerp(tmp,g);
+      cpos.lerp(eps,e);tgt.lerp(etg,e);fov=lerp(fov,f,e)}else entL=null}
+  // the aim keeps your feet above the buttons and his head below his own name: it looks up for one that is far, and down for you
+  {let q=0;if(MB&&!(L&&L.def.titan)&&!MB.def.titan&&!p.dead&&p.state!=='exec'){const F=Math.tan(fov*PI/360),ax=Math.atan2(tgt.y-cpos.y,hyp(tgt.x-cpos.x,tgt.z-cpos.z)),up=B?Math.atan2(B.ly+(B.def.hd||2.05*B.s)-cpos.y,hyp(B.x-cpos.x,B.z-cpos.z))-ax-Math.atan(fitL*F):-9,dn=entK>.03?-9:ax-Math.atan2(p.ly-cpos.y,hyp(p.x-cpos.x,p.z-cpos.z))-Math.atan(fitF*F);q=clamp(up>-dn?lerp(-dn,up,.3)/* no room for both: you come first */:clamp(0,up,-dn),-.42,.32)}
+    tilt=snap0?q:damp(tilt,q,3,dt);if(Math.abs(tilt)>.001){const h=hyp(tgt.x-cpos.x,tgt.z-cpos.z),a=Math.atan2(tgt.y-cpos.y,h);tgt.y=cpos.y+Math.tan(a+tilt)*h}}
   if(mk>.002){ // in the menus the lens comes round to the front, with the fighter clear of the panel
     const a=p.yaw-.5+Math.sin(G.U.uT.value*.3)*.08,md=land?5.6:7.4;const mx=p.x+Math.sin(a)*md,mz=p.z+Math.cos(a)*md,my=p.ly+1.7;const sw2=land?(G.menuW?1.95:1.5):0,sx=Math.cos(a)*sw2,sz=-Math.sin(a)*sw2;const e=EASE.io(mk);cpos.lerp(tmp.set(mx,my,mz),e);tgt.lerp(tmp.set(p.x+sx,p.ly+(land?1.05:-.62),p.z+sz),e);fov=lerp(fov,land?38:44,e)}
   {const e=G.talkCam(dt,cpos,tgt,land);if(e>0){fov=lerp(fov,land?34:44,e);p.mesh.visible=p.vis&&e<.5;if(p.cape&&e>=.5)p.cape.mesh.visible=false;if(p.ghost)p.ghost.visible=false}}
   if(G.cine()){fov=G.cineCam(dt,cpos,tgt,land);if(p.ghost)p.ghost.visible=false}
   for(const q of['x','y','z']){const h=Math.min(dt,.03);kv[q]+=(-240*kk[q]-23*kv[q])*h;kk[q]=clamp(kk[q]+kv[q]*h,-.5,.5)}zp=damp(zp,0,11,dt);fov*=1-.055*zp;G.cam.fov=fov;G.cam.position.copy(cpos).add(kk);tgt.addScaledVector(kk,.55);if(sh>.002){const k=sh*sh*.5,t=G.time*38;G.cam.position.x+=Math.sin(t*1.1)*k;G.cam.position.y+=Math.sin(t*1.37+1)*k;sh=Math.max(0,sh-dt*1.9)}
-  G.cam.lookAt(tgt);U.uPl.value.set(p.x,p.ly,p.z);if(U.uFl)U.uFl.value=p.ly+.03;{const C=G.cine(),nr=C&&C.near||.5;U.uCut.value=C?C.open?0:.7:G.talking?.7:1;if(G.cam.near!==nr)G.cam.near=nr}{const q=U.uAr.value,c=MB&&MB.D&&MB.D.cut;if(c&&!(q.w>.02&&q.x!==c[0]))q.set(c[0],c[1],c[2],snap0?1:damp(q.w,1,2.6,dt));else q.w=snap0&&!c?0:damp(q.w,0,3,dt)}U.uLow.value=damp(U.uLow.value,mk>.02?.05:B?.3:1.1,mk>.02?14:5,dt);{const g=U.uTg.value,L=p.lock||p.state==='exec'&&p.xt||null,w=L&&!p.dead?1.25*L.s*(L.s>1.5?.78:1):0;if(L){const k=snap||g.w<.15?1:1-Math.exp(-9*dt);g.x+=(L.x-g.x)*k;g.y+=(L.y+.95*L.s-g.y)*k;g.z+=(L.z-g.z)*k}g.w=damp(g.w,w,8,dt)}
-  placeT-=dt;if(placeT<0&&!G.cine()&&M&&!M.rush&&!M.riding&&!M.fight){placeT=.4;const f=G.floors.find(f=>f.t!=='s'&&!f.roof&&G.inF(f,p.x,p.z)&&Math.abs(f.y-p.y)<1);if(f&&f.area!==placeA&&!G.ui.busy()){placeA=f.area;if(!M.seen.has(placeA)){M.seen.add(placeA);G.ui.place(G.AREAS[placeA].n)}}}}
+  G.cam.lookAt(tgt);U.uGrv.value=G.city==='que'&&!G.cine()?smooth(183.5,187,G.cam.position.z):0;U.uPl.value.set(p.x,p.ly,p.z);if(U.uFl)U.uFl.value=p.ly+.03;{const C=G.cine(),nr=C&&C.near||.5;U.uCut.value=C?C.open?0:.7:G.talking?.7:p.z>179&&G.city==='que'?0:1;if(G.cam.near!==nr)G.cam.near=nr}{const q=U.uAr.value;let c=MB&&MB.D&&MB.D.cut,k=1;
+    // when he is down the ring stays open: what stands round it is still taken away while the lens hangs over the rim and looks in
+    if(!c&&!G.cine()&&!G.talking)for(const i in G.BOSSES){const B=G.BOSSES[i],o=B.cut;if(o&&o[3]!==0&&(B.city||'que')===G.city&&Math.abs(p.y-B.y)<2.5&&hyp(p.x-o[0],p.z-o[1])<o[2]+.6){const X=o[0]-cpos.x,Z=o[1]-cpos.z,l=hyp(X,Z)||1,u=tgt.x-cpos.x,v=tgt.z-cpos.z;k=smooth(o[2]-2.2,o[2]-.4,l)*smooth(.15,.55,(X*u+Z*v)/(l*(hyp(u,v)||1)));if(k>.01)c=o;break}}
+    if(c&&!(q.w>.02&&q.x!==c[0]))q.set(c[0],c[1],c[2],snap0?k:damp(q.w,k,2.6,dt));else q.w=snap0&&!c?0:damp(q.w,0,3,dt)}U.uLow.value=damp(U.uLow.value,mk>.02?.05:B?.3:1.1,mk>.02?14:5,dt);{const g=U.uTg.value,L=p.lock||p.state==='exec'&&p.xt||null,w=L&&!p.dead?1.25*L.s*(L.s>1.5?.78:1):0;if(L){const k=snap||g.w<.15?1:1-Math.exp(-9*dt);g.x+=(L.x-g.x)*k;g.y+=(L.y+.95*L.s-g.y)*k;g.z+=(L.z-g.z)*k}g.w=damp(g.w,w,8,dt)}
+  placeT-=dt;if(placeT<0&&!G.cine()&&M&&!M.rush&&!M.riding&&!M.fight){placeT=.4;const f=G.floors.find(f=>f.t!=='s'&&!f.roof&&G.inF(f,p.x,p.z)&&Math.abs(f.y-p.y)<1);if(f&&f.area!==placeA&&!G.ui.busy()){placeA=f.area;{const K=M.R.sa||(M.R.sa={});K[placeA]=1}if(!M.seen.has(placeA)){M.seen.add(placeA);G.ui.place(G.AREAS[placeA].n)}}}}
 let mt=0;
 function camMenu(dt){mt+=dt;U.uCut.value=0;U.uAr.value.w=0;U.uTg.value.w=0;const c=G.cam,land=innerWidth>innerHeight;
   if(G.mode==='title'){const a=mt*.035;c.fov=land?38:56;const x=Math.sin(a)*46-6,y=20+Math.sin(a*.7)*5,z=108+Math.cos(a)*10;c.position.set(x,y,z);tgt.set(-2+Math.sin(a*.8)*5,land?31:20,-26);c.lookAt(tgt);look.set(0,8,30)}
   else{const st=G.stg;G.light(st.x+2.4,st.y+2.5,st.z+3.2,[1.7,1.5,1.25],9,0,1.15);G.light(st.x-2.3,st.y+2.7,st.z-1.9,[.7,1.05,1.7],7,0,1.5);G.light(st.x+2.2,st.y+1.6,st.z-2.2,[1.6,.8,.4],6,0,1);c.fov=land?32:44;const a=.28+Math.sin(mt*.25)*.1;if(land){c.position.set(st.x+Math.sin(a)*7.4+2.0,st.y+1.7,st.z+Math.cos(a)*7.4);tgt.set(st.x+1.9,st.y+1.2,st.z)}else{const q=7;c.position.set(st.x+Math.sin(a)*q,st.y+1.5,st.z+Math.cos(a)*q);tgt.set(st.x,st.y-.28,st.z)}c.lookAt(tgt);look.copy(st)}}
-G.stg=V3(0,30,-79);
+G.stg=V3(...(G.city==='xuan'?[0,33,-44]:[0,30,-79]));
 let stA=null,dmT=0;const clearStage=()=>{if(stA){stA.remove();stA=null}};
 G.stage=(id,pal)=>{clearStage();G.focus=G.stg;stA=new G.Actor(id,{pal,x:G.stg.x,y:G.stg.y,z:G.stg.z,yaw:.3});stA.palK=pal;stA.curse=null;dmT=0};
 // the fighter on the select screen shows a move when it is tapped
@@ -85,10 +109,12 @@ const wipe=()=>{clearStage();G.cineOff();while(G.actors.length)G.actors[0].remov
 G.setMode=m=>{G.mode=m;G.paused=false;G.menuCam=false;G.ui.hud(m==='game');mt=m==='title'?mt:0;slowT=0;U.uGlow.value=1;if(m==='title'||m==='select'){wipe();U.uFogY.value=-1.4;G.applyNight(G.NIGHTS[0]);if(m==='title'){if(G.sv.ends)G.setDawn(1,1);else U.uFogK.value=.0026}for(const w of G.winds)w.m.visible=false;G.audio.section('title');G.focus=m==='title'?V3(0,8,30):G.stg}};
 G.startRun=(id,rush)=>{wipe();G.mode='game';G.menuCam=false;sh=0;hot=0;intro=0;mk=0;placeA=null;placeT=0;vw=[...(innerWidth>innerHeight?VIEWL:VIEW).go];G.run=new G.Run(id,rush);G.focus=G.P;G.ui.hud(true);G.snapCam();G.audio.section('hunt')};
 // ---- simulation step
-let nearT=0;
+// AI can add or remove actors mid-tick. Keep a stable turn order.
+const order=[];let nearT=0;
 function sim(dt){G.time+=dt;G.tokens=0;for(const a of G.actors)if(a.mon&&!a.boss&&a.state==='atk')G.tokens++;const M=G.run;
   if(M&&G.mode==='game'){if(G.cine())G.cineTick(dt);else G.readInput(dt);nearT-=dt;if(nearT<0){nearT=.25;const p=G.P;for(const a of G.actors)if(a.mon)a.act=hyp(p.x-a.x,p.z-a.z)<50&&Math.abs(p.y-a.y)<14}}else demoTick(dt);
-  G.navTick();for(const a of[...G.actors]){if(!G.actors.includes(a))continue;if(a.emerge>0){a.emerge-=dt*1.1;a.own.uDis.value=clamp(a.emerge)}if(a.mon&&!a.act&&a.state!=='dead'&&M){a.mesh.visible=false;a.vis=false;a.trail.m.visible=false;continue}if(a.gone&&a.mon){continue}if(a.ai){a.ai.tick(dt);if(a.mon)G.around(a,dt);if(!G.actors.includes(a))continue}a.tick(dt)}
+  G.navTick();const count=G.actors.length;for(let i=0;i<count;i++)order[i]=G.actors[i];
+  for(let i=0;i<count;i++){const a=order[i];order[i]=null;if(G.actors[i]!==a&&!G.actors.includes(a))continue;if(a.emerge>0){a.emerge-=dt*1.1;a.own.uDis.value=clamp(a.emerge)}if(a.mon&&!a.act&&a.state!=='dead'&&M){a.mesh.visible=false;a.vis=false;a.trail.m.visible=false;continue}if(a.gone&&a.mon){continue}if(a.ai){a.ai.tick(dt);if(a.mon)G.around(a,dt);if(G.actors[i]!==a&&!G.actors.includes(a))continue}a.tick(dt)}
   G.combatTick(dt);if(M&&G.mode==='game')M.tick(dt)}
 let pr;
 function buildDyn(){G.buildProps();
@@ -122,14 +148,16 @@ function loop(t){requestAnimationFrame(loop);const ms=Math.min(100,t-lt||16);lt=
 // ---- boot
 async function boot(){const bar=$('load').querySelector('i'),pr=x=>{bar.style.transform=`scaleX(${x})`;return new Promise(r=>setTimeout(r,16))};
   const cv=$('c');cv.addEventListener('webglcontextlost',e=>{e.preventDefault();G.lost=true;const l=$('load');l.classList.remove('done');l.querySelector('p').textContent='画面中断了，请重新打开页面'});
+  const city=G.prepareCity&&G.prepareCity(x=>{bar.style.transform=`scaleX(${x})`});
   try{G.initGfx(cv)}catch(e){$('load').querySelector('p').textContent='这个浏览器打不开 WebGL，换 Safari 或 Chrome 试试';throw e}
-  G.audio.vm=G.sv.vm;G.audio.vs=G.sv.vs;await pr(.08);G.buildWorld();await pr(.45);const b=G.kit.bake();let q=0;while(q<1){const t=performance.now();while(q<1&&performance.now()-t<40)q=b.step();await pr(.45+q*.35)}
+  if(G.cityCulling)G.cityCulling();
+  G.audio.vm=G.sv.vm;G.audio.vs=G.sv.vs;await pr(.08);if(!await city){G.buildWorld();await pr(.45);const b=G.kit.bake();let q=0;while(q<1){const t=performance.now();while(q<1&&performance.now()-t<40)q=b.step();await pr(.45+q*.35)}}
   for(const m of G.kit.meshes())G.scene.add(m);G.kit=null;await pr(.84);G.initFx();buildDyn();G.buildNav();await pr(.92);
   G.applyQ();addEventListener('resize',G.resize);addEventListener('orientationchange',()=>setTimeout(G.resize,250));addEventListener('pagehide',()=>{if(G.mode==='game'&&G.run)G.run.save()});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G.mode==='game'&&G.run)G.run.save();if(G.mode==='game'&&!G.paused)G.ui.pause();G.audio.ac&&G.audio.ac.suspend()}else G.audio.ac&&G.audio.ac.resume()});
   try{await Promise.race([document.fonts.load('40px CY','沉音').then(()=>document.fonts.load('16px CYT','归钟')),new Promise(r=>setTimeout(r,1500))])}catch(e){}
   G.ui.title();G.frame(.016);await pr(1);$('load').classList.add('done');G.ready=true;requestAnimationFrame(loop);
   // the recorded sounds come after the picture
-  const s=document.createElement('script');s.src='sfx.js';s.onload=()=>{if(G.audio.on)G.audio.bank()};document.body.appendChild(s)}
+  const s=document.createElement('script');s.src='sfx.js'+(G.VER||'');s.onload=()=>{if(G.audio.on)G.audio.bank()};document.body.appendChild(s)}
 const hr=window.claude&&window.claude.hot;if(hr&&hr.snapshot)hr.snapshot(()=>({}));
 boot();
 }
