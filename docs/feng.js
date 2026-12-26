@@ -49,7 +49,7 @@ MV.feng={L:[
  mv('s',.86,.60,.95,23,44,2.5,{lun:1.6,rev:2,tk:2}),
  mv('bt',.40,.12,.60,12,42,1.5,{shock:{r:2.9,d:12,p:44,sp:16},arc:3.2}),
  mv('zj',.34,.12,.34,15,26,1.7,{lun:1.1})]};
-[['坐骑横扫','椎从右边甩过来，紧跟着还有左边一下。贴着马肚子往他左手边滚'],['坐骑回扫','第一下躲开别急着砍，还有回来的一下'],['坐骑下劈','椎举过头顶就往后退，地上的圈是震开的范围'],['啄','飞廉连啄两下，站到它肚子旁边就啄不到'],['踏','前爪抬起来就快踩了，退出圈子，或者趁它抬脚绕到后腿'],['振翅','翅膀往后收，是要起飞。退开，或者趁它蹲着多砍两刀'],['扫尾','别站在它尾巴后面'],
+[['坐骑横扫','椎从右边甩过来，紧跟着还有左边一下。往后滚开，别贴着飞廉绕'],['坐骑回扫','第一下躲开别急着砍，还有回来的一下'],['坐骑下劈','椎举过头顶就往后退，地上的圈是震开的范围'],['啄','飞廉连啄两下，站到它肚子旁边就啄不到'],['踏','前爪抬起来就快踩了，退出圈子。绕到后腿一样挨震'],['振翅','翅膀往后收，是要起飞。退开，或者趁它蹲着多砍两刀'],['扫尾','别站在它尾巴后面'],
  ['掷楔','楔子插在哪，雷就落在哪。插稳以后可以砍断，雷会找他'],['唤雷','雷按楔子落地的先后一道一道下来，看准哪一根先亮'],['俯冲','地上一道长线就是它的路，往旁边滚。迎着它弹开，它会摔下来'],['坠','他停在你头顶上，圈定住再滚。早滚他会跟着你'],
  ['点名','椎杆平平地举着，有时快有时慢。盯住椎头，亮了才算'],['横椎','扫完还有回来的一下，中间停多久不一定'],['回椎','扫完还有回来的一下，中间停多久不一定'],['举椎','举着不落，是等你先滚'],['下楔','他先把楔子插在你脚前，椎马上就到。往他左手边绕'],['落椎','椎砸在楔子上，雷要晚一拍才到，躲开椎还得再退一步'],['退步掷楔','他往后跳就是要扔楔子，追上去别停'],['跃劈','落点有圈，往前滚，从他底下过去'],['三呼','喊一声，落一道雷，落在你刚才站的地方。别站住'],['大转','转两圈，中间没有空，等他转完'],['连鼓','贴得太久，背后的鼓会一起响，把你震开'],['短楔','左手短楔出得快，后面多半跟着一椎']].forEach(([n,t],i)=>{MV.feng.L[i].nm=n;MV.feng.L[i].tp=t});
 // ---------- what he sounds like. the voice is a voice: two reeds and a mouth that opens
@@ -141,9 +141,9 @@ G.Feng=class extends G.Actor{
   pry(by){const dv=this.mtd&&this.aloft&&this.state==='atk'&&this.mv&&this.mv.rd==='dive';super.pry(by);if(dv&&this.aloft&&this.state!=='broken')this.crash()}
   crack(dx,dz){super.crack(dx,dz);if(lane)lane.visible=false;if(this.mtd){const h=this.ho;this.kx=this.kz=0;h.tv=0;h.dec=20;if(this.aloft){this.aloft=0;h.vy=-2;h.sx=h.sz=0;this.brk+=.5;if(this.ai&&this.ai.fell)this.ai.fell()}}}
   die(by,dx,dz){super.die(by,dx,dz);zaps.length=0;for(const w of WG)if(w.st)offW(w);if(lane)lane.visible=false}
-  begin(m,tag){this.bnd=0;const tf=G.teleFx;if(m.rd==='slam')G.teleFx=()=>null;else if(m.k==='hz')G.teleFx=(x,y,z,...q)=>tf(this.x+Math.sin(this.aim)*2.05,y,this.z+Math.cos(this.aim)*2.05,...q);/* the ring is laid on the paving later, not in the air under him */super.begin(m,tag);G.teleFx=tf;const h=this.ho,p=G.P;this.w8=0;this.lk0=0;this.bs=0;if(m.rd==='slam'||m.rd==='dive')this.sj=null;if(m.hop){const s=Math.sin(this.aim),c=Math.cos(this.aim);this.kx=-s*15;this.kz=-c*15;this.hopT=.36}if(m.rd==='dive'){shriek(this)}}
+  begin(m,tag){this.bnd=0;const tf=G.teleFx;if(m.rd==='slam')G.teleFx=()=>null;/* the ring is laid on the paving later, not in the air under him */super.begin(m,tag);G.teleFx=tf;const h=this.ho,p=G.P;this.w8=0;this.lk0=0;this.bs=0;if(m.rd==='slam'||m.rd==='dive')this.sj=null;if(m.hop){const s=Math.sin(this.aim),c=Math.cos(this.aim);this.kx=-s*15;this.kz=-c*15;this.hopT=.36}if(m.rd==='dive'){shriek(this)}}
   // the ring starts under the hammer, not under his feet
-  shock(d,f,...r){return super.shock(d,this.mv&&this.mv.k==='hz'?2.05:f,...r)}
+  shockAt(m){return m.k==='hz'?2.05:super.shockAt(m)}
   // two of them on you at once is already a good deal: from the saddle he hits a little lighter
   land(t,d,...r){return super.land(t,this.mtd?d*.88:d*.96,...r)}
   // ---- what each saddle move asks of the wind. runs before the common clock so that the two agree
@@ -159,7 +159,7 @@ G.Feng=class extends G.Actor{
       if(x<0){if(u>.52&&!this.lk0){this.lk0=1;this.aimF=Math.atan2(p.x+(p.vx||0)*.12-this.x,p.z+(p.vz||0)*.12-this.z);const L=clamp(Math.min(d+8.5,toRim(this.x,this.z,this.aimF)+.6),8,27);this.dL=L;this.mv={...m,ac:L/18.5+.05};const l=mkLane();l.position.set(this.x+Math.sin(this.aimF)*L*.5,Y0+.06,this.z+Math.cos(this.aimF)*L*.5);l.rotation.y=this.aimF;l.scale.set(2.7,1,L);l.material.uniforms.L.value=L;l.visible=true;l.position.y=Y0+.06}
         if(this.lk0)this.aim=this.aimF;this.steer(this.lk0?this.aimF:ang,u>.6?-2.4:0,4.4);h.dec=9;h.ta=u<.6?3.9:3.2;if(this.lk0&&lane){lane.material.uniforms.k.value=smooth(.52,.66,u)*(.8+.2*Math.sin(G.time*30)*smooth(.8,.95,u));lane.material.uniforms.f.value=smooth(.52,.98,u)}}
       else{this.aim=this.aimF;const T1=this.dL/18.5;if(x<m.ac){h.acc=150;h.tv=18.5;h.ty=this.aimF;const by=(this.dL-8.2)/18.5+.10;if(!this.bnd&&x>by){const f=Math.atan2(C[0]-this.x,C[2]-this.z),q=angDiff(this.aimF,f);this.bnd=Math.abs(q)>.15&&Math.abs(q)<2.6?Math.sign(q):R()<.5?1:-1}if(this.bnd){h.ty=this.aimF+this.bnd*1.35;h.tr=3.4;h.tv=15}h.ta=x<T1*.80?.42:3.0;if(x>T1*.80)h.ak=2.4;this.graze(dt);if(lane)lane.material.uniforms.k.value=Math.max(0,1-x/.35)}else{h.tv=7;h.dec=13;h.ta=3.6;h.ak=2.6;if(lane)lane.visible=false}}}
-    else if(m.rd==='slam'){const tx=p.x,tz=p.z;if(x<0){h.ta=4.2;h.ak=3.2;if(u<.66){const k=1-Math.exp(-5.2*dt);h.tv=0;h.ty=ang;h.tr=3;this.x+=(tx-this.x)*k;this.z+=(tz-this.z)*k;if(d<1)h.ty=h.yaw}else{if(!this.lk0){this.lk0=1;h.tv=0;h.v=0;[this.x,this.z]=inside(this.x,this.z,13.2);G.teleFx(this.x,Y0,this.z,m.shock.r,this.wt-this.t)}h.ty=h.yaw;const f=(this.wt-this.t);if(f<.24){h.ak=30;h.ta=4.2*smooth(0,.24,f)}else h.ta=4.7}}
+    else if(m.rd==='slam'){const tx=p.x,tz=p.z;if(x<0){h.ta=4.2;h.ak=3.2;if(u<.66){const k=1-Math.exp(-5.2*dt);h.tv=0;h.ty=ang;h.tr=3;this.x+=(tx-this.x)*k;this.z+=(tz-this.z)*k;if(d<1)h.ty=h.yaw}else{if(!this.lk0){this.lk0=1;h.tv=0;h.v=0;[this.x,this.z]=inside(this.x,this.z,13.2);this.ringOn(m,this.wt-this.t,Y0)}h.ty=h.yaw;const f=(this.wt-this.t);if(f<.24){h.ak=30;h.ta=4.2*smooth(0,.24,f)}else h.ta=4.7}}
       else if(this.aloft){this.settle();G.dust(this.x,Y0,this.z,24,5,1.2);G.shakeAt(this,.8);G.sfx&&G.sfx.smash&&G.sfx.smash(this)}else{h.tv=0;h.ty=h.yaw}}}
   // wings and claws at the height of a man's chest
   graze(dt){const h=this.ho,m=this.mv,s=Math.sin(h.yaw),c=Math.cos(h.yaw),p=G.P;if(R()<dt*60)G.dust(this.x-s*1.5,Y0,this.z-c*1.5,3,3.4,.8);
