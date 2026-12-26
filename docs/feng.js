@@ -256,7 +256,7 @@ G.MINDS.feng=class{
   tick(dt){const a=this.a,h=a.ho;if(a.dead){if(lane)lane.visible=false;return}
     if(!G.run||!G.run.fight||G.run.boss!==a){still(a);h.tv=0;return}
     if(!this.wk){this.wake(dt);return}
-    this.cd-=dt;const s=see(a);if(a.state==='act'&&a.sh!=null&&a.sh<4){a.shedTick(dt);return}
+    if(a.mtd||a.state==='free')this.cd-=dt;const s=see(a);if(a.state==='act'&&a.sh!=null&&a.sh<4){a.shedTick(dt);return}
     if(s.t.dead){still(a);h.tv=0;this.q.length=0;if(a.aloft&&a.state==='free'){h.ta=3.4;a.steer(s.ang,0,2)}return}
     a.mtd?(a.aloft?this.air(dt,s):this.ground(dt,s)):this.foot(dt,s)}
   // ---- in the saddle, on the floor. this is when he can be reached, so this is most of it

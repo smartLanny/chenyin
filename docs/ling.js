@@ -126,7 +126,7 @@ G.Ling=class extends G.Actor{
     if(R()<dt*40)G.dust(this.x-s*1.2,this.y,this.z-c*1.2,2,2.4,.7)}
   tick(dt){const h=this.ho;if(!this.mtd){super.tick(dt);if(!(this.hs>0))this.loose(dt);return}
     if(!(this.hs>0)&&!this.dead&&!(this.emerge>0)){this.drive(dt);this.shy=Math.max(0,(this.shy||0)-dt)}
-    super.tick(dt);if(!this.mtd)return;const m=this.mv;if(this.state==='atk'&&!(this.hs>0)&&m.rd==='run'&&this.t>this.wt&&this.t<this.wt+m.ac)this.gallop(dt);
+    super.tick(dt);if(!this.mtd)return;this.mvd=h.jam>0?0:Math.abs(h.v);const m=this.mv;if(this.state==='atk'&&!(this.hs>0)&&m.rd==='run'&&this.t>this.wt&&this.t<this.wt+m.ac)this.gallop(dt);
     if(this.state==='atk'&&m.rd==='wheel'&&this.t>this.wt&&this.t<this.wt+m.ac)this.aim+=this.whl*dt*5.4/m.ac}
   // what the man does while the horse decides
   posK(S,dt){if(!this.mtd)return this.vault?[this.vault,16]:this.state==='atk'&&this.mv.rings&&this.t>this.wt?[G.poseAt('kn',1,clamp(((this.t-this.wt)/this.mv.ac*3)%1*3.2)),40]:null;const h=this.ho,v=Math.abs(h.v);if(S==='free')return v>6?[RACE,8]:v>1.6?[TROT,8]:[this.asleep?SLUMP:REST,7];if(S==='act')return[this.aP||HAUL,10];if(S==='reel')return this.t<0||this.t<.35?[HAUL,16]:[TROT,8];if(S==='broken'&&!this.ex)return[SLUMP,9];return null}
@@ -183,7 +183,8 @@ G.MINDS.ling=class{
   tick(dt){const a=this.a,h=a.ho;if(a.dead){const E=a.rig.eyes;if(a.t>.5)E[1]=0;if(a.t>1.3)E[0]=0;if(E[0]&&a.t>1.1)E[0]=.3+.7*(Math.sin(G.time*40)>0);return}
     if(!G.run||!G.run.fight||G.run.boss!==a){still(a);h.tv=0;return}
     if(!this.wk){this.wake(dt);return}
-    this.cd-=dt;const s=see(a);if(s.t.dead){still(a);h.tv=a.mtd?2:0;this.orbit(2.2);return}
+    // on foot the pause starts when the last blow is over, not when the first one begins
+    if(a.mtd||a.state==='free')this.cd-=dt;const s=see(a);if(s.t.dead){still(a);h.tv=a.mtd?2:0;this.orbit(2.2);return}
     a.mtd?this.ride(dt,s):this.foot(dt,s)}
   // ---- mounted. the rim is his road; everything he does starts from it and goes back to it
   orbit(v){const a=this.a,an=Math.atan2(a.x-C[0],a.z-C[2]),d=hyp(a.x-C[0],a.z-C[2]);a.steer(an+this.dir*(PI/2+clamp((d-10.2)*.5,-.95,.95)),v,2.7)}

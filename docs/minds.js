@@ -68,7 +68,7 @@ class Er{
   kinDown(v){if(v.id==='xiao'){this.grief=1;G.ui.toast('哮天倒下了')}}
   // the blade goes into a lamp post and stays there
   landed(m){if(m.k!=='o')return;const a=this.a,L=m.re*a.s+.2,s=Math.sin(a.aim),c=Math.cos(a.aim);for(const[x,z]of POSTS){const dx=x-a.x,dz=z-a.z,f=dx*s+dz*c,l=Math.abs(dx*c-dz*s);if(f>.2&&f<L&&l<.55){const mv=a.mv;a.state='reel';a.t=-.7;a.wedge=1;a.mv=null;a.trail.on=false;this.q.length=0;a.po+=50;a.poT=5;G.burst(x,a.y+1.7,z,26,7,[2.2,1.4,.6],{life:.5,size:.12});G.sfx&&G.sfx.block(a);G.ui.word('卡刀');G.shakeAt(a,.35);if(a.po>=a.poM){a.wedge=0;a.crack()}return}}}
-  tick(dt){const a=this.a;if(a.dead)return;this.cd-=dt;const m=a.mv;
+  tick(dt){const a=this.a;if(a.dead)return;if(a.state==='free')this.cd-=dt;const m=a.mv;
     if(a.state==='atk'&&m.eye){const u=a.t/a.wt;if(u<1){if(u>.22)G.eyeWarn(a,clamp((u-.22)/.78));if(a.vis&&u>.1){a.rig.world(2,0,.13,.15,V);G.spark(V.x,V.y,V.z,0,0,0,.05,.2+.9*u,[2.4,1.1,.4],0)}this.shot=0}else{if(!this.shot){this.shot=1;this.bl=G.eyeFire(a);this.bh=0}const p=G.P,dx=p.x-a.x,dz=p.z-a.z,s=Math.sin(a.aim),c=Math.cos(a.aim),f=dx*s+dz*c,l=Math.abs(dx*c-dz*s);if(!this.bh&&a.t<a.wt+.3&&f>.2&&f<this.bl+.3&&l<.42+p.r&&Math.abs(p.y-a.y)<1.6){this.bh=1;a.land(p,34,54,s,c,null,{proj:1})}}}else if(!(m&&m.eye)&&a.state!=='atk')warn&&(warn.visible=false);
     if(a.state!=='free'){still(a);return}if(!inFight(a)){still(a);a.faceT=a.homeYaw;return}
     const s=see(a),t=s.t;if(t.dead){still(a);return}a.faceT=s.ang;
