@@ -36,11 +36,11 @@ G.endFall=(M,B)=>{const a=B.a,r=a.rig,p=G.P,rush=M.rush;const end=()=>{calm(a);G
      [4.9,()=>say('蜡掉了。他睁开眼')],[5.2,()=>G.setDawn(1,0,7)],[6.1,()=>{r.flT=1;for(let i=0;i<26;i++){r.world(2,(R()-.5)*2.4,4.4+R(),(R()-.5)*2.2,A0);G.spark(A0.x,A0.y,A0.z,(R()-.5)*.5,.9+R()*.6,.3,2.4,.5,[.28,.26,.26],1,{a:.35,dr:.4,gs:.4})}G.sfx&&G.sfx.draft&&G.sfx.draft(a)}],
      [8.6,()=>{say('');ui.banner('','天亮了',rush?'这一夜过去了':'抱钟人 倒下了')}],[8.8,()=>G.sfx&&G.sfx.bell(a)]]})};
 // ---------- the choice
-const WAY={xia:['下葬','敲碎它。全城安息，你的名字也刻在上面'],jie:['接钟','替他抱住。城还在，等下一个人上山'],chen:['沉钟','推进海里。活人得救，没有人会记得谁来过']};
+const WAY={xia:['下葬','敲碎它。全城安息，你的名字也刻在上面'],jie:['接钟','替他抱住。城还在，等下一个人上山'],chen:['沉钟','推进海里。活人得救，没有人会记得谁来过'],chu:['出殡','人手齐了。一个一个送下山，钟只扣下你的名字']};
 const LS=()=>innerWidth>innerHeight;
 ui.ending=()=>{const M=G.run,R0=M.R,no=R0.curses.length>0,done=G.sv.ends||{};play({hold:1,T:1e9,shots:[[0,14,LS()?[-5.2,33.4,-71.5,4.6,36.4,-91,58]:[-3.4,34.4,-72.4,0,31.6,-91,60],LS()?[-3.8,33,-73.5,4.8,36.9,-91,56]:[-2.2,34,-73.6,0,32,-91,58],EASE.io,1]]});G.paused=true;
-  open(panel('他把钟递给你','<p class="ln">那封信是他写的。他抱不动了，又不敢松手。</p><div class="lv one en">'+Object.keys(WAY).map(k=>{const lock=k==='chen'&&no;return`<button data-e="${k}" class="${lock?'no':''}"><b>${WAY[k][0]}</b>${done[k]?'<i>走过</i>':''}<span>${lock?'推不动。你背过诅咒，钟已经认得你了':WAY[k][1]}</span></button>`}).join('')+'</div>','<button class="btn" data-x>再想一想</button>','cz ed'));
-  on('[data-x]',()=>{ui.close();fin()});on('[data-e]',b=>{const k=b.dataset.e;if(k==='chen'&&no)return;ui.close();C=null;G.closing(k)})};
+  open(panel('他把钟递给你','<p class="ln">那封信是他写的。他抱不动了，又不敢松手。</p><div class="lv one en">'+Object.keys(WAY).map(k=>{const lock=k==='chen'?no&&'推不动。你背过诅咒，钟已经认得你了':k==='chu'&&!G.seven.full(R0)&&G.seven.why(R0);return`<button data-e="${k}" class="${lock?'no':''}"><b>${WAY[k][0]}</b>${done[k]?'<i>走过</i>':''}<span>${lock||WAY[k][1]}</span></button>`}).join('')+'</div>','<button class="btn" data-x>再想一想</button>','cz ed'));
+  on('[data-x]',()=>{ui.close();fin()});on('[data-e]',b=>{const k=b.dataset.e;if(b.className){if(k==='chu'){const s=G.seven.many(R0,'shut'),l=G.seven.many(R0,'left');if(s||l)ui.toast(s?'封着的，歇息时可以在归钟前拆开':'留在原地的，回去碰它就行')}return}ui.close();C=null;G.closing(k)})};
 // ---------- pieces of the bell
 let shards=null;const PF=[[2.62,0],[2.86,.05],[2.88,.32],[2.62,.72],[2.42,1.5],[2.3,2.6],[2.2,3.7],[2.02,4.5],[1.66,5.1],[1.05,5.48],[.4,5.62]],rad=y=>{for(let i=1;i<PF.length;i++)if(y<=PF[i][1])return lerp(PF[i-1][0],PF[i][0],(y-PF[i-1][1])/(PF[i][1]-PF[i-1][1]));return .4};
 const mkShards=()=>{if(shards)return;shards=[];const col=q=>{const a=hex(0x4a4630),b=hex(0x4d6655);return a.map((v,i)=>lerp(v,b[i],q))};
@@ -86,6 +86,7 @@ G.closing=k=>{const M=G.run,p=G.P,a=M.bs.bell.a,r=a.rig,b=[],over=()=>{const s=G
        [4,()=>say('他走的时候，很轻')],[7.6,()=>say('钟比看上去重得多')],[11.4,()=>say('你闭上眼。天又黑了')],[15.2,()=>say('')],
        [18.3,()=>{cd.visible=false;G.focus={x:Q.x,y:0,z:Q.z};who=new G.Actor(nx,{pal:G.lookOf(G.START_FOR[nx]),x:-5.6,y:0,z:77.4,yaw:PI});who.curse=null;who.state='act';who.t=0;who.aT=6.2;who.aP=G.PRAY;who.emerge=1;who.own.uDis.value=1;Q.sw=1;G.sfx&&G.sfx.bell(Q);G.ringFx(Q.x,0,Q.z,.6,6,1.6,[1.2,.95,.5],.6)}],
        [20.6,()=>say('很多年以后，雾堤的钟又响了一声')],[25,()=>say('有人醒了，抬头看山顶')],[28.2,()=>say('')]]})}
+  else if(k==='chu'){const L=homes();G.seven.film(M,a,over,n=>rise(L,n))}
   else{let fly=0,fog=0,spl=0;const FA=[0,42.4,-88.6],FB=[3.4,-5,96],FT=4.1;
     p.reset(-1.4,Y0,-83.6,PI);
     play({T:32,skip:1,fc:[.93,.9,.84],fade:[[0,.8,1,0],[30,31.8,0,1]],end:over,shots:[
@@ -105,11 +106,11 @@ G.closing=k=>{const M=G.run,p=G.P,a=M.bs.bell.a,r=a.rig,b=[],over=()=>{const s=G
        [21.2,()=>{p.reset(-3.4,0,70.4,0);G.focus=p}],[22.2,()=>say('他们活着。只是想不起自己叫什么')],[26,()=>say('也没有人记得。谁来过')],[29.6,()=>say('')]]})}};
 // ---------- the last page
 const tm=s=>{const h=s/3600|0,m=(s/60|0)%60;return h?h+' 时 '+m+' 分':m?m+' 分':(s|0)+' 秒'};
-const LAST={xia:'钟碎了，城睡了，你也睡了',jie:'钟还在响，只是换了一双手',chen:'海面很平，像从来没有过这座城的钟'};
-ui.endPage=k=>{const M=G.run,R0=M.R,s=G.sv.ends;G.paused=true;const a=M.bs.bell.a;const back=()=>{calm(a);noShards();G.setDawn(1,1);U.uFogY.value=-1.4;const p=G.P;p.own.uDis.value=0;p.reset(-1.7,Y0,-79.6,PI);p.safe={x:p.x,y:p.y,z:p.z};M.save();G.focus=p;G.snapCam()};back();
-  open(`<div class="pg box see fin"><div class="wrap duo"><div><p class="lab">结局</p><h2>${WAY[k][0]}</h2><p class="ln">${LAST[k]}</p><p>${G.FIGHTERS[M.id].n}，${G.roadLv(R0)} 级</p><p class="lab">走了 ${tm((R0.time||0)+M.time)}，倒下 ${R0.deaths} 次，放倒 ${R0.kills} 个${R0.cyc?`，第 ${R0.cyc+1} 轮`:''}</p><div class="wl r">${Object.keys(WAY).map(q=>`<p class="${s[q]?'':'x'}"><i>${s[q]?'走过':'还没'}</i><b>${WAY[q][0]}</b><span></span></p>`).join('')}</div></div><div class="acts"><button class="btn m" data-n>再走一轮<small>等级和东西都带着，死人更狠，诅咒重新选</small></button><button class="btn" data-s>留在山顶<small>还可以再碰一次钟，看别的结局</small></button><button class="btn" data-q>回到标题</button></div></div></div>`);
+const LAST={xia:'钟碎了，城睡了，你也睡了',jie:'钟还在响，只是换了一双手',chen:'海面很平，像从来没有过这座城的钟',chu:'城空了。钟里还剩一个名字'};
+ui.endPage=k=>{const M=G.run,R0=M.R,s=G.sv.ends;G.paused=true;const a=M.bs.bell.a;const gap=k!=='chu'&&!s.chu,lack=!G.seven.full(R0);const back=()=>{calm(a);noShards();G.setDawn(1,1);U.uFogY.value=-1.4;const p=G.P;p.own.uDis.value=0;p.reset(-1.7,Y0,-79.6,PI);p.safe={x:p.x,y:p.y,z:p.z};M.save();G.focus=p;G.snapCam()};back();
+  open(`<div class="pg box see fin"><div class="wrap duo"><div><p class="lab">结局</p><h2>${WAY[k][0]}</h2><p class="ln">${LAST[k]}</p><p>${k==='chu'?'<u class="nn"></u>':G.FIGHTERS[M.id].n}，${G.roadLv(R0)} 级</p><p class="lab">走了 ${tm((R0.time||0)+M.time)}，倒下 ${R0.deaths} 次，放倒 ${R0.kills} 个${R0.cyc?`，第 ${R0.cyc+1} 轮`:''}</p><div class="wl r">${Object.keys(WAY).map(q=>`<p class="${s[q]?'':'x'}"><i>${s[q]?'走过':'还没'}</i><b>${WAY[q][0]}</b><span></span></p>`).join('')}</div></div><div class="acts"><button class="btn${gap?'':' m'}" data-n>再走一轮<small>等级和东西都带着，死人更狠，诅咒从头算</small></button><button class="btn${gap?' m':''}" data-s>留在山顶<small>${gap&&lack?'人手还没齐，这一轮还补得上':'还可以再碰一次钟，看别的结局'}</small></button><button class="btn" data-q>回到标题</button></div></div></div>`);
   on('[data-n]',()=>{M.again2();ui.start(M.id)});on('[data-s]',()=>{ui.close();G.audio.section('hunt')});on('[data-q]',()=>{G.audio.section('title');ui.title()})};
 // a new night over the same road
-G.Run.prototype.again2=function(){const R0=this.R;R0.cyc++;R0.boss={};R0.bt={};R0.doors={};R0.gate=false;R0.bells={quay:1};R0.bell='quay';R0.at=null;R0.down=[];R0.drop=null;R0.curses=[];R0.sealed=[];R0.curse=null;R0.ended=null;delete R0.got.elite;const p=this.p;p.dead=true;G.save();this.gone=1};
+G.Run.prototype.again2=function(){const R0=this.R;R0.cyc++;R0.boss={};R0.bt={};R0.doors={};R0.gate=false;R0.bells={quay:1};R0.bell='quay';R0.at=null;R0.down=[];R0.drop=null;R0.curses=[];R0.sealed=[];R0.curse=null;R0.ended=null;delete R0.got.elite;if(R0.guide&&R0.guide.s)delete R0.guide.s.seven,delete R0.guide.s.three;const p=this.p;p.dead=true;G.save();this.gone=1};
 G.Run.prototype.still=function(){const B=this.mkBoss('bell');G.restBao(B.a);G.setDawn(1,1)};
 }

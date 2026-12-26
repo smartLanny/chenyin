@@ -53,7 +53,7 @@ G.hook('props',()=>{D={};
     // the lamp at the bow is the only one aboard
     k.tube([[0,1.0,-3.35],[0,2.5,-3.5],[0,2.75,-3.75]],.035,6,0x2a2320,4);k.lathe(0,2.22,-3.78,[[.03,0],[.12,.05],[.13,.3],[.06,.38],[.02,.46]],10,0xe8c88a,8,{cap:false})});
   // the haze lies lower round the boat than it does over open water, or she would be a grey shape on grey
-  D.cargo=kit(k=>{shell(k,2.3,.86,.62);lidOn(k,.64)});for(const m of[D.boat,D.cargo])m.material.uniforms.uFogY={value:-4.6};G.hulls.push({m:D.boat,l:2.9,w:.80})});
+  D.cargo=kit(k=>{shell(k,2.3,.86,.62);lidOn(k,.64)});for(const m of[D.boat,D.cargo])m.material.uniforms.uFogY={value:-4.6};G.hulls.push({m:D.boat,l:2.9,w:.80});G.quayBoat=D.boat});
 const bricks=(on,burst)=>{for(const b of D.bk){b.s=on?0:2;b.m.visible=!!on;b.m.position.set(b.x,b.y,b.z);b.m.rotation.set(0,b.ry,0)}for(const o of D.bo)o.r=on?.44:-9};
 const pop=(b,k,dx)=>{b.s=1;b.v.set((RD()-.5)*2.2+dx,1+RD()*2.4,-(1.6+RD()*3.4)*k);b.w.set((RD()-.5)*9,(RD()-.5)*5,(RD()-.5)*9);b.n=0};
 const brickTick=dt=>{for(const b of D.bk)if(b.s===1){const q=b.m.position;b.v.y-=13*dt;q.addScaledVector(b.v,dt);b.m.rotation.x+=b.w.x*dt;b.m.rotation.y+=b.w.y*dt;b.m.rotation.z+=b.w.z*dt;const g=(q.z<S.ramp[0]?S.rampY(q.z):5.5)+.17;if(Math.abs(q.x)>2.1){q.x=Math.sign(q.x)*2.1;b.v.x*=-.3}if(q.y<g&&b.v.y<0){q.y=g;b.n++;if(b.n===1&&RD()<.4)G.dust(q.x,g-.1,q.z,2,1,.5);b.v.multiplyScalar(.36);b.v.y=Math.abs(b.v.y)*.5;b.w.multiplyScalar(.35);if(b.n>4){b.s=3;b.m.rotation.x=Math.round(b.m.rotation.x/PI)*PI;b.m.rotation.z=Math.round(b.m.rotation.z/PI)*PI}}}};
@@ -185,7 +185,7 @@ G.hook('tick',(M,dt)=>{if(inside()&&M===I.M&&M.fight&&!I.shut){I.shut=1;/* nobod
       if(s.z>S.ramp[0]+1.1||s.z>179&&(q.seal||0)<6){s.on=0;s.gone=1;s.done=1;m.visible=false;G.burst(0,6.2,s.z,40,6,[.32,.22,.18],{life:1.2,size:.3,kind:1,a:1,g:11,up:2});G.dust(0,5.6,s.z,18,4,1.6);G.shake(.45);G.sfx&&G.sfx.smash&&G.sfx.smash(m.position)}}}
   if(s.done&&!I.once.res&&b&&!b.dead&&b.ai.on&&hyp(p.x-b.x,p.z-b.z)<11){I.once.res=1;if(!(q.les&&q.les.ul))p.res=100}
   if(M.fight&&!I.once.boss){I.once.boss=1}});
-G.hook('prop',(M,dt)=>{if(!M||M.rush||!D)return;const p=M.p;if(!inside()){if(C)return;const h=HP(),sea=G.introDone(M.R),far=p.z<121;D.boat.visible=sea&&(far?p.z>78:1);if(D.boat.visible){moor(far?h[0]:34,far?h[2]+5.1:137.6)}if(!V)return}
+G.hook('prop',(M,dt)=>{if(!M||M.rush||!D)return;const p=M.p;if(!inside()){if(C||G.cine()&&G.cine().boat)return;const h=HP(),sea=G.introDone(M.R),far=p.z<121;D.boat.visible=sea&&(far?p.z>78:1);if(D.boat.visible){moor(far?h[0]:34,far?h[2]+5.1:137.6)}if(!V)return}
   D.tub.visible=inside()||!!V;
   if(I&&I.hide){p.mesh.visible=false;if(p.ghost)p.ghost.visible=false;if(p.cape)p.cape.mesh.visible=false}
   for(let i=0;i<3;i++)if(V||I.lit[i]){const l=S.lamps[i];if(hyp(l.x-p.x,l.z-p.z)>34)continue;const f=1+.08*Math.sin(G.time*9+i)+.05*Math.sin(G.time*23);G.light(l.x*.92,l.y+1.65,l.z,FIRE,10,0,1.45*f);G.spark(l.x,l.y+1.42,l.z,0,0,0,.05,.5*f,[2.2,1.1,.35],2);G.spark(l.x,l.y+1.42,l.z,0,0,0,.05,.22,[2.4,1.9,1],0);if(RD()<dt*6)G.spark(l.x+(RD()-.5)*.1,l.y+1.5,l.z+(RD()-.5)*.1,0,.8,0,.9,.06,[2,1,.35],0)}

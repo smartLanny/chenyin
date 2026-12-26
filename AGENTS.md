@@ -66,6 +66,7 @@ npm run smoke             # 竖屏、横屏各打开一次，点进游戏，截�
 | 界面、触屏、存档读写 | `ui.js`、`style.css` |
 | 声音 | `audio.js` 合成和配乐，`sfx.js` 录好的音效 |
 | 连战、宝箱、埋伏、结局 | `rush.js`、`chest.js`、`trap.js`、`end.js` |
+| 七个诅咒凑没凑齐、归钟的七格、拆封、「出殡」 | `seven.js`。数的是写死的七个 id，不要用 `R.curses.length`，悬关的不撒手不算 |
 
 main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通网页里不起作用，留着就行。
 
@@ -91,6 +92,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 换城 | `city`、`xuan_travel`、`xuan_death`、`xuan_fight` |
 | 路上的故事 | `story1`、`story2` |
 | 连战、结局 | `rush`、`rush_bell`、`ending pick xun e` |
+| 诅咒、归钟那一页、「出殡」 | `seven`（会自己判断对错，截图在 `tmp/sv_*.jpg`，`WIDE=1` 换横屏），`ending chu xun e 0 3 16` |
 | 三角形数量 | `perf` |
 
 `fb` 是电脑模拟的玩家打头目：`node test/fb.js <头目> <角色> <水平 0 到 1> <等级> <场数>`。头目代号：`hounds` 二郎，`mu` 穆，`heng` 衡，`shades` 五影，`xiao` 骁，`feng` 皋，`robe` 百衣，`bell` 抱钟人，`bandit` 掘冢客·伍。悬关的五丁·末用 `node test/xuan_boss.js ding xun .7 9 3`。同一套设定每次的胜负会有出入，看几场的平均。

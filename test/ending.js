@@ -1,4 +1,4 @@
-// the ends of the story. node ending.js fall|xia|jie|chen|pick <fighter> <out> [from] [step] [n]
+// the ends of the story. node ending.js fall|xia|jie|chen|chu|pick <fighter> <out> [from] [step] [n]
 const{start}=require('./n');(async()=>{const wide=process.env.WIDE;const r=await start(wide?{w:844,h:390}:{w:390,h:844});r.p.on('pageerror',e=>console.log('ERR',e.message,(e.stack||'').split('\n').slice(1,4).join('|')));
 const[,,K='fall',F='xun',out='en',t0='0',st='1.2',n='16']=process.argv;await r.go(F,{tut:99,gate:true,bells:{quay:1,market:1,hub:1,gallery:1},bell:'gallery',boss:{mu:1,hounds:1,heng:1,...(K==='fall'?{}:{bell:1})}});
 await r.ev(K=>{const M=G.run,p=G.P;for(const f of M.foes)if(f.a){f.a.remove();f.a=null}M.foes=[];for(const q in M.bs)if(q!=='bell'){M.bs[q].a.remove();for(const c of M.bs[q].kin)c.remove();delete M.bs[q]}p.reset(1.5,30,-80,PI);G.snapCam();G.readInput=()=>{};window.B=M.bs.bell.a;if(K==='fall'){M.startBoss('bell');B.ai.cd=1e9}},K);await r.run(1.2);

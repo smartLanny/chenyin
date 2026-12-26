@@ -48,7 +48,7 @@ G.ext.build.push(({k,R,post,column,tree,candles,rubble,terr})=>{ k.box(...); G.a
 
 ### 升级
 
-升级只在阿应那里，页面是 `guide.js` 里的 `G.ui.level(back)`。归钟的页面只有歇息、换诅咒、再打一次和回义庄。
+升级只在阿应那里，页面是 `guide.js` 里的 `G.ui.level(back)`。归钟的页面只有歇息、换诅咒、拆封、再打一次和回义庄。
 
 ### 能说话的人（`folk.js`）
 
