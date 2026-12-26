@@ -24,7 +24,7 @@ const VL=G.VL={r:.045,l:.045,z:.045,s:.045,o:.06,g:.05,t:.02,u:.04,x:.02,q:.03,b
 const execQ=(a,x)=>({dy:x.ly+(x.boss?.62:x.def.quad?.34:.72)*x.s*1.05-(a.ly+(a.id==='shi'?1.05:.98)*1.1),ds:Math.max(.7,hyp(x.x-a.x,x.z-a.z)-x.r*.3),big:x.boss||x.id==='drum'||x.def.quad,idle:G.IDLE[x.def.wp||'none']});
 const A0=V3(),A1=V3(),S0=s=>s==='atk'||s==='broken'||s==='dead'||s==='down';
 // Folk can leave without Actor.remove. Only release per-instance buffers.
-const dropCape=({target})=>target.traverse(m=>{if(m.geometry&&m.material===G.capeMat)m.geometry.dispose()});
+const dropCape=({target})=>target.traverse(m=>{if(m.geometry&&(m.material===G.capeMat||m.material.defines?.WORN/* er and heng wear a cloth of their own weave */))m.geometry.dispose()});
 const dropTrail=({target})=>target.geometry.dispose();
 class Actor{
   constructor(id,o={}){this.uid=uid++;this.id=id;const c=G.makeChar(id,o.pal,o.seed??uid);Object.assign(this,{rig:c.rig,mesh:c.mesh,cape:c.cape,def:c.def,pal:c.pal});this.mon=!!G.MONSTERS[id];this.fid=c.def.base||id;this.boss=!!c.def.boss;this.duel=!!c.def.duel;this.up=0;this.name=o.name||c.def.n;this.isP=!!o.isP;this.M=this.M0=G.MOVES[id];this.form=0;if(c.def.tether)this.tie=new G.Tether(this);this.s=c.def.scale||1;this.r=c.def.r||.38;this.glow=GLOW[id];

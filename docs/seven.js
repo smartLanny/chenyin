@@ -58,7 +58,7 @@ S7.film=(M,a,over,crowd)=>{const p=G.P,r=a.rig,[X0,Y0,Z0]=G.TITAN.SEAT,LS=innerW
      if(t>28&&t<31&&R()<dt*20)crowd(1);
      if(t>32.6&&t<37&&R()<dt*26)G.spark((R()-.5)*9,Y0+1+R()*8,Z0+3+(R()-.5)*5,(R()-.5)*.3,1+R()*1.4,.3,2.6,.12+R()*.12,GOLD,0,{dr:.2});
      if(lao){const u=clamp((t-38.6)/9.4),e=u*u*(1.4-.4*u),x=-4.6-e*10,y=-2.12+Math.sin(G.time*1.1)*.05,z=113.6+e*10,w=2.27,s=Math.sin(w),c=Math.cos(w);boat.visible=true;boat.position.set(x,y,z);boat.rotation.set(Math.sin(G.time*.8)*.018,w,Math.sin(G.time*.63)*.03,'YXZ');G.light(x-s*3.7,y+2.45,z-c*3.7,[1.7,1.05,.42],8,0,1.3);
-       p.hp=p.hpM;p.state='leap';p.walkThru=1;p.t=0;p.x=x-s*.8;p.y=p.ly=y+.42;p.z=z-c*.8;p.lp={x0:p.x,y0:p.y,z0:p.z,x1:p.x,y1:p.y,z1:p.z,T:9};p.yaw=p.faceT=w+PI;lao.x=x+s*1.35;lao.y=y+.42;lao.z=z+c*1.35;lao.yaw=lao.homeYaw=w+PI;lao.t+=dt;lao.pose(dt);
+       p.hp=p.hpM;p.state='leap';p.walkThru=1;p.t=0;p.x=x-s*.8;p.y=p.ly=y+.5;p.z=z-c*.8;p.lp={x0:p.x,y0:p.y,z0:p.z,x1:p.x,y1:p.y,z1:p.z,T:9};p.yaw=p.faceT=w+PI;lao.x=x+s*1.35;lao.y=y+.5;lao.z=z+c*1.35;lao.yaw=lao.homeYaw=w+PI;lao.t+=dt;lao.pose(dt);
        if(u>0&&R()<.4)G.spark(x+s*3.3+(R()-.5),y+.1,z+c*3.3+(R()-.5),s*.4,.05,c*.4,2.2,.5,[.5,.46,.42],1,{a:.22,gs:1})}},
    ev:[...EV,...LAND.map((t,i)=>[t,()=>{G.ringFx(p.x,p.y,p.z,.3,3.4,.9,C[i],.7);G.light(p.x,p.y+1.2,p.z,C[i],8,.7,1.6);G.sfx&&G.sfx.curse(p);G.shake(.06)}]),
      [1.2,()=>say('你没有接')],[4.3,()=>say('人手齐了')],[6.7,()=>say('')],

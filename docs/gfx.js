@@ -300,7 +300,7 @@ ${G.ragCut}
   else if(m<12.5){ vec2 q=uv+(t2.rg-.5)*.07; vec2 x=dFdx(uv),y=dFdy(uv);vec3 z;
      if(uTa.z>0.&&uTa.z<1.&&FW>.011){vec2 d=(dot(x,x)>dot(y,y)?x:y)*(.205*smoothstep(.011,.029,FW)*min(1.,(1.-uTa.z)*2.4));z=(stone(q-d)+stone(q+d))*.5;}else z=stone(q);
      float fd=clamp(1.5-FW*17.,0.,1.),id=z.x,e=z.y*fd,rd=z.z;
-     alb*=(.5+.72*mix(.5,id,fd))*(.6+t1.r*.7)*(.86+.28*t2.b); alb*=1.-e*.72; h=(1.-min(1.,rd))*.016*fd+t2.r*.014; float pd=smoothstep(.55,.72,t1.g*.8+t2.g*.18); spec=.28*pd; gl=90.; h*=1.-pd; alb*=1.-pd*.42; }
+     alb*=(.5+.72*mix(.5,id,fd))*(.6+t1.r*.7)*(.86+.28*t2.b); alb*=1.-e*.72; h=(1.-min(1.,rd))*.016*fd+t2.r*.014; float pd=smoothstep(.55,.72,t1.g*.8+t2.g*.18); spec=.28*pd*(1.-e); gl=90.; h*=1.-pd; alb*=1.-pd*.42; }
   else if(m<13.5){ vec2 q=vec2(uv.x+uv.y,uv.x-uv.y)*.86+(t2.rg-.5)*.012; vec2 c=floor(q),f=fract(q); float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y)); vec2 cw=fwidth(q)*1.1+.002,ci=2.*(abs(fract((q-.5*cw)*.5)-.5)-abs(fract((q+.5*cw)*.5)-.5))/cw; float ck=clamp(.5-.5*ci.x*ci.y,0.,1.); float id=h1(c+3.); float g=(1.-smoothstep(.008,.02+FW*1.3,e))*clamp(1.5-FW*12.,0.,1.); alb*=mix(.95,.42,ck)*(.8+.34*id)*(.55+t1.r*.75);
      // a worn lotus pressed into the pale tiles
      vec2 z=f-.5; float an=atan(z.y,z.x),rr=length(z); float pe=abs(rr-(.27+.075*abs(cos(an*4.)))); float lo=(1.-smoothstep(.006,.016+FW*1.2,pe))+(1.-smoothstep(.006,.016+FW*1.2,abs(rr-.11))); lo*=clamp(1.3-FW*22.,0.,1.)*smoothstep(.35,.6,t1.r+t2.r*.25)*(1.-ck); alb*=1.-.5*min(1.,lo); alb*=1.-g*.75; h=(1.-g)*.005-lo*.004+t2.r*.006; spec=.10*smoothstep(.6,.4,t1.g)*(1.-g); gl=60.; }
@@ -345,7 +345,8 @@ ${G.ragCut}
   #ifndef SKIN
   litFace=litFace&&(uTa.z<=0.||nl>=0.);
   #endif
-  if(litFace){ sh=uTa.z>0.?shad(directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,vDirectionalShadowCoord[0],abs(dot(N0,L))):getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,1.,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]); }
+  if(litFace){ sh=uTa.z>0.?shad(directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,vDirectionalShadowCoord[0],abs(dot(N0,L))):getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,1.,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);
+    vec2 se=abs(vDirectionalShadowCoord[0].xy/vDirectionalShadowCoord[0].w-.5); sh=mix(sh,1.,smoothstep(.43,.495,max(se.x,se.y))); /* the map ends somewhere out there: shadows thin out before it, or its edge cuts them off with a ruler and runs over the hill as you walk */ }
   #endif
   vec4 dr=texture2D(uN,vW.xz*.0135+vec2(uT*.005,-uT*.0034)); sh*=mix(mix(.42,.70,wear),1.,smoothstep(.18,.62,dr.g*.6+dr.r*.4));
   // light is laid on in two washes with a dry, ragged edge
@@ -369,7 +370,7 @@ ${G.ragCut}
   #ifdef SKIN
   sp=smoothstep(.30,.46,sp*mix(.55+.9*t3.r,.9+.2*t3.r,vH.z)+rag*mix(.34,.07,vH.z))*spec*1.5;
   #else
-  sp=smoothstep(.30,.46,sp*(.55+.9*t3.r)+rag*.34)*spec*1.5;
+  sp=smoothstep(.30,.46,sp*(.55+.9*t3.r)+rag*.34)*spec*(m>11.5&&m<12.5?.5:1.5); /* the moon on wet cobbles is a wash over the drawing, not a hole in it */
   #endif
   S=uSunC*sp*sh;}  vec3 pl=vec3(0.); for(int i=0;i<${NL};i++){ vec3 d=uLP[i].xyz-vW; float dd=dot(d,d); float r=uLP[i].w; float at=max(0.,1.-dd/(r*r)); at*=at; if(at>0.){ d*=inversesqrt(dd+.0001); float n2=max(0.,dot(N,d))*.8+.2; at*=n2; at=mix(at,smoothstep(.05,.2,at+rag*.12)*.3+smoothstep(.32,.5,at+rag*.18)*.45,.55); pl+=uLC[i]*at; if(spec>0.)S+=uLC[i]*at*spec*smoothstep(.25,.45,pow(max(0.,dot(N,normalize(d+V))),gl)); } }
   lit+=pl/(1.+max(pl.r,max(pl.g,pl.b))*.55);
@@ -393,16 +394,17 @@ ${G.ragCut}
   // the Hush: a pale sea below, thin haze with distance
   float nz=dr.r; float hf=smoothstep(uFogY+3.7,uFogY-.7,vW.y+(nz-.5)*2.4); hf*=hf*(3.-2.*hf)*.35+.65; 
   float sub=smoothstep(-.6,1.2,uFogY-1.2-uPl.y+.6)*uCut; hf*=1.-.86*sub*(1.-smoothstep(2.5,11.,distance(vW,uPl))); hf*=1.-.72*smoothstep(uFogY+.8,uFogY+1.6,vW.y)*(1.-smoothstep(5.,17.,distance(vW,uPl)+nz*3.));
+  float hq=hf; // the same haze for the line code below, told by the plain facing: the relief made it jump from grain to grain, and every jump became a speck of ink that crawled
   #ifdef SHORE
   // over open water the mist is a thin breath on the surface, and wood and stone are seen to go into it, wet and dark for a hand above the line; on flat ground it still lies
-  float lie=1.; if(hf>.002){ lie=max(max(1.-uWK,fld(vW.xz).b),.62*smoothstep(.45,.8,N.y)*smoothstep(.4,1.2,vW.y-uFogY+.35)); hf*=mix(.30*(.35+.9*nz),1.,lie); col*=1.-.55*(1.-lie)*(1.-smoothstep(.10,.55,vW.y-uFogY+.35+(nz-.5)*.35)); }
+  float lie=1.; if(hf>.002){ vec2 lq=max(vec2(max(1.-uWK,fld(vW.xz).b)),.62*smoothstep(.45,.8,vec2(N.y,N0.y))*smoothstep(.4,1.2,vW.y-uFogY+.35)); lie=lq.x; hf*=mix(.30*(.35+.9*nz),1.,lie); hq*=mix(.30*(.35+.9*nz),1.,lq.y); col*=1.-.55*(1.-lie)*(1.-smoothstep(.10,.55,vW.y-uFogY+.35+(nz-.5)*.35)); }
   #endif
   #ifdef SKIN
-  hf*=.62;
+  hf*=.62; hq*=.62;
   #endif
   float lap=1.-smoothstep(.0,.55,abs(vW.y-(uFogY-.35)+(nz-.5)*.5)); lap*=(1.-smoothstep(30.,60.,D))*(1.-.8*sub);
   #ifdef SHORE
-  lap*=lie*.55;
+  lap*=mix(lie*.12,.55,1.-uWK); // the water draws its own line; a second one here ends in a white rule along a wall, and whitens any ledge that lies at the surface
   #endif
   float df=clamp(1.-exp(-max(0.,D-16.)*uFogK*(1.+.5*nz)),0.,.94); vec3 fc=mix(uFogC,uFogD,smoothstep(-6.,46.,vW.y-uFogY)); 
   col=mix(col,fc*(1.+.35*max(0.,dot(-V,L))),df); if(hf>.002) col=mix(col,hush(vW.xz,D,uFogC,uSunC,uT,uN,0.),hf); col+=(uFogC*1.1+vec3(.03,.05,.05))*lap*.55;
@@ -411,7 +413,7 @@ ${G.ragCut}
   #ifndef SKIN
   if(uCut>.8&&vW.y>uPl.y+1.05&&dot(emi,vec3(1.))>LIT) col*=mix(.035,1.,smoothstep(5.5,11.5,D)); // a lit pane right at the lens would be the brightest thing in the picture
   #endif
-  if(cov>.99){ float vis=(1.-df*.9)*clamp(1.-hf*1.16,0.,1.)*(1.-step(LIT,dot(emi,vec3(1.)))); 
+  if(cov>.99){ float vis=(1.-df*.9)*clamp(1.-hq*1.16,0.,1.)*(1.-step(LIT,dot(emi,vec3(1.)))); 
   float kd=(.62+.7*t1.r)*clamp(.52+.2*dot(N0,vec3(.9,.3,-.55))+.42*(dot(vC.rgb,vec3(.6,.3,.1))-.4)-.05*log2(D*.1),.08,1.2);
   #ifdef SKIN
   kd*=.97/(.62+.7*t1.r); kd=mix(kd,1.02+.14*dot(N0,vec3(.9,.3,-.55))+.16*(dot(vC.rgb,vec3(.6,.3,.1))-.4),abs(uInk));
