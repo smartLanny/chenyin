@@ -99,3 +99,4 @@ button:focus-visible{outline:2px solid var(--fog);outline-offset:2px}
 @media(orientation:landscape) and (max-height:560px){#hint.bo{top:auto}}
 .sbn{font-size:13px;line-height:1.4;color:#a49d8d;margin:5px 0 7px}
 #ctx.nay{animation:nay .34s}@keyframes nay{0%,100%{translate:0}20%{translate:-5px}45%{translate:4px}70%{translate:-2px}}
+#meter{position:absolute;left:calc(8px + var(--sl));top:40%;padding:4px 8px;font-size:12px;line-height:1.5;white-space:pre;color:var(--bone);background:#0a0e12b0;border-radius:3px;pointer-events:none;font-variant-numeric:tabular-nums}

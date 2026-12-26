@@ -49,7 +49,7 @@ npm run smoke             # 竖屏、横屏各打开一次，点进游戏，截�
 | 启动、镜头、锁定、主循环 | `main.js` |
 | 画风：墨线、金线、颜料色、墙皮、雾、天空 | `gfx.js`，水面 `water.js` |
 | 抗锯齿：借前几帧的画面抹平，再放大 | `taa.js`，开关存在 `sv.aa`。会动的东西要给出自己的位移，否则身后会拖碎点 |
-| 画质的五档、自动升降 | `main.js` 里的 `DPR`、`OUT`、`PX`、`OPX` 和 `G.adapt`，用到哪一档记在 `sv.ql` |
+| 画质的五档、自动升降 | `main.js` 里的 `DPR`、`OUT`、`PX`、`OPX` 和 `G.adapt`，用到哪一档记在 `sv.ql`。屏幕上的帧数 `meter.js`，开关存在 `sv.fps` |
 | 载入时提前准备着色器、贴图、人物的形状 | `warm.js`。新写的材质要在 `G.hook('warm',…,'*')` 里报上来，见 DEVELOPING.md。网址后面加 `?cold` 就跳过，用来对比 |
 | 地面、建筑、寻路 | `world.js`，各区域的 `*_map.js`，拼几何体的工具 `kit.js`。悬关的山壁和松树 `xuan_rock.js`，堵住墙和柱子的圆 `stone.js` |
 | 一段路的进度、门、归钟、敌人和拾取放在哪、难度 | `run.js` |
