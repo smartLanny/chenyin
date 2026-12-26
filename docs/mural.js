@@ -76,6 +76,15 @@ const L=[],BG=[];const put=(c,n,p,d,h,flip)=>L.push({c,n,p,d,w:h*.5*n,h,flip}),b
  // the yard, and the room somebody dug
  bg([5.152,5.96,180.2],[5.152,5.96,190.4],3.5);for(const[c,z,h]of[[0,180.6,2.7],[8,182.2,2.7],[15,184.7,2.9],[6,186.2,2.65],[3,187.8,2.7]])put(c,c===8?2:1,[5.152,6.05,z],[0,0,1],h,1);bg([-5.152,5.96,184.4],[-5.152,5.96,180.2],3.4);for(const[c,z]of[[2,184.2],[1,182.6]])put(c,1,[-5.152,6.05,z],[0,0,-1],2.7);
  bg([-12.952,5.95,189.3],[-12.952,5.95,183.5],2.9);for(const z of[188.95,186])put(11,1,[-12.952,5.98,z],[0,0,-1],2.35)}
+const limed=tx=>{const m=G.worldMat();m.uniforms.uMu={value:tx};
+  const sw=(s,a,b)=>{if(!s.includes(a))throw new Error('mural: '+a);return s.replace(a,b)};
+  m.vertexShader=sw(sw(m.vertexShader,'void main(){','attribute vec4 aMu; varying vec4 vMu;\nvoid main(){'),'vec3 p=position, n=aN.xyz;','vMu=aMu; vec3 p=position, n=aN.xyz;');
+  // it lies on the plaster and goes where the plaster goes. where it was painted the lime was laid thicker, so more of it has held
+  m.fragmentShader=sw(sw(sw(m.fragmentShader,'void main(){\n  vec3 V','uniform sampler2D uMu; varying vec4 vMu;\nvoid main(){\n  vec3 V'),'float e=pn-.515;','float ed=min(vMu.z,vMu.w); float e=pn-.515+mix(-.12,.26,smoothstep(-.05,.8,ed));'),'alb=mix(br,ps,pl);',
+   'float wn=smoothstep(.26,.50,t2.r*.6+t3.r*.42),bgm=step(vMu.x,-.5); vec4 mu=bgm>.5?vec4(0.):texture2D(uMu,vMu.xy); vec3 mc=mu.rgb/max(mu.a,.01); mc=mix(mc*mc,LIME*.9,.04+.26*(1.-wn))*(.74+.5*t3.r)*(1.-cr*.6)*(1.-.35*dirt)*1.32;'+
+   'float hy=vMu.y,ty=vMu.w; float bd=bgm*max(max(step(.02,hy)*step(hy,.085),step(.115,hy)*step(hy,.13)),max(step(.10,ty)*step(ty,.16),step(.19,ty)*step(ty,.20)));ps=mix(ps*1.12,vec3(.20,.105,.055)*(.7+.6*t3.r),bd*(.35+.55*wn)); if(bgm<.5) ps=mc; cov*=pl*(bgm>.5?1.:smoothstep(.12,.55,mu.a)); if(cov<.05) discard; alb=ps;');
+  m.fragmentShader=sw(m.fragmentShader,'gl_FragColor=vec4(col,cov);','gl_FragColor=vec4(col,min(cov,1.));');m.transparent=true;m.depthWrite=false;m.blending=T.CustomBlending;m.blendSrc=T.SrcAlphaFactor;m.blendDst=T.OneMinusSrcAlphaFactor;m.blendSrcAlpha=T.ZeroFactor;m.blendDstAlpha=T.OneFactor;m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-2;return m};
+G.hook('warm',w=>{if(!Object.keys(G.sv.road).length)w.stone(limed(null),[['aMu',4]])},'*');
 let me=null;
 G.TOMB.paint=on=>{if(!on){if(me){G.scene.remove(me);me.geometry.dispose();me.material.uniforms.uMu.value.dispose();me.material.dispose();me=null}return}if(me)return;
   const tx=new T.CanvasTexture(draw());tx.generateMipmaps=true;tx.minFilter=T.LinearMipmapLinearFilter;tx.anisotropy=8;tx.colorSpace=T.NoColorSpace;tx.premultiplyAlpha=true;
@@ -86,13 +95,6 @@ G.TOMB.paint=on=>{if(!on){if(me){G.scene.remove(me);me.geometry.dispose();me.mat
   for(const q of L){const s=b.n,[x,y,z]=q.p,[a,,c]=q.d,w=q.w,nx=-c*.004,nz=a*.004;k.quad([x+nx,y,z+nz],[x+a*w+nx,y,z+c*w+nz],[x+a*w+nx,y+q.h,z+c*w+nz],[x+nx,y+q.h,z+nz],[.62,.56,.45],1);const u0=(q.c%8)/8+.002,u1=u0+q.n/8-.004,v1=1-(q.c/8|0)/2-.004,v0=v1-.5+.008;for(let i=s;i<b.n;i++){const X=b.p[i*3],Y=b.p[i*3+1],Z=b.p[i*3+2];let u=((X-x)*a+(Z-z)*c)/w;const v=(Y-y)/q.h,e=of(X,Y,Z);if(q.flip)u=1-u;uv.push(lerp(u0,u1,u),lerp(v0,v1,v),e[0],e[1])}}
   // the lamps on the floor were worked out for the stone when the place was built; the same sum again for the paint
   for(let i=0;i<b.n;i++){const x=b.p[i*3],y=b.p[i*3+1],z=b.p[i*3+2],nx=b.nr[i*4]/127,nz=b.nr[i*4+2]/127,ll=[0,0,0];for(const l of S.kl||[]){const dx=l.x-x,dy=l.y-y,dz=l.z-z,dd=dx*dx+dy*dy+dz*dz;if(dd<l.r*l.r){const D=Math.sqrt(dd)+.001;let at=1-dd/(l.r*l.r);at=at*at/(1+dd*.09);const n=Math.max(0,(nx*dx+nz*dz)/D)*.75+.25;for(let c=0;c<3;c++)ll[c]+=l.c[c]*at*n}}const e=of(x,y,z);b.nr[i*4+3]=lerp(.6,.95,clamp(e[2]/1.4))*127;for(let c=0;c<3;c++)b.l[i*4+c]=clamp(Math.sqrt(ll[c]/4))*255}
-  const g=b.geo();g.setAttribute('aMu',new T.BufferAttribute(new Float32Array(uv),4));const m=G.worldMat();m.uniforms.uMu={value:tx};
-  const sw=(s,a,b)=>{if(!s.includes(a))throw new Error('mural: '+a);return s.replace(a,b)};
-  m.vertexShader=sw(sw(m.vertexShader,'void main(){','attribute vec4 aMu; varying vec4 vMu;\nvoid main(){'),'vec3 p=position, n=aN.xyz;','vMu=aMu; vec3 p=position, n=aN.xyz;');
-  // it lies on the plaster and goes where the plaster goes. where it was painted the lime was laid thicker, so more of it has held
-  m.fragmentShader=sw(sw(sw(m.fragmentShader,'void main(){\n  vec3 V','uniform sampler2D uMu; varying vec4 vMu;\nvoid main(){\n  vec3 V'),'float e=pn-.515;','float ed=min(vMu.z,vMu.w); float e=pn-.515+mix(-.12,.26,smoothstep(-.05,.8,ed));'),'alb=mix(br,ps,pl);',
-   'float wn=smoothstep(.26,.50,t2.r*.6+t3.r*.42),bgm=step(vMu.x,-.5); vec4 mu=bgm>.5?vec4(0.):texture2D(uMu,vMu.xy); vec3 mc=mu.rgb/max(mu.a,.01); mc=mix(mc*mc,LIME*.9,.04+.26*(1.-wn))*(.74+.5*t3.r)*(1.-cr*.6)*(1.-.35*dirt)*1.32;'+
-   'float hy=vMu.y,ty=vMu.w; float bd=bgm*max(max(step(.02,hy)*step(hy,.085),step(.115,hy)*step(hy,.13)),max(step(.10,ty)*step(ty,.16),step(.19,ty)*step(ty,.20)));ps=mix(ps*1.12,vec3(.20,.105,.055)*(.7+.6*t3.r),bd*(.35+.55*wn)); if(bgm<.5) ps=mc; cov*=pl*(bgm>.5?1.:smoothstep(.12,.55,mu.a)); if(cov<.05) discard; alb=ps;');
-  m.fragmentShader=sw(m.fragmentShader,'gl_FragColor=vec4(col,cov);','gl_FragColor=vec4(col,min(cov,1.));');m.transparent=true;m.depthWrite=false;m.blending=T.CustomBlending;m.blendSrc=T.SrcAlphaFactor;m.blendDst=T.OneMinusSrcAlphaFactor;m.blendSrcAlpha=T.ZeroFactor;m.blendDstAlpha=T.OneFactor;m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-2;me=new T.Mesh(g,m);me.receiveShadow=true;me.frustumCulled=false;G.scene.add(me)};
+  const g=b.geo();g.setAttribute('aMu',new T.BufferAttribute(new Float32Array(uv),4));me=new T.Mesh(g,limed(tx));me.receiveShadow=true;me.frustumCulled=false;G.scene.add(me)};
 G.TOMB.sheet=draw;
 }

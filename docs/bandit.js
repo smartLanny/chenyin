@@ -196,9 +196,10 @@ const TURN=A({h:[0,-.06,0],c:[.10,.0,0],hd:[-.05,.85,.05],w:[-.22,-.52,.10],d:[-
  CROW=P({h:[0,-.02,0],c:[-.16,.1,0],hd:[-.18,.1,.06],w:[-.27,-.16,.13],d:[-.12,.6,-.8],lh:[.27,-.42,.08],fw:.4});
 // ---------- the way he thinks
 const still=a=>{a.mx=a.mz=0};
-const lit=a=>{const m=a.mesh.material,t='vTl=uTelM>7.?';if(m.vertexShader.includes(t)&&!m.vertexShader.includes('>9.')){m.vertexShader=m.vertexShader.replace(t,'vTl=uTelM>10.5?((i0==14||i0==13)?.8:0.):uTelM>9.5?((i0==19||i0==20)?1.:(i0==8||i0==5)?.4:0.):uTelM>7.?');m.needsUpdate=true}};
+const lit=m=>{const t='vTl=uTelM>7.?';if(m.vertexShader.includes(t)&&!m.vertexShader.includes('>9.')){m.vertexShader=m.vertexShader.replace(t,'vTl=uTelM>10.5?((i0==14||i0==13)?.8:0.):uTelM>9.5?((i0==19||i0==20)?1.:(i0==8||i0==5)?.4:0.):uTelM>7.?');m.needsUpdate=true}};
+G.hook('warm',w=>w.skin('bandit',lit),'*');
 class Bandit{
-  constructor(a){lit(a);this.a=a;a.healM=a.heals=2;a.posK=(S,dt)=>this.pose(S,dt);a.kin=[];const h0=a.hurt;a.hurt=(d,p,by,dx,dz,o={})=>{const S=a.state,t=a.t,m=a.mv,u=a.wt?t/a.wt:0;const r=h0.call(a,d,p,by,dx,dz,o);if(r===1&&!a.dead&&!o.exec)this.struck(p,S,m,u,o);return r};this.reset()}
+  constructor(a){lit(a.mesh.material);this.a=a;a.healM=a.heals=2;a.posK=(S,dt)=>this.pose(S,dt);a.kin=[];const h0=a.hurt;a.hurt=(d,p,by,dx,dz,o={})=>{const S=a.state,t=a.t,m=a.mv,u=a.wt?t/a.wt:0;const r=h0.call(a,d,p,by,dx,dz,o);if(r===1&&!a.dead&&!o.exec)this.struck(p,S,m,u,o);return r};this.reset()}
   reset(){const a=this.a;a.rig.flip=a.rig.seat=0;this.q=[];this.cd=.8;this.st=RD()<.5?1:-1;this.ev=0;this.dT=2.4;this.kT=0;this.wT=0;this.md='hover';this.mT=1;this.pan=0;this.run_=0;this.fT=6;this.n=0;this.fl=0;this.flT=0;this.go=0;this.win=0;this.fe=0;a.heals=a.healM;a.rig.bun=a.rig.fing=a.rig.gourd=0;this.form('great',1)}
   // ---- which steel is out
   form(h,q){const a=this.a,r=a.rig;if(this.h===h&&!q)return;this.h=h;a.morph(h==='sickle'?1:0);r.wi=h==='sickle'?{tip:.46,mid:.12,mz:.1,tz:.16}:this.wi0||(this.wi0=r.wi);r.grip2=h==='sickle'?-.1:this.wi0.g2;r.noGrip=h!=='great';r.show(h);if(!q&&a.vis){a.rig.world(8,0,-.05,0,V);G.burst(V.x,V.y,V.z,7,3,[1.5,1.35,1.0],{life:.22,size:.07,kind:3});G.sfx&&G.sfx.morph&&G.sfx.morph(a,h!=='sickle')}}

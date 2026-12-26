@@ -36,6 +36,9 @@ G.initTaa=function(r,rt,pass,pm){
   const mats={},matOf=(i,NB)=>mats[i+'_'+NB]||(mats[i+'_'+NB]=vmat(NB));for(let i=0;i<NS;i++){const m=new T.Mesh(new T.BufferGeometry(),matOf(i,18));m.frustumCulled=false;m.matrixAutoUpdate=false;m.visible=false;vsc.add(m);slot.push(m)}vsc.matrixWorldAutoUpdate=false;
   // capes, scarves and long hair: their points are worked out one by one, so each also carries where it was
   const cmat=new T.ShaderMaterial({side:T.DoubleSide,defines:{RAG:1},uniforms:{...vu,uN:G.U.uN,uTa:G.U.uTa},vertexShader:'attribute vec3 pp,aT;attribute vec4 aC;uniform mat4 cN,cP;varying vec4 n,o;varying vec3 vT;varying float vM;void main(){vT=aT;vM=floor(aC.a*255./16.+.1);n=cN*vec4(position,1.);o=cP*vec4(pp,1.);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:mats0}),cl=[],cw=new WeakMap();cmat.defaultAttributeValues.aT=[0,0,0];cmat.defaultAttributeValues.aC=[0,0,0,0];
+  // every way of drawing movement, with the shape it wants. warm: once with an empty shape, into the real target
+  A.ways=(body,cloth)=>rt.vel?[...G.NBS.map(n=>[matOf(0,n),body]),[cmat,cloth],[tmat,cloth]]:[];
+  A.warm=(m,g)=>{const s=new T.Scene(),q=new T.Mesh(g,m),n=m.defines.NB;q.frustumCulled=false;s.add(q);if(n)m.uniforms.uB.value=Array.from({length:n*3},()=>new T.Vector4());vu.tD.value=rt.main.depthTexture;const a=r.shadowMap.autoUpdate;r.shadowMap.autoUpdate=false;r.setRenderTarget(rt.vel);r.render(s,G.cam);r.setRenderTarget(null);r.shadowMap.autoUpdate=a};
   function clothSlot(){const m=new T.Mesh(blank,cmat);m.frustumCulled=false;m.matrixAutoUpdate=false;vsc.add(m);cl.push(m);return m}
   // A lining can be a child of the cloth itself.
   function clothOf(a,f){

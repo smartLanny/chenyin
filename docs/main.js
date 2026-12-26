@@ -144,7 +144,7 @@ G.frame=function(dt){let k=1;if(slowT>0){slowT-=dt;k=slowK}G.dt=dt*k;if(!G.pause
   const s=G.sun,ext=G.mode==='title'?56:G.mode==='select'?14:24;const cam=s.shadow.camera;if(cam.right!==ext){cam.left=cam.bottom=-ext;cam.right=cam.top=ext;cam.updateProjectionMatrix()}const o=tmp.copy(look);if(G.mode==='game'){o.x-=Math.sin(cy)*8;o.z-=Math.cos(cy)*8}fwd.copy(G.sunDir);sx.set(fwd.z,0,-fwd.x).normalize();sy.crossVectors(fwd,sx);const tx=ext*2/s.shadow.mapSize.x;const a=Math.round(o.dot(sx)/tx)*tx,b=Math.round(o.dot(sy)/tx)*tx,c=o.dot(fwd);tgt.set(0,0,0).addScaledVector(sx,a).addScaledVector(sy,b).addScaledVector(fwd,c);s.target.position.copy(tgt);s.position.copy(tgt).addScaledVector(fwd,62);s.target.updateMatrixWorld();s.updateMatrixWorld();
   const fu=G.fin.uniforms,p=G.P;const ig=p&&G.mode==='game';if(ig&&p.hurtT>hv0+.05)hvK=.72;hv0=ig?p.hurtT:0;hvK*=Math.exp(-5.5*dt);/* a blow is a flash at the edge, gone before the next decision */fu.hurt.value=damp(fu.hurt.value,ig?Math.max(hvK,p.hp<p.hpM*.3&&!p.dead?.3:0):0,16,dt);fu.desat.value=damp(fu.desat.value,ig&&p.dead?.75:slowT>0&&ig?.35:.05,6,dt);fu.ab.value=damp(fu.ab.value,slowT>0&&ig?.03:0,8,dt);
   G.cam.updateProjectionMatrix();G.cam.updateMatrixWorld();FR.setFromProjectionMatrix(FM.multiplyMatrices(G.cam.projectionMatrix,G.cam.matrixWorldInverse));G.render();G.audio.tick()};
-function loop(t){requestAnimationFrame(loop);const ms=Math.min(100,t-lt||16);lt=t;if(document.hidden||G.lost||G.manual)return;G.adapt(ms);G.frame(Math.min(.05,ms/1000))}
+function loop(t){requestAnimationFrame(loop);const ms=Math.min(100,t-lt||16);lt=t;if(document.hidden||G.lost||G.manual)return;if(G.mode==='game'||!G.warmLeft())G.adapt(ms);G.frame(Math.min(.05,ms/1000));G.warmTick()}
 // ---- boot
 async function boot(){const bar=$('load').querySelector('i'),pr=x=>{bar.style.transform=`scaleX(${x})`;return new Promise(r=>setTimeout(r,16))};
   const cv=$('c');cv.addEventListener('webglcontextlost',e=>{e.preventDefault();G.lost=true;const l=$('load');l.classList.remove('done');l.querySelector('p').textContent='画面中断了，请重新打开页面'});
@@ -155,7 +155,7 @@ async function boot(){const bar=$('load').querySelector('i'),pr=x=>{bar.style.tr
   for(const m of G.kit.meshes())G.scene.add(m);G.kit=null;await pr(.84);G.initFx();buildDyn();G.buildNav();await pr(.92);
   G.applyQ();addEventListener('resize',G.resize);addEventListener('orientationchange',()=>setTimeout(G.resize,250));addEventListener('pagehide',()=>{if(G.mode==='game'&&G.run)G.run.save()});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G.mode==='game'&&G.run)G.run.save();if(G.mode==='game'&&!G.paused)G.ui.pause();G.audio.ac&&G.audio.ac.suspend()}else G.audio.ac&&G.audio.ac.resume()});
   try{await Promise.race([document.fonts.load('40px CY','沉音').then(()=>document.fonts.load('16px CYT','归钟')),new Promise(r=>setTimeout(r,1500))])}catch(e){}
-  G.ui.title();G.frame(.016);await pr(1);$('load').classList.add('done');G.ready=true;requestAnimationFrame(loop);
+  G.ui.title();G.frame(.016);await G.warmUp(x=>{bar.style.transform=`scaleX(${.94+x*.06})`});await pr(1);$('load').classList.add('done');G.ready=true;requestAnimationFrame(loop);
   // the recorded sounds come after the picture
   const s=document.createElement('script');s.src='sfx.js'+(G.VER||'');s.onload=()=>{if(G.audio.on)G.audio.bank()};document.body.appendChild(s)}
 const hr=window.claude&&window.claude.hot;if(hr&&hr.snapshot)hr.snapshot(()=>({}));
