@@ -29,11 +29,12 @@ class Tow{
 }
 const all=new Set(),tick0=G.combatTick;G.combatTick=dt=>{tick0(dt);for(const r of all){if(r.a.gone&&!r.a.rig||!G.actors.includes(r.a)){r.drop();all.delete(r);continue}r.tick(dt)}};
 // what burns before the blow: the hand with the rope, the board on the back
-const lit=a=>{const m=a.mesh.material,t='vTl=uTelM>7.?';if(m.vertexShader.includes(t)&&!m.vertexShader.includes('>12.5')){m.vertexShader=m.vertexShader.replace(t,'vTl=uTelM>12.5?(i0==1?.17:0.):uTelM>11.5?(i0==5?.8:i0==4?.4:0.):uTelM>7.?');m.needsUpdate=true}};
+const lit=m=>{const t='vTl=uTelM>7.?';if(m.vertexShader.includes(t)&&!m.vertexShader.includes('>12.5')){m.vertexShader=m.vertexShader.replace(t,'vTl=uTelM>12.5?(i0==1?.17:0.):uTelM>11.5?(i0==5?.8:i0==4?.4:0.):uTelM>7.?');m.needsUpdate=true}};
+G.hook('warm',w=>w.skin('qian',lit),'*');
 // ---------- 纤夫
 MO.qian={...MO.husk,L:[...MO.husk.L,mv('c',1.0,.5,.85,0,0,0,{far:8.6,rope:1,nm:'甩纤',tp:'绳圈在头顶越转越快就是要甩出来。往旁边躲，它拐不了弯'}),mv('o',.62,.15,1.25,26,36,2.3,{lun:.5,nm:'拖回来',tp:'被拖到他面前就是这一下。落地马上往旁边滚'})]};
 G.MINDS.qian=class extends G.MonBrain{
-  constructor(a){super(a);lit(a);a.posK=S=>this.pose(S)}
+  constructor(a){super(a);lit(a.mesh.material);a.posK=S=>this.pose(S)}
   reset(){super.reset();this.rT=.5+Math.random()*1.8;this.got=0;if(this.R)this.R.hide()}
   rope(){if(!this.R){this.R=new Tow(this.a);all.add(this.R)}return this.R}
   pose(S){const a=this.a,m=a.mv;if(S!=='atk'||!m||!m.rope)return null;const an=this.R&&this.R.an||0,u=a.t/a.wt;if(a.t<a.wt)return[P({...a.def.idle,lh:[.17+.07*Math.cos(an),lerp(.05,.36,clamp(u*3)),.10+.07*Math.sin(an)],c:[-.06,.22,.05],hd:[.02,-.18,0],h:[0,-.05,0],fw:-.3}),12];
@@ -53,7 +54,7 @@ G.MINDS.qian=class extends G.MonBrain{
 MO.bei={...MO.bearer,L:[...MO.bearer.L,mv('t',1.02,.26,1.45,30,64,1.5,{lun:3.5,armor:1,bash:1,back:1,far:3.5,arc:.85,nm:'背撞',tp:'他一转身，棺材板就对着你，砍不动。往旁边躲，再绕到他正面去打'})]};
 const base=G.MINDS.bearer;
 G.MINDS.bei=class extends base{
-  constructor(a){super(a);lit(a);a.posK=S=>this.pose(S)}
+  constructor(a){super(a);lit(a.mesh.material);a.posK=S=>this.pose(S)}
   reset(){super.reset();this.bT=2+Math.random()*2;this.hN=0;this.hT=0}
   hitBy(o){super.hitBy(o);if(!o.exec&&!o.shock){this.hN=G.time-this.hT<2.6?this.hN+1:1;this.hT=G.time;if(this.hN>1){this.bT=Math.min(this.bT,0);this.cd=Math.min(this.cd,.1)}}}
   pickM(d,r){if(this.bT<0&&d<3.6+r&&(this.hN>1||Math.random()<.45))return this.a.M.L[3];return super.pickM(d,r)}

@@ -17,7 +17,8 @@ f.idle=G.calm(G.IDLE.rite,{fw:-.12,y:0,p:{lh:[.13,-.60,.05],w:[-.30,-.50,.14],d:
 const VA=[0,.17,.34,.5,.67,.83,1],AXX=[.058,.112,.140,.153,.165,.178,.189],BB=[.056,.084,.094,.099,.104,.108,.113],BF=[.080,.086,.097,.103,.108,.112,.117],YS=[.876,.862,.806,.750,.703,.657,.612],YB=[.880,.838,.780,.728,.676,.624,.574],YF=[.815,.783,.746,.710,.676,.642,.606];
 const CP=(i,j)=>{const ph=(i/7-1)*(j?lerp(2.72,2.84,j/6):2.80),s1=Math.sin(ph),c1=-Math.cos(ph),k=Math.pow(Math.abs(s1),1.4),fr=c1>0;let x=AXX[j]*Math.sign(s1)*Math.pow(Math.abs(s1),.86),z=(fr?BF:BB)[j]*c1-(fr?0:.004),y=lerp((fr?YF:YB)[j],YS[j],k);if(!j&&fr)z=.079*Math.pow(c1,1.2)-.004;return[x*H,y*H,z*H]};
 const cA=V3(),cB=V3(),cC=V3(),cD=V3(),cE=V3(),SEG=[[3,4,.066],[4,5,.058],[6,7,.066],[7,8,.058]];
-let mat=null,TK=null;
+let mat=null,TK=null;const mkMat=()=>{if(!mat){mat=G.wornMat();mat.fragmentShader=mat.fragmentShader.replace(/vec2 uv=a\.y>\.6[^;]*;/,'vec2 uv=vT.xy*vec2(1.,.9);')}return mat};
+G.hook('warm',w=>w.cloth(mkMat()),'*');
 class Capelet extends G.cloth.Drape{
   constructor(r,o){const U=[0,.012],V=[],A=hex(0xc2a988),A2=hex(0x5c5246);for(let i=1;i<60;i++)U.push(lerp(.012,.988,i/60));U.push(.988,1);for(let j=0;j<=14;j++)V.push(j/14);const nc=U.length;
     super(r,o,{C:15,R:7,U,V,th:.009,x0:0,xw:3,soft:.93,ao:[.88,9],
@@ -25,7 +26,7 @@ class Capelet extends G.cloth.Drape{
       fold(u,v){const q=u*12*TAU+Math.sin(u*11+1)*1.2+Math.sin(u*27)*.5;return[Math.sin(q+Math.sin(q)*.35)*.75+Math.sin(q*1.62+v*.9)*.25,(.002+.0125*Math.pow(v,.9))*smooth(0,.045,Math.min(u,1-u))]},
       col:(i,j,u,v,f,L)=>(L?A2:A).map(x=>x*(L?1:(1+.13*f*smooth(.02,.35,v))*(j>13?.90:1)*(i<1||i>nc-2?.9:1)))});
     // the shared cloth picks its grain by which way it faces, and draws a pen line wherever that changes: here the grain runs with the cloth
-    if(!mat){mat=G.wornMat();mat.fragmentShader=mat.fragmentShader.replace(/vec2 uv=a\.y>\.6[^;]*;/,'vec2 uv=vT.xy*vec2(1.,.9);')}this.mesh.material=mat;this.mesh.children[0].material=mat;
+    this.mesh.material=this.mesh.children[0].material=mkMat();
     this.W=[];for(let j=0;j<7;j++)for(let i=0;i<15;i++){const ph=(i/7-1)*2.84,a=Math.abs(ph),v=j/6;this.W.push({p:CP(i,j),b:ph>0?3:6,w:.90*smooth(.12,.45,v)*Math.exp(-(((a-1.57)/.80)**2))})}}
   step(dt){const r=this.r,p=this.p,o=this.o,C=15,R=7,S=r.s,h=r.hm,d=r.d,fresh=!this.init||hyp(p[0]-r.wx,p[2]-r.wz)>4*S;this.init=true;this.t+=dt;const D=Math.min(dt,.05);
     const up=cA.set(0,1,0).applyQuaternion(r.q[1]).y,K=smooth(.35,.85,up),cy=Math.cos(r.yaw),sy=Math.sin(r.yaw);cB.set(0,0,1).applyQuaternion(r.q[1]);const a0=Math.atan2(cB.x,cB.z),c0=Math.cos(a0),s0=Math.sin(a0),q1=r.pos[1];

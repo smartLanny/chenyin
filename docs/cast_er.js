@@ -14,18 +14,19 @@ const HN=HALF.length-1,RN=HN*2+1,ROWS=Array.from({length:RN},(_,j)=>{const q=j<=
   // how free this place is, half its width, how far down it hangs from the hips and not from the chest
   f:Math.min(1,Math.abs(k-11)/9),hw:.0525*(k<3?[.10,.62,.92][k]:1.08)*[1,1,1,1,1,1,1,1,.85,.6,.5,.66,.9][k<13?k:0],lo:smooth(11,5,k)}});
 const S0=V3(),S1=V3(),S2=V3(),S3=V3(),S4=V3(),S5=V3(),SQ=new THREE.Quaternion();let scarfMat=null;
-class Scarf extends G.cloth.Drape{
-  constructor(r,o){const U=[],V=[],C=3,A=hex(0x7b9c8b),nr=100;for(let i=0;i<=8;i++)U.push(i/8);for(let j=0;j<=nr;j++)V.push(j/nr);
-    super(r,o,{C,R:RN,U,V,th:.003,x0:0,xw:1,soft:.35,ao:[.95,3],fold(u,v){return[Math.sin(u*PI),.010*Math.sin(v*31)]},col:(i,j,u,v,f,L)=>A.map(x=>x*(L?.74:1))});
-    // the pattern is woven in the shader: a pale border and curls of cloud, mirrored about the top of the arch. rows of the ribbon are its measure
-    if(!scarfMat){const m=scarfMat=G.wornMat();m.fragmentShader=m.fragmentShader.replace(/vec2 uv=a\.y>\.6[^;]*;/,'vec2 uv=vT.xy*vec2(.1,3.9);').replace('void main(){',`float curlS(vec2 p,float R,float s){p.x*=s;float r=length(p)/R;if(r>1.)return 0.;float a=atan(p.y,p.x)/6.2831853,f=abs(fract(a-r*1.55+.30)-.5);return smoothstep(.20,.26,f)*smoothstep(1.,.93,r)+smoothstep(.20,.14,r);}
+// the pattern is woven in the shader: a pale border and curls of cloud, mirrored about the top of the arch. rows of the ribbon are its measure
+const mkScarf=()=>{if(!scarfMat){const m=scarfMat=G.wornMat();m.fragmentShader=m.fragmentShader.replace(/vec2 uv=a\.y>\.6[^;]*;/,'vec2 uv=vT.xy*vec2(.1,3.9);').replace('void main(){',`float curlS(vec2 p,float R,float s){p.x*=s;float r=length(p)/R;if(r>1.)return 0.;float a=atan(p.y,p.x)/6.2831853,f=abs(fract(a-r*1.55+.30)-.5);return smoothstep(.20,.26,f)*smoothstep(1.,.93,r)+smoothstep(.20,.14,r);}
 float horn(vec2 p,vec2 a,vec2 b,float w,float bend){vec2 d=b-a;float l=dot(d,d),t=clamp(dot(p-a,d)/l,0.,1.);vec2 n=vec2(-d.y,d.x)/sqrt(l);float e=length(p-a-d*t-n*bend*sin(t*3.1416)),k=w*sin(3.1416*pow(1.-t,.6)*.55+.05);return smoothstep(k,k*.75,e);}
 float cloudS(vec2 p,float s,float z){p/=z;p.x*=s;return max(max(curlS(p,.030,1.),curlS(p-vec2(.024,.046),.019,-1.)),max(horn(p,vec2(-.022,-.016),vec2(.026,-.085),.010,-.012),horn(p,vec2(.004,-.028),vec2(.036,-.062),.007,-.007)));}
 void main(){`).replace('float ao=vL.a;',`float ao=vL.a;{float row=vT.y*${RN-1}.;float side=row>${HN}.?-1.:1.;row=min(row,${RN-1}.-row);vec2 q=vec2((vT.x-.5)*.105*side,0.);float c=0.;
 #define CL(R,S,Z) q.y=(row-R)*.098;c=max(c,cloudS(q,S,Z));
 CL(2.4,1.,1.25) CL(12.8,1.,1.15) CL(15.2,-1.,1.3) CL(17.2,1.,1.2)
-float e=abs(vT.x-.5);c*=smoothstep(.46,.43,e);alb=mix(alb,vec3(.56,.50,.36),c*.86);alb=mix(alb,vec3(.42,.31,.14),smoothstep(.435,.455,e));}`)}
-    this.mesh.material=scarfMat;this.mesh.children[0].material=scarfMat;this.cp=new Float32Array(RN*3);this.cv=new Float32Array(RN*3);this.tg=new Float32Array(RN*3)}
+float e=abs(vT.x-.5);c*=smoothstep(.46,.43,e);alb=mix(alb,vec3(.56,.50,.36),c*.86);alb=mix(alb,vec3(.42,.31,.14),smoothstep(.435,.455,e));}`)}return scarfMat};
+G.hook('warm',w=>w.cloth(mkScarf()),'*');
+class Scarf extends G.cloth.Drape{
+  constructor(r,o){const U=[],V=[],C=3,A=hex(0x7b9c8b),nr=100;for(let i=0;i<=8;i++)U.push(i/8);for(let j=0;j<=nr;j++)V.push(j/nr);
+    super(r,o,{C,R:RN,U,V,th:.003,x0:0,xw:1,soft:.35,ao:[.95,3],fold(u,v){return[Math.sin(u*PI),.010*Math.sin(v*31)]},col:(i,j,u,v,f,L)=>A.map(x=>x*(L?.74:1))});
+    this.mesh.material=this.mesh.children[0].material=mkScarf();this.cp=new Float32Array(RN*3);this.cv=new Float32Array(RN*3);this.tg=new Float32Array(RN*3)}
   step(dt){const r=this.r,p=this.p,cp=this.cp,cv=this.cv,S=r.s,D=Math.min(dt,.04),c1=r.hm.c[1],fresh=!this.init||hyp(cp[33]-r.wx,cp[35]-r.wz)>3*S;this.init=true;this.t+=dt;const t=this.t;
     // the frame of the chest, and one that only turns with it and stays upright
     S0.set(0,0,1).applyQuaternion(r.q[1]);SQ.setFromAxisAngle(S1.set(0,1,0),Math.atan2(S0.x,S0.z));S0.set(0,1,0).applyQuaternion(r.q[1]);const up=smooth(.2,.75,S0.y);

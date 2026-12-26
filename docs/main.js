@@ -124,17 +124,20 @@ function dynTick(dt){const p=G.P;const v=p&&G.mode==='game'&&!p.dead?p.victim()|
 G.stepSim=(dt)=>{const n=dt>.026?2:1;for(let i=0;i<n;i++)sim(dt/n)};
 // ---- frame
 const FR=new T.Frustum(),FM=new T.Matrix4(),FS=new T.Sphere();G.seen=(x,y,z,r)=>{FS.center.set(x,y,z);FS.radius=r;return FR.intersectsSphere(FS)};
-let lt=0,dprI=1;/* five steps of sharpness: drawn at DPR, gathered up to OUT; the last list is for the plain way */const DPR=[1.75,1.55,1.35,1.15,1],OUT=[3,2.6,2.2,1.8,1.5],DPR0=[2,1.7,1.4,1.15,1];const dp=()=>window.devicePixelRatio||1,outD=()=>G.taa.on?Math.min(dp(),OUT[dprI],Math.sqrt(3.2e6/(innerWidth*innerHeight))):Math.min(dp(),DPR0[dprI]),/* and on a big screen never more dots than this, whatever the step */BUD=[3.2e6,2.5e6,1.9e6,1.35e6,.9e6],maxD=()=>Math.min(outD(),G.taa.on?DPR[dprI]:9,Math.sqrt(BUD[dprI]/(innerWidth*innerHeight)));
+let lt=0;/* five steps of sharpness: drawn at DPR, gathered up to OUT; the last list is for the plain way */const DPR=[1.75,1.55,1.35,1.15,1],OUT=[2.2,2.2,2,1.8,1.5],DPR0=[2,1.7,1.4,1.15,1];
+// a tablet has two or three times the pixels of a phone and much the same chip. there each step also has a most for the whole picture, in millions of pixels: drawn, gathered. phones stay well under all of them
+const touch=matchMedia('(pointer:coarse)').matches,PX=touch?[3.2,2,1.45,1,.65]:[3.2,2.5,1.9,1.35,.9],OPX=touch?[3.2,2.7,2.2,1.7,1.25]:[3.2,3.2,3.2,3.2,3.2],most=L=>Math.sqrt(1e6*L[dprI]/(innerWidth*innerHeight)),first=()=>touch&&innerWidth*innerHeight>6e5?2:1;let dprI=first();
+const dp=()=>window.devicePixelRatio||1,outD=()=>G.taa.on?Math.min(dp(),OUT[dprI],most(OPX)):Math.min(dp(),DPR0[dprI],most(PX)*1.15),maxD=()=>G.taa.on?Math.min(outD(),DPR[dprI],most(PX)):outD();G.level=()=>dprI;
 G.resize=()=>{const w=innerWidth,h=innerHeight;G.setSize(w,h,maxD(),outD())};
 const shMap=s=>{const m=G.sun.shadow;if(m.mapSize.x!==s){m.mapSize.set(s,s);if(m.map){m.map.dispose();m.map=null}}};
-G.applyQ=()=>{const q=G.sv.q;G.taa.on=G.taa.ok&&G.sv.aa!==0;dprI=q===1?0:q===2?3:Math.min(dprI,2);shMap(dprI>2?1024:1536);G.resize()};
-// one step down when frames keep coming late, one step up when they have been on time for a while. a stutter while something loads does not count,
+G.applyQ=()=>{const q=G.sv.q;G.taa.on=G.taa.ok&&G.sv.aa!==0;dprI=q===1?0:q===2?4:G.sv.ql>=0&&G.sv.ql<5?G.sv.ql|0:first();shMap(dprI>2?1024:1536);G.resize()};
+// down when one frame in five comes late, one step up when they have all been on time for a while and nobody is fighting. a stutter while something loads does not count,
 // and neither does a phone that holds every page to thirty frames to save its battery
 const AD=G.adaptS={w:[],skip:90,md:'',good:0,since:99,hold:0,from:0,n:0};
-const step=k=>{dprI+=k;shMap(dprI>2?1024:1536);G.resize()};
-G.adapt=ms=>{const A=AD;if(G.sv.q!==0)return;if(ms>=90||G.mode!==A.md){A.skip=G.mode!==A.md?90:20;A.md=G.mode;A.w.length=0;return}if(A.skip>0){A.skip--;return}A.w.push(ms);if(A.w.length<50)return;const w=A.w.sort((a,b)=>a-b);let m=0;for(let i=0;i<44;i++)m+=w[i]/44;const even=w[43]-w[5]<4;w.length=0;A.since++;A.hold--;A.m=m;
-  if(m>20.5){A.good=0;if(A.hold>0&&A.cap)return;if(even&&Math.abs(m-33.3)<1.5){if(!A.n++)A.from=dprI;else if(dprI===4){step(Math.min(A.from,1)-dprI);A.cap=1;A.hold=400;A.n=0;return}}else A.n=0;if(dprI<4){if(A.since<16)A.hold=220;step(1);A.since=99}return}
-  if(A.cap){A.cap=0;A.hold=0}A.n=0;if(m<17.7&&dprI>0){if(++A.good>8&&A.hold<=0){A.good=0;A.since=0;step(-1)}}else A.good=0};
+const step=k=>{dprI=clamp(dprI+k,0,4);G.sv.ql=dprI;/* the next visit starts from here */AD.skip=20;shMap(dprI>2?1024:1536);G.resize()},/* only the road itself can tell that there is room for more */calm=()=>G.mode==='game'&&!(G.run&&(G.run.fight||G.P&&G.P.lock));
+G.adapt=ms=>{const A=AD;if(G.sv.q!==0)return;/* every frame that long: far too much, not a stutter */if(ms<90)A.far=0;else if(G.mode===A.md&&(A.far=(A.far||0)+1)>40&&dprI<4){A.far=0;step(2);return}if(ms>=90||G.mode!==A.md){if(G.mode!==A.md)A.good=0;A.skip=G.mode!==A.md?90:20;A.md=G.mode;A.w.length=0;return}if(A.skip>0){A.skip--;return}A.w.push(ms);if(A.w.length<50)return;const w=A.w.sort((a,b)=>a-b);let m=0;for(let i=0;i<44;i++)m+=w[i]/44;/* an even pace of up to 20 ms is a screen of 50 or 100 Hz, nobody is late */const even=w[43]-w[5]<4,held=w[5]>30,ok=m<17.7||even&&m<20.6;w.length=0;A.since++;A.hold--;A.m=m;
+  if(m>18&&!ok){A.good=0;if(A.cap&&!held)A.cap=A.hold=0;if(A.hold>0&&A.cap&&m<37)return;if(even&&Math.abs(m-33.3)<1.5){if(!A.n++)A.from=dprI;else if(dprI===4){step(Math.min(A.from,first())-dprI);A.cap=1;A.hold=400;A.n=0;return}}else A.n=0;if(dprI<4){if(A.since<16)A.hold=220*(A.back=Math.min(8,(A.back||.5)*2));/* it was better off before: wait longer each time */step(m>30&&!A.n?2:1);A.since=99}return}
+  if(A.cap){A.cap=0;A.hold=0}A.n=0;if(ok&&dprI>0){if(++A.good>8&&A.hold<=0&&calm()){A.good=0;A.since=0;step(-1)}}else A.good=0};
 const sx=V3(),sy=V3();
 G.frame=function(dt){let k=1;if(slowT>0){slowT-=dt;k=slowK}G.dt=dt*k;if(!G.paused){G.stepSim(dt*k);dynTick(dt*k);U.uT.value+=dt*k}else if(G.menuCam&&G.P){U.uT.value+=dt;G.P.pose(dt);for(const b of G.bells)if(hyp(b.x-G.P.x,b.z-G.P.z)<5)b.bm.visible=b.bn.visible=false}
   if(G.menuCam&&G.P&&G.P.ghost)G.P.ghost.visible=false;
@@ -144,10 +147,10 @@ G.frame=function(dt){let k=1;if(slowT>0){slowT-=dt;k=slowK}G.dt=dt*k;if(!G.pause
   const s=G.sun,ext=G.mode==='title'?56:G.mode==='select'?14:24;const cam=s.shadow.camera;if(cam.right!==ext){cam.left=cam.bottom=-ext;cam.right=cam.top=ext;cam.updateProjectionMatrix()}const o=tmp.copy(look);if(G.mode==='game'){o.x-=Math.sin(cy)*8;o.z-=Math.cos(cy)*8}fwd.copy(G.sunDir);sx.set(fwd.z,0,-fwd.x).normalize();sy.crossVectors(fwd,sx);const tx=ext*2/s.shadow.mapSize.x;const a=Math.round(o.dot(sx)/tx)*tx,b=Math.round(o.dot(sy)/tx)*tx,c=o.dot(fwd);tgt.set(0,0,0).addScaledVector(sx,a).addScaledVector(sy,b).addScaledVector(fwd,c);s.target.position.copy(tgt);s.position.copy(tgt).addScaledVector(fwd,62);s.target.updateMatrixWorld();s.updateMatrixWorld();
   const fu=G.fin.uniforms,p=G.P;const ig=p&&G.mode==='game';if(ig&&p.hurtT>hv0+.05)hvK=.72;hv0=ig?p.hurtT:0;hvK*=Math.exp(-5.5*dt);/* a blow is a flash at the edge, gone before the next decision */fu.hurt.value=damp(fu.hurt.value,ig?Math.max(hvK,p.hp<p.hpM*.3&&!p.dead?.3:0):0,16,dt);fu.desat.value=damp(fu.desat.value,ig&&p.dead?.75:slowT>0&&ig?.35:.05,6,dt);fu.ab.value=damp(fu.ab.value,slowT>0&&ig?.03:0,8,dt);
   G.cam.updateProjectionMatrix();G.cam.updateMatrixWorld();FR.setFromProjectionMatrix(FM.multiplyMatrices(G.cam.projectionMatrix,G.cam.matrixWorldInverse));G.render();G.audio.tick()};
-function loop(t){requestAnimationFrame(loop);const ms=Math.min(100,t-lt||16);lt=t;if(document.hidden||G.lost||G.manual)return;G.adapt(ms);G.frame(Math.min(.05,ms/1000))}
+function loop(t){requestAnimationFrame(loop);const gap=t-lt||16,ms=Math.min(100,gap);lt=t;if(document.hidden||G.lost||G.dead||G.manual)return;G.meter(gap);if(G.mode==='game'||!G.warmLeft())G.adapt(ms);G.frame(Math.min(.05,ms/1000));G.warmTick()}
 // ---- boot
 async function boot(){const bar=$('load').querySelector('i'),pr=x=>{bar.style.transform=`scaleX(${x})`;return new Promise(r=>setTimeout(r,16))};
-  const cv=$('c');cv.addEventListener('webglcontextlost',e=>{e.preventDefault();G.lost=true;const l=$('load');l.classList.remove('done');l.querySelector('p').textContent='画面中断了，请重新打开页面'});
+  const cv=$('c');cv.addEventListener('webglcontextlost',e=>{e.preventDefault();G.dead=true;const l=$('load');l.classList.add('dead');l.querySelector('p').textContent='画面中断了，请重新打开页面'});
   const city=G.prepareCity&&G.prepareCity(x=>{bar.style.transform=`scaleX(${x})`});
   try{G.initGfx(cv)}catch(e){$('load').querySelector('p').textContent='这个浏览器打不开 WebGL，换 Safari 或 Chrome 试试';throw e}
   if(G.cityCulling)G.cityCulling();
@@ -155,7 +158,7 @@ async function boot(){const bar=$('load').querySelector('i'),pr=x=>{bar.style.tr
   for(const m of G.kit.meshes())G.scene.add(m);G.kit=null;await pr(.84);G.initFx();buildDyn();G.buildNav();await pr(.92);
   G.applyQ();addEventListener('resize',G.resize);addEventListener('orientationchange',()=>setTimeout(G.resize,250));addEventListener('pagehide',()=>{if(G.mode==='game'&&G.run)G.run.save()});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G.mode==='game'&&G.run)G.run.save();if(G.mode==='game'&&!G.paused)G.ui.pause();G.audio.ac&&G.audio.ac.suspend()}else G.audio.ac&&G.audio.ac.resume()});
   try{await Promise.race([document.fonts.load('40px CY','沉音').then(()=>document.fonts.load('16px CYT','归钟')),new Promise(r=>setTimeout(r,1500))])}catch(e){}
-  G.ui.title();G.frame(.016);await pr(1);$('load').classList.add('done');G.ready=true;requestAnimationFrame(loop);
+  G.ui.title();G.frame(.016);await G.warmUp(x=>{bar.style.transform=`scaleX(${.94+x*.06})`});await pr(1);$('load').classList.add('done');G.ready=true;requestAnimationFrame(loop);
   // the recorded sounds come after the picture
   const s=document.createElement('script');s.src='sfx.js'+(G.VER||'');s.onload=()=>{if(G.audio.on)G.audio.bank()};document.body.appendChild(s)}
 const hr=window.claude&&window.claude.hot;if(hr&&hr.snapshot)hr.snapshot(()=>({}));

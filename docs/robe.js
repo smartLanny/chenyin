@@ -9,6 +9,7 @@ const thMk=()=>{if(th)return;const n=TN*(SG+1)*2,a=new Float32Array(n*3),ix=[];f
   th=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{A:{value:v()},Z:{value:v()},K:{value:v()},uT:G.U.uT,uCam:G.U.uCam},
     vertexShader:`uniform vec4 A[${TN}],Z[${TN}],K[${TN}]; uniform float uT; uniform vec3 uCam; varying vec4 c; varying float e; void main(){ int i=int(position.x+.5); float t=position.y; vec4 a=A[i],z=Z[i],k=K[i]; vec3 p=mix(a.xyz,z.xyz,t); float b=4.*t*(1.-t); p.y-=b*z.w; vec3 d=normalize(z.xyz-a.xyz+vec3(0.,1e-4,0.)); vec3 V=uCam-p; float l=length(V); vec3 s=normalize(cross(d,V/l)); p+=s*sin(uT*31.+t*17.)*b*.02*min(1.,length(z.xyz-a.xyz)*.1); float w=max(a.w,l*.00095); c=vec4(k.rgb,k.a*min(1.,a.w/(l*.00095)*.7+.3)*(1.-smoothstep(9.,22.,p.y-uCam.y))*smoothstep(.4,1.4,l)); e=position.z; gl_Position=k.a>0.?projectionMatrix*viewMatrix*vec4(p+s*w*position.z,1.):vec4(2.,2.,2.,1.); }`,
     fragmentShader:'varying vec4 c; varying float e; void main(){ float a=c.a*smoothstep(1.,.35,abs(e)); gl_FragColor=vec4(c.rgb*a,a); }'}));th.frustumCulled=false;th.renderOrder=4;G.scene.add(th)};
+G.hook('warm',w=>{thMk();w.show(th);w.cloth(G.robeMat())},'*');
 const SILK=[.62,.58,.50];
 // from a to b, how thick, how strong, how slack
 G.thr=(ax,ay,az,bx,by,bz,k=1,sag=0,c=SILK,w=.011)=>{if(TL.length<TN)TL.push([ax,ay,az,w,bx,by,bz,sag,c[0],c[1],c[2],k])};

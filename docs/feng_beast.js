@@ -152,5 +152,6 @@ G.LianRig=class extends G.Rig{
 };
 }
 // a feather seen on its edge is thinner than a pixel, and colour read off its rim runs wild: bright specks that crawl along the wing. read it from inside the feather instead
-{const mc=G.makeChar,cen=t=>t.replace('varying vec4 vC; varying vec4 vL;','centroid varying vec4 vC; centroid varying vec4 vL;');
-G.makeChar=function(id,...a){const c=mc.call(this,id,...a);if(id==='lian'||id==='feng'){const m=c.mesh.material;m.vertexShader=cen(m.vertexShader);m.fragmentShader=cen(m.fragmentShader)}return c}}
+{const mc=G.makeChar,cen=t=>t.replace('varying vec4 vC; varying vec4 vL;','centroid varying vec4 vC; centroid varying vec4 vL;'),fit=m=>{m.vertexShader=cen(m.vertexShader);m.fragmentShader=cen(m.fragmentShader)};
+G.makeChar=function(id,...a){const c=mc.call(this,id,...a);if(id==='lian'||id==='feng')fit(c.mesh.material);return c};
+G.hook('warm',w=>w.skin('feng',fit),'*')}

@@ -79,7 +79,7 @@ G.Su=class extends G.Actor{
   get poM(){return this.wr?230:this.def.po}
   reset(x,y,z,yaw){const f=!this.robe;if(f){this.robe=new G.Robe();const mk=()=>{const m=new T.Mesh(G.needleGeo(),G.fadeMat());m.castShadow=true;m.frustumCulled=false;m.visible=false;G.scene.add(m);return m};this.nd=mk();this.sn=mk();npool()}
     super.reset(x,y,z,yaw);this.hpS=this.hpM;this.wr=1;this.hpM=Math.round(1050*(this.hpK||1));this.hp=this.hpM;this.duel=false;this.floor=1;this.r=1.05;this.name='百衣';this.flyP=null;this.th=0;this.thF=0;this.nf=null;this.sh=0;this.shN=0;this.stb=null;this.lkY=2.9;this.hide=1;this.mk=null;
-    const R=this.robe;R.set(x,y,z,yaw);R.cols=[];for(const n of NP)n.on=0,n.m.visible=false;for(let i=0;i<60;i++)R.step(1/60);this.mesh.visible=false;return this}
+    const R=this.robe;R.set(x,y,z,yaw);R.cols=[];for(const n of NP)n.on=0,n.m.visible=false;if(!f)for(let i=0;i<60;i++)R.step(1/60);/* the cloth settles where it is put, not when it is made */this.mesh.visible=false;return this}
   remove(){super.remove();if(this.robe){this.robe.remove();G.scene.remove(this.nd);G.scene.remove(this.sn);this.robe=null}for(const n of NP)n.on=0,n.m.visible=false}
   begin(m,tag){if(!this.wr){super.begin(m,tag);return}this.mv=this.lm=m;this.state='atk';this.t=0;this.did=0;this.vol=0;this.tele=0;this.sp=1;this.wt=m.wu*(this.ai.pace||1);this.atkN=(this.atkN||0)+1;this.hit=new Set();this.tg=G.P;this.sw=0;this.aim=Math.atan2(G.P.x-this.x,G.P.z-this.z);G.sfx&&G.sfx.wind(this,m)}
   strike(o,d,p,x,z,q={}){const dx=o.x-x,dz=o.z-z,l=hyp(dx,dz)||1;return this.land(o,d,p,dx/l,dz/l,null,{dir:[dx/l,0,dz/l],...q})}
