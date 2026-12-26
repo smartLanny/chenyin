@@ -40,7 +40,8 @@ const WAY={xia:['下葬','敲碎它。全城安息，你的名字也刻在上面
 const LS=()=>innerWidth>innerHeight;
 ui.ending=()=>{const M=G.run,R0=M.R,no=R0.curses.length>0,done=G.sv.ends||{};play({hold:1,T:1e9,shots:[[0,14,LS()?[-5.2,33.4,-71.5,4.6,36.4,-91,58]:[-3.4,34.4,-72.4,0,31.6,-91,60],LS()?[-3.8,33,-73.5,4.8,36.9,-91,56]:[-2.2,34,-73.6,0,32,-91,58],EASE.io,1]]});G.paused=true;
   open(panel('他把钟递给你','<p class="ln">那封信是他写的。他抱不动了，又不敢松手。</p><div class="lv one en">'+Object.keys(WAY).map(k=>{const lock=k==='chen'?no&&'推不动。你背过诅咒，钟已经认得你了':k==='chu'&&!G.seven.full(R0)&&G.seven.why(R0);return`<button data-e="${k}" class="${lock?'no':''}"><b>${WAY[k][0]}</b>${done[k]?'<i>走过</i>':''}<span>${lock||WAY[k][1]}</span></button>`}).join('')+'</div>','<button class="btn" data-x>再想一想</button>','cz ed'));
-  on('[data-x]',()=>{ui.close();fin()});on('[data-e]',b=>{const k=b.dataset.e;if(b.className){if(k==='chu'){const s=G.seven.many(R0,'shut'),l=G.seven.many(R0,'left');if(s||l)ui.toast(s?'封着的，歇息时可以在归钟前拆开':'留在原地的，回去碰它就行')}return}ui.close();C=null;G.closing(k)})};
+  on('[data-x]',()=>{ui.close();fin()});on('[data-e]',b=>{const k=b.dataset.e;if(b.className){if(k==='chu'){const s=G.seven.many(R0,'shut'),l=G.seven.many(R0,'left');// the page is part of a film, where toasts are hidden: the line itself says it, one after another
+    const T=[G.seven.why(R0),s&&'封着的，歇息时可以在归钟前拆开',l&&'留在原地的，回去碰它就行'].filter(Boolean),e=b.querySelector('span');e.textContent=T[(T.indexOf(e.textContent)+1)%T.length]}return}ui.close();C=null;G.closing(k)})};
 // ---------- pieces of the bell
 let shards=null;const PF=[[2.62,0],[2.86,.05],[2.88,.32],[2.62,.72],[2.42,1.5],[2.3,2.6],[2.2,3.7],[2.02,4.5],[1.66,5.1],[1.05,5.48],[.4,5.62]],rad=y=>{for(let i=1;i<PF.length;i++)if(y<=PF[i][1])return lerp(PF[i-1][0],PF[i][0],(y-PF[i-1][1])/(PF[i][1]-PF[i-1][1]));return .4};
 const mkShards=()=>{if(shards)return;shards=[];const col=q=>{const a=hex(0x4a4630),b=hex(0x4d6655);return a.map((v,i)=>lerp(v,b[i],q))};
