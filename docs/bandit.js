@@ -311,29 +311,31 @@ const smokeAt=(a,n=22)=>{for(let i=0;i<n;i++)G.spark(a.x+(RD()-.5)*.9,a.y+.1+RD(
 G.MINDS.bandit=Bandit;
 // left hook: the ribbon follows the right hand, so the other one leaves a stroke of its own
 {const h=(M1,dt)=>{const B0=M1&&M1.bs&&(M1.bs.bandit||M1.bs.bandit2);if(!B0)return;const a=B0.a,m=a.mv;if(a.state==='atk'&&m&&m.h==='sickle'&&m.k!=='bd1'&&a.vis&&a.t>a.wt-.04&&a.t<a.wt+m.ac){a.rig.world(20,0,.40,.20,V);if(a.lhx!=null&&a.lhN===a.atkN){const n=5;for(let i=0;i<n;i++){const u=i/n;G.spark(lerp(a.lhx,V.x,u),lerp(a.lhy,V.y,u),lerp(a.lhz,V.z,u),0,0,0,.17,.17,[1.9,.36,.14],0)}}a.lhx=V.x;a.lhy=V.y;a.lhz=V.z;a.lhN=a.atkN}else a.lhN=-1};G.hook('tick',h)}
-// ---------- where he turns up. the bellows yard, once 穆 is down; and later the market square, because he does not count the first time
-const YARD=[-34,30],SQ_=[0,43],near=(p,c,r,y)=>hyp(p.x-c[0],p.z-c[1])<r&&Math.abs(p.y-y)<.9&&p.state!=='leap';
+// ---------- where he turns up. the burying ground off the washers' road, once 穆 is down; and there again later, because he does not count the first time
+const[GX,GY,GZ]=G.FAR.luan,PIT=[GX,GZ],near=(p,c,r,y)=>hyp(p.x-c[0],p.z-c[1])<r&&Math.abs(p.y-y)<.9&&p.state!=='leap';
 const BO=G.BOSSES;
-BO.bandit={id:'bandit',ord:2.5,k:'bandit',x:-34,y:1,z:38.5,yaw:PI,c:YARD,in:[-34,1,24.5,0],back:[-34,1,21.5],line:'他也是来挖坟的。他挖到了你',word:'',down:'他跑了，鞋都没穿',rem:[-34,1,30],open:1,lazy:1,sr:7.2,qr:17,view:'duel',cut:[-34,30,11.5],
- due(M1,p){if(M1.rush||!M1.R.boss.mu||this.off>G.time||!near(p,YARD,6.2,1))return false;const n=p.z<30;this.z=n?36.4:23.2;this.yaw=n?PI:0;this.back=n?[-34,1,21.5]:[-34,1,38.5];return true}};
-BO.bandit2={id:'bandit2',ord:4.5,k:'bandit',nd:'掘冢客·伍，又来了',x:0,y:2,z:35.4,yaw:0,c:SQ_,in:[0,2,49,PI],back:[0,2,50.5],line:'上回不算，他说他没热身',word:'',down:'他这回真的跑了',rem:[0,2,43],open:1,lazy:1,sr:7.4,qr:18,view:'duel',dK:1.1,
- due(M1,p){const b=M1.R.boss;if(M1.rush||!b.bandit||!(b.heng||b.xiao||b.shades||b.robe||b.feng)||this.off>G.time||!near(p,SQ_,6.4,2))return false;const n=p.z<43;this.z=n?50.4:36.2;this.yaw=n?PI:0;this.back=n?[0,2,35]:[0,2,50.8];return true}};
+BO.bandit={id:'bandit',ord:2.5,k:'bandit',x:GX+6.6,y:GY,z:GZ,yaw:-PI/2,c:PIT,in:[GX-6.8,GY,GZ,PI/2],back:[37.5,2.8,58.6],line:'他也是来挖坟的。他挖到了你',word:'',down:'他跑了，鞋都没穿',rem:[GX,GY,GZ],open:1,lazy:1,sr:7.2,qr:17,view:'duel',cut:[GX,GZ,11.5],
+ due(M1,p){if(M1.rush||!M1.R.boss.mu||this.off>G.time||!near(p,PIT,6.2,GY))return false;const n=p.x<GX;this.x=GX+(n?6.6:-6.6);this.yaw=n?-PI/2:PI/2;return true}};
+BO.bandit2={id:'bandit2',ord:4.5,k:'bandit',nd:'掘冢客·伍，又来了',x:GX+7.4,y:GY,z:GZ,yaw:-PI/2,c:PIT,in:[GX-6.8,GY,GZ,PI/2],back:[37.5,2.8,58.6],line:'上回不算，他说他没热身',word:'',down:'他这回真的跑了',rem:[GX,GY,GZ],open:1,lazy:1,sr:7.4,qr:18,view:'duel',cut:[GX,GZ,11.5],dK:1.1,
+ due(M1,p){const b=M1.R.boss;if(M1.rush||!this.far/* not in the breath he was beaten in: whoever comes back has been away */||!b.bandit||!(b.heng||b.xiao||b.shades||b.robe||b.feng)||this.off>G.time||!near(p,PIT,6.4,GY))return false;const n=p.x<GX;this.x=GX+(n?7.4:-7.4);this.yaw=n?-PI/2:PI/2;return true}};
 const mine=['bandit','bandit2'];
 // the map keeps quiet about him (ui.js skips whoever has hide)
-for(const k of mine)BO[k].hide=1;
+for(const k of mine){BO[k].hide=1;BO[k].at0=[BO[k].x,BO[k].yaw]/* where he waits when it is a night of fights (rush.js) */}
+// the nights he is about: his lantern burns over the graves (roadset.js), and it is seen from the washers' road long before he is
+BO.bandit.about=M1=>{const b=M1.R.boss;return!M1.rush&&!!b.mu&&(!b.bandit||!!BO.bandit2.far&&!b.bandit2&&!!(b.heng||b.xiao||b.shades||b.robe||b.feng))};
 // whoever lives there has already heard him and gone in
 const hush=(M1,c,r)=>{for(const f of M1.foes){const a=f.a;if(!a||a.dead||hyp(f.x-c[0],f.z-c[1])>r)continue;a.still=1;a.ai={tick(){a.mx=a.mz=0},reset(){},notice(){},hitBy(){},next(){}};if(G.P.lock===a)G.setLock(null);smokeAt(a,12);f.away=a;a.aw=0}};
 const leave=M1=>{for(const f of M1.foes)if(f.away){const a=f.away;a.aw+=G.dt||.016;a.thin=clamp(a.aw/.8);if(a.aw>.85){a.remove();if(f.a===a)f.a=null;f.away=null}}};
 const drop=(M1,k)=>{const Q=M1.bs[k];if(!Q||Q.a.dead)return;Q.a.remove();delete M1.bs[k];if(M1.B===Q){M1.B=null;M1.boss=null}wipe()};
 for(const k of mine){const D=BO[k],d0=D.due;D.due=function(M1,p){if(!d0.call(this,M1,p))return false;hush(M1,this.c,15);return true}}
-G.hook('run',()=>{wipe();for(const k of mine)BO[k].off=0;const el=document.getElementById('dead');el&&el.classList.remove('wu');document.body.classList.remove('wu')});
-G.hook('tick',(M1,dt)=>{kids(dt);leave(M1);if(M1.rush)return;const p=M1.p;
+G.hook('run',()=>{BO.bandit2.far=0;wipe();for(const k of mine)BO[k].off=0;const el=document.getElementById('dead');el&&el.classList.remove('wu');document.body.classList.remove('wu')});
+G.hook('tick',(M1,dt)=>{kids(dt);leave(M1);if(M1.rush)return;const p=M1.p;if(hyp(p.x-GX,p.z-GZ)>40)BO.bandit2.far=1;
   // he does not wait about. walk away and he is gone too, until the next time
   for(const k of mine){const Q=M1.bs[k];if(Q&&!Q.a.dead&&Q.a.ai.go!==1&&M1.wuF===k&&!M1.fight&&!p.dead){smokeAt(Q.a);drop(M1,k);BO[k].off=G.time+8;M1.wuF=0;G.ui.toast('他拍拍土，不见了')}}
   if(M1.fight&&M1.B&&mine.includes(M1.B.id)){if(M1.wuF!==M1.B.id){M1.wuF=M1.B.id;M1.R.wuN=M1.R.wuN||0}}});
 G.hook('respawn',M1=>{M1.hold=0;M1.wuF=0;const p=M1.p;p.fou=p.fouT=0;for(const k of mine)drop(M1,k);document.getElementById('dead').classList.remove('wu');document.body.classList.remove('wu');G.zoomTo(1,.01)});
 G.hook('rest',M1=>{clean(M1.p,1);for(const k of mine)drop(M1,k)});
-G.hook('down',(M1,id)=>{if(!mine.includes(id))return;M1.wuF=0;const p=M1.p;p.fou=Math.min(p.fou||0,0);wipe();if(!M1.rush){const q=M1.bs[id].a,it=id==='bandit'?'wunail':'wuhood';G.after(2.6,()=>{if(!M1.R.got[id]){M1.take({k:id,it,x:q.x,y:q.y,z:q.z})}})}});
+G.hook('down',(M1,id)=>{if(!mine.includes(id))return;M1.wuF=0;if(id==='bandit')BO.bandit2.far=0;const p=M1.p;p.fou=Math.min(p.fou||0,0);wipe();if(!M1.rush){const q=M1.bs[id].a,it=id==='bandit'?'wunail':'wuhood';G.after(2.6,()=>{if(!M1.R.got[id]){M1.take({k:id,it,x:q.x,y:q.y,z:q.z})}})}});
 // ---------- beaten is not dead. he lies there until he thinks nobody is looking, is up, and gone; the straw shoes stay where he lay
 {let shoes=null;const T=THREE,mkShoes=()=>{const k=new G.Kit();k.single=new G.Buf();k.vox=false;const ST=0xb79a5e,DK=0x6f5a38;
     const oval=(cx,cz,yw,r,y)=>Array.from({length:17},(_,i)=>{const a=i/16*TAU,x=Math.cos(a)*.052*r,z=Math.sin(a)*.128*r,c=Math.cos(yw),s=Math.sin(yw);return[cx+x*c+z*s,y,cz-x*s+z*c]});

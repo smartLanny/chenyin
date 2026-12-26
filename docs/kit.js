@@ -71,7 +71,7 @@ function sunIndex(me,dir){const g=me.geometry,p=g.attributes.position.array,ix=g
   me.onBeforeShadow=(r,o,c,s,g,mat)=>{if(s===G.sun.shadow.camera&&mat.side===T.FrontSide&&dir.equals(G.sunDir))sun(G.sun.shadow.getFrustum());else main(null)};
   me.onAfterShadow=()=>g.setDrawRange(0,n);me.onBeforeRender=()=>main(swept?view:null)}
 // Voxel occupancy, one bit per 0.5 m cell.
-const VX={x0:-64,y0:-14,z0:-116,nx:256,ny:150,nz:432,s:.5};VX.reset=nz=>{VX.nz=nz;VX.d=new Uint8Array(Math.ceil(VX.nx*VX.ny*nz/8))};VX.reset(VX.nz);G.VX=VX;
+const VX={x0:-76,y0:-14,z0:-172,nx:336,ny:150,nz:544,s:.5};VX.reset=nz=>{VX.nz=nz;VX.d=new Uint8Array(Math.ceil(VX.nx*VX.ny*nz/8))};VX.reset(VX.nz);G.VX=VX;
 G.solid=(x,y,z)=>{const i=(x-VX.x0)*2|0,j=(y-VX.y0)*2|0,k=(z-VX.z0)*2|0;if(i<0||j<0||k<0||i>=VX.nx||j>=VX.ny||k>=VX.nz)return 0;const q=(j*VX.nz+k)*VX.nx+i;return VX.d[q>>3]>>(q&7)&1};
 const setv=(i,j,k)=>{if(i>=0&&j>=0&&k>=0&&i<VX.nx&&j<VX.ny&&k<VX.nz){const q=(j*VX.nz+k)*VX.nx+i;VX.d[q>>3]|=1<<(q&7)}};
 

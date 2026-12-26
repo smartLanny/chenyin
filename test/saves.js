@@ -14,6 +14,11 @@ const DIR = path.join(__dirname, 'saves');
     for (const k of ['lv', 'souls', 'bell', 'curse', 'curses', 'sealed', 'cyc', 'eq']) if (JSON.stringify(now.R[k]) !== JSON.stringify(R[k])) miss.push(`${k}: ${JSON.stringify(R[k])} -> ${JSON.stringify(now.R[k])}`);
     for (const k of ['boss', 'bells', 'doors', 'got']) for (const q in R[k]) if (R[k][q] && !now.R[k][q]) miss.push(`${k}.${q} 丢了`);
     for (const i of R.inv) if (!now.R.inv.includes(i)) miss.push(`行囊里的 ${i} 丢了`);
+    // 掉下的遗声要躺在走得到的地方，数目不变
+    if (R.drop) { const d = now.R.drop, g = d && await r.ev(d => G.ground(d.x, d.z, d.y, 1, 1), d); if (!d || d.n !== R.drop.n || g === null) miss.push('掉下的遗声捡不到了'); else console.log('     遗声', JSON.stringify(R.drop), '->', JSON.stringify(d)); }
+    // 先去过另一座城再回来，也一样
+    if (R.drop) { await r.ev(async d => { await G.toCity('xuan'); await G.toCity('que'); const R = G.road(G.sv.cur); R.drop = d; await G.ui.start(G.sv.cur); }, R.drop); await r.run(.5); if (await r.ev(() => { const d = G.run.R.drop; return !d || G.ground(d.x, d.z, d.y, 1, 1) === null; })) miss.push('换过城以后，掉下的遗声捡不到了'); }
+    if (await r.ev('G.ground(G.P.x,G.P.z,G.P.y,1,1)===null')) miss.push('人站在空处');
     console.log(miss.length ? 'FAIL' : 'ok  ', f, miss.join('；')); bad += miss.length;
   }
   if (bad) process.exitCode = 1; await r.b.close();

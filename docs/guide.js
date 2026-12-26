@@ -319,6 +319,8 @@ const NEWS=[
  ['bandit',R=>R.boss.bandit,()=>[L('你身上有股味道。','up'),L('……先别过来。我去拿皂角。','joy')]],
  ['xiao',R=>R.boss.xiao,()=>[L('你身上有点焦。别动，我看看。','up'),L('他照了一路，没有人替他照。','soft')]],
  ['mu',R=>R.boss.mu,()=>[L('风停了。','up'),L('我的铃响了三百年，今天头一回不响。'),L('上面那些门，该推得动了。')]],
+ ['again',R=>R.boss.bandit&&!R.boss.bandit2&&(R.boss.heng||R.boss.xiao||R.boss.shades||R.boss.robe||R.boss.feng),()=>[L('坟地的灯，又亮了。','up'),L('有些人，输了是不认的。')]],
+ ['grave',R=>R.boss.mu&&!R.boss.bandit,()=>[L('晾布门外头有片坟地。昨夜，那里有灯。','up'),L('不是我点的。')]],
  ['shades',R=>R.boss.shades,()=>[L('在你之前，来过五个人。','soft'),L('我给他们都补过彩。'),L('你是第六个。也是头一个，回来告诉我的。')]],
  ['heng',R=>R.boss.heng,()=>[L('九日的礼，他行了三百年。','soft'),L('礼成了就好。')]],
  ['hounds',R=>R.boss.hounds,()=>[L('你手上有狗毛。','up'),L('那两条狗，夜里总朝我叫。今晚没有叫。','soft')]],
@@ -340,9 +342,9 @@ const TALK=[
 // hints name a sound or a smell, never a road
 const WAY={
  hounds:'东边的巷子晾着白布。没风的时候，布后面有喘气声。',heng:'高处有人守灵。九日早就过了，他还没数完。',mu:'风是从上面灌下来的。哪里最冷，他就在哪里喘气。',
- shades:'退了水的渠底，有五盏灯，跟着人走。',xiao:'西边的埠头，夜里有马蹄声。是纸的，踩不响石头。',feng:'很高的地方，有人喊名字。喊三声，最后一声拖得很长，没有人答。',robe:'唱诗阁后面有剪刀声。剪一下，停很久。',bell:'都静下来了。只剩最高的那口钟。'};
+ shades:'退了水的渠底，有五盏灯，跟着人走。',xiao:'西边的埠头，夜里有马蹄声。是纸的，踩不响石头。',feng:'很高的地方，有人喊名字。喊三声，最后一声拖得很长，没有人答。',robe:'唱诗阁后面有剪刀声。剪一下，停很久。',bandit:'晾布门外头有片坟地，夜里亮着灯。不是我点的。',bell:'都静下来了。只剩最高的那口钟。'};
 const TIPS=['先往北，过桥。从前送葬的，都走那条路。','雾别往深处蹚。没过胸口，就不是你的了。','门后面要是太静，先别进去。','箱子会不会喘气，站远了看。'];
-const way=R=>{const g=mine(R),left=G.bossList().map(D=>D.id).filter(i=>!R.boss[i]&&WAY[i]&&(i!=='bell'));let t;if(R.boss.bell)t=left.length&&g.w%2?WAY[left[(g.w>>1)%left.length]]:'天亮了，哪条路都看得清。你想走哪条，就走哪条。';else if(!left.length)t=WAY.bell;else{const P=[];if(!Object.keys(R.boss).length)P.push(TIPS[0]);P.push(...left.slice(0,2).map(i=>WAY[i]),...TIPS.slice(1));t=pick(P,g.w)}g.w++;return[L(t)]};
+const way=R=>{const g=mine(R),left=G.bossList().map(D=>D.id).filter(i=>!R.boss[i]&&WAY[i]&&(i!=='bell')&&(i!=='bandit'||R.boss.mu));let t;if(R.boss.bell)t=left.length&&g.w%2?WAY[left[(g.w>>1)%left.length]]:'天亮了，哪条路都看得清。你想走哪条，就走哪条。';else if(!left.length)t=WAY.bell;else{const P=[];if(!Object.keys(R.boss).length)P.push(TIPS[0]);P.push(...left.slice(0,2).map(i=>WAY[i]),...TIPS.slice(1));t=pick(P,g.w)}g.w++;return[L(t)]};
 const menu=(M,a)=>({ask:[['补彩，变强',()=>{G.ui.level();return null}],['问问路',()=>[...way(M.R),menu(M,a)]],['说说话',()=>{const g=mine(M.R),t=pick(TALK,g.c++)(M.R);G.save();return[...t,menu(M,a)]}],['走了',()=>{const r=rig();if(r){r.mood=null;r.face='joy'}return null}]]});
 const talk=(M,a)=>{const R=M.R,g=mine(R),out=[];
   if(!g.s.met){g.s.met=1;g.d=R.deaths;out.push(...FIRST());

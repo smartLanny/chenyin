@@ -183,6 +183,8 @@ G.hook('props',()=>{DYN.length=0;const F=M=>M&&M.R.folk||{};
   {const a=.25,[x,y,z]=SET.mnd;SET.bl=dyn('mbell',[x+.18*Math.cos(a)-.52*Math.sin(a),y+1.215,z-.18*Math.sin(a)-.52*Math.cos(a),a],lbell,M=>F(M).zh>=4,{tick:(e,dt)=>{e.sw=Math.max(0,(e.sw||0)-dt*.35);e.m.rotation.x=Math.sin(G.time*5.2)*.5*e.sw}})}
   {const[x,y,z,a]=SET.shop,s=Math.sin(a),c=Math.cos(a);dyn('shp',SET.shop,shop,M=>F(M).ji>=1,{ob:[-.75,0,.75].map(d=>[x+s*d*0+c*0+Math.sin(a)*d,y,z+Math.cos(a)*d,.5,1.2]),lamp:[.02,2.1,-1.42,[1.7,1.1,.5],6,.9]})}
   {const[x,y,z,a]=SET.try,O={...RAW};SET.tb=dyn('tryb',[x,y+.05,z,a],k=>cof(k,{...O,open:1,bed:0xa7664a}),M=>F(M).ji>=1,{ob:[[x-Math.sin(a)*.6,y,z-Math.cos(a)*.6,.45,1],[x+Math.sin(a)*.6,y,z+Math.cos(a)*.6,.45,1]]});SET.tl=dyn('tryl',[x,y,z,a],k=>lid(k,O),M=>F(M).ji>=1);SET.lidPos(0)}
+  // the paper lantern of whoever digs there at night. it hangs unlit until he is about
+  {const[x,y,z]=G.FAR.lamp;dyn('wul',[x-.36,y+1.196,z+.04,0],k=>k.lathe(0,0,0,[[.073,0],[.176,.05],[.207,.2],[.176,.364],[.073,.418]],10,PAPER,8,{cap:false,j:0}),M=>G.BOSSES.bandit.about(M),{lamp:[0,.2,0,[1.9,1.2,.45],9,1.1]})}
   signs()});
 // 0 = leaning beside it, 1 = shut
 SET.lidPos=u=>{const[x,y,z,a]=SET.try,m=SET.tl.m,s=Math.sin(a),c=Math.cos(a),dx=lerp(.86,0,u),up=Math.sin(u*PI)*.35;m.position.set(x+c*dx,y+lerp(.32,.05+.64*.97,u)+up,z-s*dx);m.rotation.set(lerp(0,Math.atan(.26*.64/2.25),u),a,lerp(-1.02,0,u),'YXZ')};

@@ -51,7 +51,7 @@ npm run smoke             # 竖屏、横屏各打开一次，点进游戏，截�
 | 抗锯齿：借前几帧的画面抹平，再放大 | `taa.js`，开关存在 `sv.aa`。会动的东西要给出自己的位移，否则身后会拖碎点 |
 | 画质的五档、自动升降 | `main.js` 里的 `DPR`、`OUT`、`PX`、`OPX` 和 `G.adapt`，用到哪一档记在 `sv.ql`。屏幕上的帧数 `meter.js`，开关存在 `sv.fps` |
 | 载入时提前准备着色器、贴图、人物的形状 | `warm.js`。新写的材质要在 `G.hook('warm',…,'*')` 里报上来，见 DEVELOPING.md。网址后面加 `?cold` 就跳过，用来对比 |
-| 地面、建筑、寻路 | `world.js`，各区域的 `*_map.js`，拼几何体的工具 `kit.js`。悬关的山壁和松树 `xuan_rock.js`，堵住墙和柱子的圆 `stone.js` |
+| 地面、建筑、寻路 | `world.js`，各区域的 `*_map.js`（登钟路、二郎庙、乱葬岗在 `far_map.js`，招魂台在 `zhao_map.js`），拼几何体的工具 `kit.js`。悬关的山壁和松树 `xuan_rock.js`，堵住墙和柱子的圆 `stone.js` |
 | 一段路的进度、门、归钟、敌人和拾取放在哪、难度 | `run.js` |
 | 走、躲、挨打、韧性、出招的规则 | `actors.js` |
 | 每件兵器的招式 | `moves.js`，渡 `du.js`，烛 `magic.js` |
@@ -70,6 +70,7 @@ npm run smoke             # 竖屏、横屏各打开一次，点进游戏，截�
 | 声音 | `audio.js` 合成和配乐，`sfx.js` 录好的音效 |
 | 连战、宝箱、埋伏、结局 | `rush.js`、`chest.js`、`trap.js`、`end.js` |
 | 七个诅咒凑没凑齐、归钟的七格、拆封、「出殡」 | `seven.js`。数的是写死的七个 id，不要用 `R.curses.length`，悬关的不撒手不算 |
+| 穆倒下以后指路的灯，管子后面的合葬室 | `nine.js`；`pair_map.js` 是房间，`pair.js` 是门 |
 
 main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通网页里不起作用，留着就行。
 
@@ -88,12 +89,16 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 界面 | `ui 390 844 u`、`ui 844 390 u`、`pages`、`sell`，`scr s 390x844,844x390`（十六个页面一次拍完，电脑尺寸加 `DESK=1`），再看 `tmp/u.jpg`、`tmp/pages.jpg` |
 | 地形、门、捷径 | `reach`（输出末尾是 `[]` 才对）、`nav`（寻路图有没有断）、`map_open`、`doors`、`road2`、`xuan_walk`、`yard`。动过墙和楼梯重跑 `stone`（会改写 `docs/stone.js`） |
 | 战斗规则、敌人 | `foe guard xun`、`aggro`、`feng_chk`、`fb mu xun .7 6 3` |
+| 头目的位置，或者他们之间的路 | `far`（走路至少隔 50 米） |
+| 敌人或者能说话的人站在哪 | `apart`（走到每个人身边，不能有敌人追来） |
 | 人物的衣服和头 | `hem2 h husk`（长裙走路和前两刀），`side jiang s -1 0`（主角横着跑），`head shan h`（路人的头） |
+| 物品放在哪、贾的铺子 | `shop`（每件都要有地方拿，看 `tmp/shop.jpg`） |
 | 小约定：狗会倒地、弹开计数、船钥匙的提示、连战九场、细柱子绕得过去 | `small`、`dog`、`tow qian t` |
 | 难度、退出、动作有没有单帧跳 | `diff`、`quit`、`heft` |
 | 某个头目的动作 | `bmv heng heng 0,1,2`，逐帧拼成 `tmp/bmv.jpg` |
 | 落点的红圈、出招时往前走多远 | `ring`（每一招都量，圈和震开的地方差多少），只量一个写 `ring mu` |
 | 死亡、诅咒、重打、读档 | `flow`、`map_save` |
+| 指路的灯、合葬室 | `nine`（`PIC=1` 出图），`pair` |
 | 宝箱、埋伏、对话、新手关、船 | `chest`、`map_trap`、`folk`、`iwall`、`iback`、`kt` |
 | 换城 | `city`、`xuan_travel`、`xuan_death`、`xuan_fight` |
 | 坐吊篮、索道、棺材电梯、船 | `ride`（人站稳，没有脚步声；穿过风幕时仍然是走） |

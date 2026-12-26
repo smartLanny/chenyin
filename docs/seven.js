@@ -44,7 +44,7 @@ S7.film=(M,a,over,crowd)=>{const p=G.P,r=a.rig,[X0,Y0,Z0]=G.TITAN.SEAT,LS=innerW
   G.film({T:49,skip:1,boat:1,fc:[.93,.88,.78],fade:[[0,.8,1,0],[36.2,37,0,1],[37.2,38.4,1,0],[47,48.8,0,1]],end:()=>{clean();over()},shots:[
     [0,7,by([1.5,1.1,20.2,.1,LS?1.7:2.2,10.4,56]),by([1.1,1.2,18.8,.1,LS?1.9:2.5,10.4,54]),lin],
     [7,3.8,by([-4.6,2.6,17,.1,6,4.4,58]),by([-4.2,2.4,16.2,.1,5.8,4.4,56]),lin],
-    [10.8,20.2,LS?[-6,30,142,-4,12,-10,52]:[0,56,138,-4,8,-10,56],LS?[-5,27,133,-5,12,-10,51]:[-5,69,172,-7,4,0,60],LS?EASE.io:lin],
+    [10.8,20.2,LS?[2,35,160,4,22,-10,58]:[10,74,192,13,38,-6,65],LS?[4,32,150,5,22,-10,57]:[8,88,213,8.5,40,8,67],LS?EASE.io:lin],
     [31,6,by(LS?[4.6,1.6,26,0,5.2,3.4,62]:[3.4,1.5,21,0,4.6,3.4,60]),by(LS?[4,1.6,24.6,0,4.8,3.4,60]:[2.8,1.5,19.6,0,4.2,3.4,58]),lin],
     [37,5.4,[-10.4,.5,122.6,-5.4,LS?-.2:.6,113,50],[-11.2,.5,121.8,-6.6,LS?-.2:.6,113,50],lin],
     [42.4,6.4,LS?[-7,3.3,84.6,-11.2,1.5,105,48]:[-7,3.5,84.8,-12,1.2,105,56],LS?[-7,3.5,84.4,-11.4,1.6,105,46]:[-6.9,3.7,84.6,-12,1.4,105,54],lin]],
@@ -53,8 +53,8 @@ S7.film=(M,a,over,crowd)=>{const p=G.P,r=a.rig,[X0,Y0,Z0]=G.TITAN.SEAT,LS=innerW
      LAND.forEach((T0,i)=>{const u=(t-T0+.85)/.85;if(u<0||u>1)return;const q=AT[i],l=hyp(q[0]-p.x,q[2]-p.z)||1,e=u*u,k=(1-e)*13,x=p.x+(q[0]-p.x)/l*k+Math.sin(u*7+i)*(1-u),y=lerp(p.y+6.5,p.y+1.2,e),z=p.z+(q[2]-p.z)/l*k;for(let n=0;n<3;n++)G.spark(x+(R()-.5)*.1,y+(R()-.5)*.1,z+(R()-.5)*.1,(R()-.5)*.5,(R()-.5)*.5,(R()-.5)*.5,.55,.2+.12*R(),C[i],0,{dr:2});G.light(x,y,z,C[i],6,0,1.2)});
      if(t<10.8)for(let i=0;i<7;i++)if(t>LAND[i]&&R()<dt*9){const g=R()*TAU;G.spark(p.x+Math.cos(g)*.5,p.y+.2+R()*1.3,p.z+Math.sin(g)*.5,0,.6,0,1.1,.09,C[i],0)}
      // a lamp where each of them fell, and from every lamp a few lights walking to the ground that has been dug
-     if(t>8&&t<37)for(let i=0;i<7;i++){const a=t-HIT[i];if(a<0)continue;const q=AT[i],y=Math.max(q[1],0),f=Math.min(1,a*2);G.light(q[0],y+3,q[2],C[i],20,0,1.3*f);if(t<10.8||t>31)continue;if(R()<dt*15)G.spark(q[0]+(R()-.5)*1.1,y+1+R()*2,q[2]+(R()-.5)*1.1,(R()-.5)*.12,3.2+R()*2.6,(R()-.5)*.12,2.6+R()*1.8,(.55+R()*.6)*(LS?1.5:1.75),C[i],0,{dr:.02});
-       if(i!==5&&a>1&&R()<dt*2){const e=AT[5],T1=7;G.spark(q[0]+(R()-.5)*2,y+1.6,q[2]+(R()-.5)*2,(e[0]-q[0])/T1,(e[1]+1.5-y-1.6)/T1,(e[2]-q[2])/T1,T1,LS?1:1.15,GOLD,0,{dr:0})}}
+     if(t>8&&t<37)for(let i=0;i<7;i++){const a=t-HIT[i];if(a<0)continue;const q=AT[i],y=Math.max(q[1],0),f=Math.min(1,a*2);G.light(q[0],y+3,q[2],C[i],20,0,1.3*f);if(t<10.8||t>31)continue;if(R()<dt*15)G.spark(q[0]+(R()-.5)*1.1,y+1+R()*2,q[2]+(R()-.5)*1.1,(R()-.5)*.12,3.2+R()*2.6,(R()-.5)*.12,2.6+R()*1.8,(.55+R()*.6)*(LS?1.5:2.3),C[i],0,{dr:.02});
+       if(i!==5&&a>1&&R()<dt*2){const e=AT[5],T1=7;G.spark(q[0]+(R()-.5)*2,y+1.6,q[2]+(R()-.5)*2,(e[0]-q[0])/T1,(e[1]+1.5-y-1.6)/T1,(e[2]-q[2])/T1,T1,LS?1:1.5,GOLD,0,{dr:0})}}
      if(t>28&&t<31&&R()<dt*20)crowd(1);
      if(t>32.6&&t<37&&R()<dt*26)G.spark((R()-.5)*9,Y0+1+R()*8,Z0+3+(R()-.5)*5,(R()-.5)*.3,1+R()*1.4,.3,2.6,.12+R()*.12,GOLD,0,{dr:.2});
      if(lao){const u=clamp((t-38.6)/9.4),e=u*u*(1.4-.4*u),x=-4.6-e*10,y=-2.12+Math.sin(G.time*1.1)*.05,z=113.6+e*10,w=2.27,s=Math.sin(w),c=Math.cos(w);boat.visible=true;boat.position.set(x,y,z);boat.rotation.set(Math.sin(G.time*.8)*.018,w,Math.sin(G.time*.63)*.03,'YXZ');G.light(x-s*3.7,y+2.45,z-c*3.7,[1.7,1.05,.42],8,0,1.3);
