@@ -41,5 +41,9 @@ const { start } = require('./n');
   await is('归钟旁边有提示', "!!(G.run.ctx&&G.run.ctx.k==='bell')"); await tap('ctx', .05, 1); await is('归钟的页面', "G.paused&&!!document.querySelector('#scr.on')");
   await r.ev('G.ui.close();0'); await r.run(.2); await tap('bPack'); await is('行囊', "G.paused&&!!document.querySelector('#scr .slots')");
   await r.ev('G.ui.close();0'); await r.run(.2); await tap('bPause'); await is('暂停', 'G.paused'); await btn('[data-m]'); await is('地图', "!!document.getElementById('mapc')");
+  // 手机上不写按键名，插了键盘也一样
+  await r.ev('G.ui.close();0'); await r.run(.2); await p.keyboard.press('KeyQ'); await r.run(.2);
+  await is('手机上按过键盘，也不出现按键名', "!document.body.classList.contains('kb')&&[...document.querySelectorAll('kbd,k-w,.kw')].every(e=>getComputedStyle(e).display==='none')");
+  await r.ev('G.ui.how(G.ui.close);0'); await is('玩法里没有左键、空格', "!/左键|右键|空格|WASD/.test(document.querySelector('#scr').innerText)");
   console.log(bad ? bad + ' 项没过' : '全部通过'); await r.b.close();
 })();

@@ -9,16 +9,16 @@ const look=V3(),cpos=V3(),tgt=V3(),fwd=V3(),tmp=V3();
 let hvK=0,hv0=0,lkA=9,rimK=0,ofs=0,ofS=1,swg=0,cyV=0,exD=0,exP=0;let cy=0,cp=0,lkT=9,snap=true,zk=1,zt=0,zv=1,clr=1,lift=0,hot=0,intro=0,sw=0,mk=0,placeA=null,placeT=0;G.camYaw=0;let rk=0,rw=0,snap0=false,tk=0,mc0=false;const tcp=V3(),tct=V3(),tq=V3(),tr=V3();
 // a camera behind the shoulder: [pitch, distance, field of view]
 const VIEW={go:[.29,10,60],fight:[.4,10.8,60],boss:[.36,14.6,62],duel:[.33,11.4,60],yard:[.42,11.8,62],five:[.36,12.2,60],ride:[.38,14.2,63],robe:[.25,14.6,64]},VIEWL={go:[.25,7.4,48],fight:[.32,8.2,48],boss:[.27,11.4,50],duel:[.25,8.8,48],yard:[.36,7.6,57],five:[.27,9.2,48],ride:[.27,10.6,51],robe:[.17,12.6,56]};let vw=[...VIEW.go];
-G.inFight=()=>hot>0;let fcW=0,fcT=0;G.faceCam=(w,t)=>{fcW=w;fcT=t};G.zoomTo=(k,t)=>{zk=k;zt=t};let ent=null,entL=null,entK=0,tilt=0;const eps=V3(),etg=V3();G.introCam=(b,T=2.3,free)=>{intro=2.1;if(!free)G.setLock(b,1);ent={a:b,t:0,T}};
+G.inFight=()=>hot>0;let fcW=0,fcT=0;G.faceCam=(w,t)=>{fcW=w;fcT=t};G.zoomTo=(k,t)=>{zk=k;zt=t};let ent=null,entL=null,entK=0,tilt=0;const eps=V3(),etg=V3();/* how high the top of his head is: in the saddle that is a good deal more than his own height */const hdOf=b=>b.def.hd||(b.mtd?2.85:2.05)*b.s;G.introCam=(b,T=2.3,free)=>{intro=2.1;if(!free)G.setLock(b,1);ent={a:b,t:0,T}};
 G.snapCam=()=>{const p=G.P;if(p){cy=p.yaw+PI;cp=0;snap=true;lkT=9}};
 G.threat=()=>{const p=G.P;return G.actors.some(a=>a.mon&&!a.dead&&!a.gone&&a.ai&&a.ai.tg&&hyp(a.x-p.x,a.z-p.z)<15&&Math.abs(a.y-p.y)<4)};
 // ---- lock-on
 const lockable=(a,R=15)=>{const p=G.P;return a.mon&&!a.dead&&!a.gone&&!a.hid&&!a.still&&hyp(a.x-p.x,a.z-p.z)-a.r<R&&Math.abs(a.y-p.y)<4.5};
 G.setLock=(a,auto)=>{const p=G.P;if(!p)return;if(p.lock!==a&&a&&G.sfx)G.sfx.lock();if(p.lock!==a)lkA=0;p.lock=a||null;p.autoL=!!auto;sw=0};
 const best=(R,f)=>{const p=G.P;let b=null,bs=1e9;for(const a of G.actors){if(!lockable(a,R)||f&&!f(a))continue;const an=Math.abs(angDiff(cy+PI,Math.atan2(a.x-p.x,a.z-p.z)));const d=hyp(a.x-p.x,a.z-p.z);if(an>1.25&&d>4)continue;const s=d+an*5-(a.boss?3.2:0);/* the master before his dogs */if(s<bs){bs=s;b=a}}return b};
-G.toggleLock=()=>{const p=G.P;if(!p||p.dead)return;if(p.lock){G.setLock(null);if(G.run)G.run.noLock=4;return}const b=best(17);if(b)G.setLock(b);else{cy=p.yaw+PI;cp=0;lkT=9}};
+G.toggleLock=q=>{const p=G.P;if(!p||p.dead)return;if(p.lock){G.setLock(null);if(G.run)G.run.noLock=4;return}const b=best(17);if(b)G.setLock(b);else if(!q){cy=p.yaw+PI;cp=0;lkT=9}};
 G.relock=v=>{const b=best(9,a=>a!==v&&(a.boss||a.ai&&a.ai.tg));G.setLock(b,1)};
-G.cycleLock=dir=>{const p=G.P,L=p.lock;if(!L)return;const a0=Math.atan2(L.x-p.x,L.z-p.z);let b=null,bs=9;for(const a of G.actors)if(a!==L&&lockable(a)&&G.onScr(a)){const d=-angDiff(a0,Math.atan2(a.x-p.x,a.z-p.z))*dir;if(d>0&&d<bs){bs=d;b=a}}if(b)G.setLock(b)};
+G.cycleLock=(dir,round)=>{const p=G.P,L=p.lock;if(!L)return;const a0=Math.atan2(L.x-p.x,L.z-p.z);let b=null,bs=9;for(const a of G.actors)if(a!==L&&lockable(a)&&G.onScr(a)){const d=-angDiff(a0,Math.atan2(a.x-p.x,a.z-p.z))*dir;const s=d>0?d:round&&d<0?8+d/* past the last one it starts again at the other end */:9;if(s<bs){bs=s;b=a}}if(b)G.setLock(b)};
 G.look=(dx,dy)=>{const p=G.P;if(p&&p.lock){sw+=dx;if(Math.abs(sw)>64){G.cycleLock(Math.sign(sw));sw=0}}else cy-=dx*.0064;cp=clamp(cp+dy*.0046,-.5,.75);lkT=0};G.lookEnd=()=>{sw=0};
 // how far the lens can back away before it meets stone
 // stone also means the inside of a stair or a terrace, which is hollow in the model
@@ -32,7 +32,7 @@ function camGame(dt){const p=G.P,M=G.run,land=innerWidth>innerHeight;lkT+=dt;if(
   const mv=hyp(p.mx,p.mz);const V=land?VIEWL:VIEW,MB=M&&M.fight&&M.boss,q=B||MB?(MB&&MB.D&&MB.wr!==0&&MB.D.view&&V[MB.D.view]||(MB&&MB.duel?V.duel:V.boss)):L||hot>0?V.fight:V.go;for(let i=0;i<3;i++)vw[i]=damp(vw[i],q[i],2.1,dt);
   if(fcT>0){fcT-=dt;if(!L){cy=dampAng(cy,fcW,2.6,dt);lkT=0}}
   if(L){const C=L.camAt||L,dx=C.x-p.x,dz=C.z-p.z,d=hyp(dx,dz);if(d>.4){const w=Math.atan2(dx,dz)+PI;const k=(L.boss?5.4:6.4)*Math.sqrt(clamp((d-.3)/2.2,.1,1));cyV+=(angDiff(cy,w)*k*k-2*k*cyV)*dt;lkA+=dt;/* it turns to a new one without a jerk, and never faster than the eye can follow */const vm=2.9*(.45+.55*smooth(0,.3,lkA));cyV=clamp(cyV,-vm,vm);cy+=cyV*dt}if(lkT>1.4)cp=damp(cp,0,1.4,dt)}
-  else{cyV=damp(cyV,0,8,dt);if(mv>.2&&p.state!=='evade'&&lkT>.7){const c=Math.cos(cy),s=Math.sin(cy),lat=p.mx*c-p.mz*s;cy-=lat*dt*1.35*Math.min(1,(lkT-.7)*2);if(lkT>1.4)cp=damp(cp,0,1.1,dt)}}
+  else{cyV=damp(cyV,0,8,dt);if(mv>.2&&p.state!=='evade'&&lkT>.7&&!G.mouseCam()/* a hand on the mouse turns the lens by itself */){const c=Math.cos(cy),s=Math.sin(cy),lat=p.mx*c-p.mz*s;cy-=lat*dt*1.35*Math.min(1,(lkT-.7)*2);if(lkT>1.4)cp=damp(cp,0,1.1,dt)}}
   if((nfT-=dt)<0||snap){nfT=.3;nearF=G.floors.filter(f=>{const b=f.bb;return b[1]>p.x-17&&b[0]<p.x+17&&b[3]>p.z-17&&b[2]<p.z+17&&Math.abs((f.t==='s'?(f.y0+f.y1)/2:f.y)-p.y)<14})}
   // toe to toe, the lens steps out over one shoulder so the fighter never stands in front of the enemy
   let oT=0,close=0;if(L&&!p.dead){const d=hyp(L.x-p.x,L.z-p.z)-L.r;close=B?smooth(6,2.6,d):smooth(4.6,2.1,d);oT=close*(B?.3:.44);if(Math.abs(ofs)<.04&&oT>.02){const cl=q=>clearTo(p.x,p.ly+1.4,p.z,vw[0]+.2,9,cy+q);const a=cl(.44),b=cl(-.44);ofS=Math.abs(a-b)>1.5?(a>b?1:-1):-1}}
@@ -42,7 +42,7 @@ function camGame(dt){const p=G.P,M=G.run,land=innerWidth>innerHeight;lkT+=dt;if(
   exD=snap?eT:damp(exD,eT,2.6,dt);D+=exD;
   snap0=snap;if(snap){look.set(tx,ty,tz);clr=1;lift=0;ofs=0;swg=0}else{look.x=damp(look.x,tx,9,dt);look.z=damp(look.z,tz,9,dt);look.y=damp(look.y,ty,6,dt)}
   // how much more than the picture holds lies between your feet and the top of his head, as an angle, for a lens at this slope and distance
-  const fitL=land?.72:.6,fitF=.56,over=(pi,d,w)=>{const b=B.def.titan?null:B;if(!b)return-1;const F=Math.tan(vw[2]*PI/360),c=Math.cos(pi)*d,sx=Math.sin(w),sz=Math.cos(w),X=look.x+sx*c,Z=look.z+sz*c,Y=look.y+Math.sin(pi)*d;return Math.atan2(Y-p.ly,Math.max(.3,(X-p.x)*sx+(Z-p.z)*sz))-Math.atan2(Y-b.ly-(b.def.hd||2.05*b.s),Math.max(.3,(X-b.x)*sx+(Z-b.z)*sz))-Math.atan(fitF*F)-Math.atan(fitL*F)};
+  const fitL=land?.72:.6,fitF=.56,over=(pi,d,w)=>{const b=B.def.titan?null:B;if(!b)return-1;const F=Math.tan(vw[2]*PI/360),c=Math.cos(pi)*d,sx=Math.sin(w),sz=Math.cos(w),X=look.x+sx*c,Z=look.z+sz*c,Y=look.y+Math.sin(pi)*d;return Math.atan2(Y-p.ly,Math.max(.3,(X-p.x)*sx+(Z-p.z)*sz))-Math.atan2(Y-b.ly-hdOf(b),Math.max(.3,(X-b.x)*sx+(Z-b.z)*sz))-Math.atan(fitF*F)-Math.atan(fitL*F)};
   // with your back to the rim of a ring the lens would hang outside and show the roofs below: it climbs and comes in instead
   {const q=MB&&MB.D&&MB.D.cut;let o=0;if(q&&q[3]!==0){const c=Math.cos(pitch)*D,w=cy+ofs;o=clamp((hyp(look.x+Math.sin(w)*c-q[0],look.z+Math.cos(w)*c-q[1])-q[2]-.5)/5.5)}rimK=snap?o:damp(rimK,o,2,dt);D*=1-rimK*(land?.08:.15);let to=Math.min(1.15,pitch+rimK*(land?.2:.34));
     // but never so steep that your feet go under the buttons or his head behind his own name
@@ -70,10 +70,10 @@ function camGame(dt){const p=G.P,M=G.run,land=innerWidth>innerHeight;lkT+=dt;if(
       let k=Math.min(bk,clearTo(p.x,p.ly+1.5,p.z,.1,bk,w+PI));const e=EASE.io(Math.min(1,entK*1.03));
       const g=nw?1:1-Math.exp(-7*dt);eps.lerp(tmp.set(p.x-Math.sin(w)*k+sx*sd,hh,p.z-Math.cos(w)*k+sz*sd),g);
       // his head lands a third of the way down
-      const top=b.ly+(b.def.hd||2.05*b.s),an=Math.atan2(top-hh,d+k)-Math.atan((land?.3:.3)*Math.tan(f*PI/360));tmp.set(p.x+Math.sin(w)*d*.6+sx*sd*.55,0,p.z+Math.cos(w)*d*.6+sz*sd*.55);tmp.y=hh+Math.tan(an)*hyp(tmp.x-eps.x,tmp.z-eps.z);etg.lerp(tmp,g);
+      const top=b.ly+hdOf(b),an=Math.atan2(top-hh,d+k)-Math.atan((land?.3:.3)*Math.tan(f*PI/360));tmp.set(p.x+Math.sin(w)*d*.6+sx*sd*.55,0,p.z+Math.cos(w)*d*.6+sz*sd*.55);tmp.y=hh+Math.tan(an)*hyp(tmp.x-eps.x,tmp.z-eps.z);etg.lerp(tmp,g);
       cpos.lerp(eps,e);tgt.lerp(etg,e);fov=lerp(fov,f,e)}else entL=null}
   // the aim keeps your feet above the buttons and his head below his own name: it looks up for one that is far, and down for you
-  {let q=0;if(MB&&!(L&&L.def.titan)&&!MB.def.titan&&!p.dead&&p.state!=='exec'){const F=Math.tan(fov*PI/360),ax=Math.atan2(tgt.y-cpos.y,hyp(tgt.x-cpos.x,tgt.z-cpos.z)),up=B?Math.atan2(B.ly+(B.def.hd||2.05*B.s)-cpos.y,hyp(B.x-cpos.x,B.z-cpos.z))-ax-Math.atan(fitL*F):-9,dn=entK>.03?-9:ax-Math.atan2(p.ly-cpos.y,hyp(p.x-cpos.x,p.z-cpos.z))-Math.atan(fitF*F);q=clamp(up>-dn?lerp(-dn,up,.3)/* no room for both: you come first */:clamp(0,up,-dn),-.42,.32)}
+  {let q=0;if(MB&&!(L&&L.def.titan)&&!MB.def.titan&&!p.dead&&p.state!=='exec'){const F=Math.tan(fov*PI/360),ax=Math.atan2(tgt.y-cpos.y,hyp(tgt.x-cpos.x,tgt.z-cpos.z)),up=B?Math.atan2(B.ly+hdOf(B)-cpos.y,hyp(B.x-cpos.x,B.z-cpos.z))-ax-Math.atan(fitL*F):-9,dn=entK>.03?-9:ax-Math.atan2(p.ly-cpos.y,hyp(p.x-cpos.x,p.z-cpos.z))-Math.atan(fitF*F);q=clamp(up>-dn?lerp(-dn,up,.3)/* no room for both: you come first */:clamp(0,up,-dn),-.42,.32)}
     tilt=snap0?q:damp(tilt,q,3,dt);if(Math.abs(tilt)>.001){const h=hyp(tgt.x-cpos.x,tgt.z-cpos.z),a=Math.atan2(tgt.y-cpos.y,h);tgt.y=cpos.y+Math.tan(a+tilt)*h}}
   if(mk>.002){ // in the menus the lens comes round to the front, with the fighter clear of the panel
     const a=p.yaw-.5+Math.sin(G.U.uT.value*.3)*.08,md=land?5.6:7.4;const mx=p.x+Math.sin(a)*md,mz=p.z+Math.cos(a)*md,my=p.ly+1.7;const sw2=land?(G.menuW?1.95:1.5):0,sx=Math.cos(a)*sw2,sz=-Math.sin(a)*sw2;const e=EASE.io(mk);cpos.lerp(tmp.set(mx,my,mz),e);tgt.lerp(tmp.set(p.x+sx,p.ly+(land?1.05:-.62),p.z+sz),e);fov=lerp(fov,land?38:44,e)}
@@ -124,7 +124,7 @@ function dynTick(dt){const p=G.P;const v=p&&G.mode==='game'&&!p.dead?p.victim()|
 G.stepSim=(dt)=>{const n=dt>.026?2:1;for(let i=0;i<n;i++)sim(dt/n)};
 // ---- frame
 const FR=new T.Frustum(),FM=new T.Matrix4(),FS=new T.Sphere();G.seen=(x,y,z,r)=>{FS.center.set(x,y,z);FS.radius=r;return FR.intersectsSphere(FS)};
-let lt=0,dprI=1;/* five steps of sharpness: drawn at DPR, gathered up to OUT; the last list is for the plain way */const DPR=[1.75,1.55,1.35,1.15,1],OUT=[3,2.6,2.2,1.8,1.5],DPR0=[2,1.7,1.4,1.15,1];const dp=()=>window.devicePixelRatio||1,outD=()=>G.taa.on?Math.min(dp(),OUT[dprI],Math.sqrt(3.2e6/(innerWidth*innerHeight))):Math.min(dp(),DPR0[dprI]),maxD=()=>G.taa.on?Math.min(outD(),DPR[dprI]):outD();
+let lt=0,dprI=1;/* five steps of sharpness: drawn at DPR, gathered up to OUT; the last list is for the plain way */const DPR=[1.75,1.55,1.35,1.15,1],OUT=[3,2.6,2.2,1.8,1.5],DPR0=[2,1.7,1.4,1.15,1];const dp=()=>window.devicePixelRatio||1,outD=()=>G.taa.on?Math.min(dp(),OUT[dprI],Math.sqrt(3.2e6/(innerWidth*innerHeight))):Math.min(dp(),DPR0[dprI]),/* and on a big screen never more dots than this, whatever the step */BUD=[3.2e6,2.5e6,1.9e6,1.35e6,.9e6],maxD=()=>Math.min(outD(),G.taa.on?DPR[dprI]:9,Math.sqrt(BUD[dprI]/(innerWidth*innerHeight)));
 G.resize=()=>{const w=innerWidth,h=innerHeight;G.setSize(w,h,maxD(),outD())};
 const shMap=s=>{const m=G.sun.shadow;if(m.mapSize.x!==s){m.mapSize.set(s,s);if(m.map){m.map.dispose();m.map=null}}};
 G.applyQ=()=>{const q=G.sv.q;G.taa.on=G.taa.ok&&G.sv.aa!==0;dprI=q===1?0:q===2?3:Math.min(dprI,2);shMap(dprI>2?1024:1536);G.resize()};
