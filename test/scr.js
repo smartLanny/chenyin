@@ -1,6 +1,6 @@
 // every page of the interface at a given size. node test/scr.js <out> <w>x<h>[,<w>x<h>] [pages] ; DESK=1 a computer with a mouse, KEY=1 a key was pressed
 const{start}=require('./n');(async()=>{const[out,sz,pg]=process.argv.slice(2);const all='title,select,how,settings,rush,hud,fight,boss,pause,map,bell,pack,curse,moves,talk,dead'.split(',');const want=pg?pg.split(','):all;
-for(const z of sz.split(',')){const[w,h]=z.split('x').map(Number);const r=await start({w,h,desk:!!process.env.DESK});const errs=[];(r.p||r).on('pageerror',e=>errs.push(String(e).slice(0,200)));
+for(const z of sz.split(',')){want.game=0;const[w,h]=z.split('x').map(Number);const r=await start({w,h,desk:!!process.env.DESK});const errs=[];(r.p||r).on('pageerror',e=>errs.push(String(e).slice(0,200)));
  await r.ev(()=>{G.sv.q=2;G.applyQ()});
  const key=async()=>{if(process.env.KEY){await r.p.keyboard.press('ShiftRight');await r.ev(()=>G.desk&&G.desk.test&&G.desk.test())}};await key();const n=[];const sh=async f=>{await r.run(.4);if(f==='boss')await r.ev(()=>{const e=document.getElementById('bossb');e.classList.add('on');e.firstElementChild.textContent='执礼·衡';for(const q of e.querySelectorAll('.bar i'))q.style.transform='scaleX(.7)';e.getAnimations().forEach(a=>a.finish())});await r.shot(out+'_'+w+'_'+f);n.push(out+'_'+w+'_'+f)};
  const clr=()=>r.ev(()=>{const s=document.getElementById('scr');if(G.mode==='game'){G.ui.close()}else{s.classList.remove('on');s.innerHTML=''}});
