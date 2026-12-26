@@ -48,7 +48,7 @@ function bodies(){
 // one piece. false: the next one is still being worked on elsewhere
 const step=hard=>{const q=Q[0];if(!q)return true;if(q.ok&&!hard&&!q.ok()&&(q.n=(q.n||0)+1)<60)return false;Q.shift();try{q.f()}catch(e){console.error(e)}return true};
 const rest=ms=>new Promise(f=>setTimeout(f,ms));
-G.warmUp=async bar=>{if(cold)return;ways();const t0=performance.now(),n0=Q.length;let t=t0;made=1;
+G.warmUp=async bar=>{if(cold)return;try{ways()}catch(e){/* the game can do without */console.error(e);G.r.setRenderTarget(null)}const t0=performance.now(),n0=Q.length;let t=t0;made=1;
   while(Q.length&&performance.now()-t0<LONG){const go=step();if(go)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);/* wait for the graphics chip, or the bar would run ahead of it */if(!go||performance.now()-t>30){bar(1-Q.length/n0);await rest(go?0:12);t=performance.now()}}
   G.warmed={ms:Math.round(performance.now()-t0),done:n0-Q.length,left:Q.length}};
 G.warmLeft=()=>Q.length;
