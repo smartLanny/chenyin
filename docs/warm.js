@@ -31,7 +31,7 @@ function ways(){
   // the browser may work on all of them at once while the line moves on
   for(const q of L)Q.push({f(){r.setRenderTarget(G.rt.main);r.compile(q,G.cam,sc);r.setRenderTarget(null)}});
   for(const q of L)Q.push({ok:()=>{const p=P.get(q.material).currentProgram;return !p||p.isReady()},f(){draw(q)}});
-  for(const[m,g]of G.taa.on?G.taa.ways(D,C):[])Q.push({f(){G.taa.warm(m,g)}});
+  for(const[m,g]of G.taa.ok?G.taa.ways(D,C):[])Q.push({f(){G.taa.warm(m,g)}});
   bodies();for(const b of B)geo(...b);
 }
 // drawn out of sight, through the real targets with the real light. the next frame wipes it
@@ -49,13 +49,15 @@ function bodies(){
 const step=hard=>{const q=Q[0];if(!q)return true;if(q.ok&&!hard&&!q.ok()&&(q.n=(q.n||0)+1)<60)return false;Q.shift();try{q.f()}catch(e){console.error(e)}return true};
 const rest=ms=>new Promise(f=>setTimeout(f,ms));
 G.warmUp=async bar=>{if(cold)return;try{ways()}catch(e){/* the game can do without */console.error(e);G.r.setRenderTarget(null)}const t0=performance.now(),n0=Q.length;let t=t0;made=1;
-  while(Q.length&&performance.now()-t0<LONG){const go=step();if(go)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);/* wait for the graphics chip, or the bar would run ahead of it */if(!go||performance.now()-t>30){bar(1-Q.length/n0);await rest(go?0:12);t=performance.now()}}
+  while(Q.length&&performance.now()-t0<LONG&&!G.dead){const go=step();if(go)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);/* wait for the graphics chip, or the bar would run ahead of it */if(!go||performance.now()-t>30){bar(1-Q.length/n0);await rest(go?0:12);t=performance.now()}}
   G.warmed={ms:Math.round(performance.now()-t0),done:n0-Q.length,left:Q.length}};
 G.warmLeft=()=>Q.length;
 // on the title page and while choosing: a piece every other frame
 let odd=0;G.warmTick=()=>{if(Q.length&&made&&(G.mode==='title'||G.mode==='select')&&(odd^=1))step()};
-// somebody was faster than the line: the rest goes behind a bar, and only then does the road begin
-{const s0=G.ui.start;G.ui.start=id=>{if(!Q.length||!made||G.manual)return s0(id);
-  const l=document.getElementById('load'),b=l.querySelector('i'),n=Q.length;l.classList.remove('done');G.lost=true;
-  return(async()=>{try{while(Q.length){const t=performance.now();while(Q.length&&performance.now()-t<30)if(!step())break;b.style.transform=`scaleX(${1-Q.length/n})`;await rest(12)}}finally{G.lost=false}await s0(id);l.classList.add('done')})()}}
+// somebody was faster than the line: the rest goes behind a bar, and only then does the road, or the night, begin
+{let busy=null;const l=document.getElementById('load'),b=l.querySelector('i'),bar=go=>(...a)=>{if(busy)return busy;if(!Q.length||!made||G.manual)return go(...a);
+  const n=Q.length;l.classList.remove('done');G.lost=true;
+  return busy=(async()=>{try{while(Q.length&&!G.dead){const t=performance.now();while(Q.length&&performance.now()-t<30)if(!step())break;b.style.transform=`scaleX(${1-Q.length/n})`;await rest(12)}
+    G.lost=false;if(G.dead)return;await go(...a);l.classList.add('done')}finally{G.lost=false;busy=null}})()};
+G.ui.start=bar(G.ui.start);G.startRush=bar(G.startRush)}
 }

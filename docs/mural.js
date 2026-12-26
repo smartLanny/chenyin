@@ -84,7 +84,7 @@ const limed=tx=>{const m=G.worldMat();m.uniforms.uMu={value:tx};
    'float wn=smoothstep(.26,.50,t2.r*.6+t3.r*.42),bgm=step(vMu.x,-.5); vec4 mu=bgm>.5?vec4(0.):texture2D(uMu,vMu.xy); vec3 mc=mu.rgb/max(mu.a,.01); mc=mix(mc*mc,LIME*.9,.04+.26*(1.-wn))*(.74+.5*t3.r)*(1.-cr*.6)*(1.-.35*dirt)*1.32;'+
    'float hy=vMu.y,ty=vMu.w; float bd=bgm*max(max(step(.02,hy)*step(hy,.085),step(.115,hy)*step(hy,.13)),max(step(.10,ty)*step(ty,.16),step(.19,ty)*step(ty,.20)));ps=mix(ps*1.12,vec3(.20,.105,.055)*(.7+.6*t3.r),bd*(.35+.55*wn)); if(bgm<.5) ps=mc; cov*=pl*(bgm>.5?1.:smoothstep(.12,.55,mu.a)); if(cov<.05) discard; alb=ps;');
   m.fragmentShader=sw(m.fragmentShader,'gl_FragColor=vec4(col,cov);','gl_FragColor=vec4(col,min(cov,1.));');m.transparent=true;m.depthWrite=false;m.blending=T.CustomBlending;m.blendSrc=T.SrcAlphaFactor;m.blendDst=T.OneMinusSrcAlphaFactor;m.blendSrcAlpha=T.ZeroFactor;m.blendDstAlpha=T.OneFactor;m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-2;return m};
-G.hook('warm',w=>{if(!Object.keys(G.sv.road).length)w.stone(limed(null),[['aMu',4]])},'*');
+G.hook('warm',w=>w.stone(limed(null),[['aMu',4]]),'*');
 let me=null;
 G.TOMB.paint=on=>{if(!on){if(me){G.scene.remove(me);me.geometry.dispose();me.material.uniforms.uMu.value.dispose();me.material.dispose();me=null}return}if(me)return;
   const tx=new T.CanvasTexture(draw());tx.generateMipmaps=true;tx.minFilter=T.LinearMipmapLinearFilter;tx.anisotropy=8;tx.colorSpace=T.NoColorSpace;tx.premultiplyAlpha=true;
