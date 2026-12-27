@@ -9,8 +9,9 @@ const EV=G.EVADE={step:{T:.36,L:3.9,i:.3,c:15,at:.2,out:.22},hop:{T:.38,L:2.9,i:
 // vermilion belongs to whatever can hurt the player and to nothing else
 const HOT=G.HOT=[2.5,.42,.16],hue=(a,c)=>a.mon?HOT:c;
 // how steady a body is while it swings: the weapon's own steadiness times what kind of move it is. three steps to read it by: a small blow, a heavy one, a boss's
-const APM={L:1,D:.8,R:1.1,K:1.35,C:1.5,S:.5,H:1.7,H2:2.4,U:3,N:1,B:1};
-G.apOf=(id,tag,m)=>{const b=G.BASE[id];return b?Math.max((b.ap||0)*(APM[tag]||1),m&&m.armor?55:0):0};
+// a quick one is stopped by whoever lands first, unless the thing he swings weighs as much as a bell. G is the gathering before a great blow. what would not hold off a dog's bite counts as nothing
+const APM={L:1,D:.8,R:1.1,K:1.35,C:1.5,S:.5,H:1.7,H2:2.4,U:3,N:1,B:1,G:1.4};
+G.apOf=(id,tag,m)=>{const a=(G.BASE[id]||0).ap||0,v=LT[tag]&&a<40?0:a*(APM[tag]||1);return Math.max(v<18?0:v,m&&m.armor?55:0)};
 G.AP_STEP=[[90,'头目'],[40,'重击'],[18,'轻击'],[0,'无']];
 // where a swing sends whoever it meets: sideways, away, up
 const DIRK={r:[.95,.5,0],l:[-.95,.5,0],s:[.9,.55,0],z:[.9,.2,-.1],o:[.08,.35,-.9],g:[.3,.3,.85],u:[.1,.3,.95],t:[0,1,0],x:[0,.9,.15],p:[0,.7,-.5],q:[0,.9,.2]},TILT={r:.2,l:-.22,s:.08,z:.06,o:1.42,g:-.95,u:-1.4,p:1.5};
@@ -160,7 +161,7 @@ class Actor{
     if(this.hp<=0&&this.rev>0&&this.isP){this.rev=0;if(G.run.rush)G.run.rush.m.lamp=2;this.hp=this.hpM*.35;this.inv=1.6;this.state='free';this.mv=null;G.ui.word('灯没灭',1);G.ringFx(this.x,this.y,this.z,.4,6,1,[2,1.4,.5],1.2);G.light(this.x,this.y+1.4,this.z,[2.4,1.6,.6],14,.8,2.4);G.slow(.2,.7);G.sfx&&G.sfx.bell&&G.sfx.bell(this);return 1}
     if(this.hp<=0){this.die(by,dx,dz);return 1}
     if(this.isP){ // the player's poise is a pool that armour fills
-      this.poD=3.2;const armor=this.iron>0?999:S==='atk'?this.ap*(this.t>this.wt*.3?1:.5):S==='charge'?(G.BASE[this.id].ap||0)*1.4:0;const eat=Math.max(0,p-armor);this.poC-=eat;
+      this.poD=3.2;/* steady from a third of the way into the swing until it has landed, and open again while he gets over it */const armor=this.iron>0?999:S==='atk'?this.ap*(this.t<this.wt*.3?.5:this.tag==='U'||this.t<this.wt+this.mv.ac/this.sp+.05?1:0):S==='charge'?G.apOf(this.id,'G'):0;const eat=Math.max(0,p-armor);this.poC-=eat;
       if(!o.thrown&&(this.poC>0&&(S!=='heal'||this.sheet&&this.sheet.hh)||armor>=p)){this.held=1;this.flash=.5;if(!(G.time-this.hwT<1.4)){this.hwT=G.time;G.ui.word('扛住')}G.sfx&&G.sfx.hold(this);G.sfx&&G.sfx.hit(this,d*.6,p);return 1}
       this.poC=this.poB;const big=p>=44;this.wince(dx,dz,o.dir,p);G.kick(dx,dz,big?.55:.32,big?1:.5);this.state=big?'down':'hurt';this.t=0;this.hT=.38;this.sj=null;this.kx=dx*(big?7.5:1.6+p*.05);this.kz=dz*(big?7.5:1.6+p*.05);if(big){this.yaw=Math.atan2(-dx,-dz);this.dT=1.2}this.trail.on=false;G.sfx&&G.sfx.hit(this,d,p);return 1}
     this.wince(dx,dz,o.dir,o.exec?40:front?p*.4:p);if(!o.exec){this.po+=p;if(this.eyeO&&by&&by.isP&&by.tag==='H2'&&!o.shock&&!o.echo&&!(this.eyeT>0)){this.eyeT=12;this.po=this.poM;G.ui.word('刺中天眼')}this.poT=this.boss?4.5:2.6;if(this.def.quad&&!this.boss&&this.flG>0)this.po=Math.min(this.po,this.poM-1);if(this.po>=this.poM&&S!=='broken'&&S!=='leap')this.crack(dx,dz);

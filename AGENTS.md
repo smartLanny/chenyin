@@ -89,6 +89,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 界面 | `ui 390 844 u`、`ui 844 390 u`、`pages`、`sell`，`scr s 390x844,844x390`（十六个页面一次拍完，电脑尺寸加 `DESK=1`），再看 `tmp/u.jpg`、`tmp/pages.jpg` |
 | 地形、门、捷径 | `reach`（输出末尾是 `[]` 才对）、`nav`（寻路图有没有断）、`map_open`、`doors`、`road2`、`xuan_walk`、`yard`、`bars`（朝没开的门和风幕里闪，一次也不能穿过去）。动过墙和楼梯重跑 `stone`（会改写 `docs/stone.js`） |
 | 战斗规则、敌人 | `foe guard xun`、`aggro`、`feng_chk`、`fb mu xun .7 6 3` |
+| 主角挨打会不会断 | `poise`（五个人，三种甲，站着、连点、重招、收招、蓄力、喝息，各挨一下真的） |
 | 哪些招弹得开、打得断 | `blow`（每一招都试弹、吞、挡、开铳，再在四个时候打空黄条；只试一个写 `blow mu`） |
 | 骁的火圈，飞廉自己的招 | `ling_ring`，`feng_wild`（躲法和提示说的要一样） |
 | 头目的位置，或者他们之间的路 | `far`（走路至少隔 50 米） |
