@@ -7,7 +7,7 @@ const live=()=>G.run&&G.run.fight&&G.run.B&&G.run.B.id==='feng',inside=(x,z,r)=>
 const mv=(wu,ac,rc,d,p,o)=>({k:'n0',wu,ac,rc,d,p,st:0,re:0,armor:1,...o});
 const L=G.MOVES.feng.L,add=(n,tp,m)=>{m.nm=n;m.tp=tp;return L.push(m)-1};
 const GUST=add('吐风','它往后仰头吸气，就是要吐风。迎着风滚过去，或者绕到它肚子旁边',mv(1.12,1.2,.85,22,46,{rd:'gust',far:12})),
- WHIRL=add('羊角','旋风贴着地走，会拐弯，看准空当从中间过去。楔子被它卷走，雷就跟着它走',mv(.95,.30,.75,0,0,{rd:'whirl',far:14})),
+ WHIRL=add('羊角','旋风贴着地走，会拐弯，看准空当从中间过去',mv(.95,.30,.75,0,0,{rd:'whirl',far:14})),
  GRAB=add('攫','爪子往前张开就是要抓人。往旁边滚，或者重重打它一下，它会掉下来',mv(1.15,.30,1.5,10,0,{rd:'grab',grab:1,far:12})),
  PLUME=add('飞翎','翎毛钉在地上，过一会儿原路飞回去。离远一点，站在两根中间就碰不到',mv(.95,.20,1.25,15,24,{rd:'plume',far:14}));
 // once it has you: up, and down
@@ -41,7 +41,8 @@ const clear=()=>{hide();if(WH)for(const w of WH)w.on=0,w.m.visible=w.f.visible=f
 const say=(o,f)=>{const q=S.au(o);if(q)f(q,q.t)},draw=o=>say(o,(q,t)=>{S.nois(q,t,.34,.95,'bandpass',420,1900,1.4,.55)}),roar=o=>say(o,(q,t)=>{S.nois(q,t,.62,1.35,'bandpass',900,380,.7,.10);S.nois(q,t,.40,1.3,'lowpass',260,90,.8,.12);S.nois(q,t+.05,.16,1.1,'highpass',2600,1400,.6,.2)}),spin=o=>say(o,(q,t)=>{for(let i=0;i<3;i++)S.nois(q,t+i*.42,.22,.55,'bandpass',520+90*i,1150,2.2,.22)}),flick=o=>say(o,(q,t)=>{for(let i=0;i<6;i++)S.nois(q,t+i*.018,.18,.12,'highpass',3200,1500,1,.004)}),stick=o=>say(o,(q,t)=>S.nois(q,t,.20,.05,'bandpass',1500,700,1.5,.002));
 // ---------- one: the breath
 const spots={peck:4,rear:8,tail:33,lift:22,gust:5,grab:8,plume:22,whirl:22,drop:8},glow={peck:[3,5],rear:[6,11],tail:[30,34],lift:[20,29],gust:[2,5],grab:[6,11],plume:[20,29],whirl:[20,29],drop:[6,11]};
-const W=G.fengWild={GUST,WHIRL,GRAB,PLUME,clear,hide,GL,GA,GW,FS,now:()=>({WH,FE,FV,RA,marks:[fan,jet,ray].filter(m=>m&&m.visible).length}),
+let claw=null;/* the ring where the claws will close. the rings are shared: once somebody else has it, by is not his any more */
+const W=G.fengWild={GUST,WHIRL,GRAB,PLUME,clear,hide,GL,GA,GW,FS,now:()=>({WH,FE,FV,RA,marks:[fan,jet,ray,claw&&claw.by&&claw.on&&claw.m].filter(m=>m&&m.visible).length}),
  gust(a,m,x,u,ang,d,dt){const h=a.ho,p=G.P;h.tv=0;h.dec=20;h.tr=3.2;if(a.aloft){h.ta=2.1;h.ak=2.6;h.sx=damp(h.sx||0,0,5,dt);h.sz=damp(h.sz||0,0,5,dt)}
   if(x<0){if(u<.52){a.gB=ang;a.steer(ang,d<3.4&&!a.aloft?-1.8:0,3.6)}else{if(!a.lk0){a.lk0=1;a.gB=h.yaw+clamp(angDiff(h.yaw,ang),-.6,.6);a.gs=a.whl>0?-1:1;if(R()<.4)a.gs*=-1;draw(a)}h.ty=a.gB-a.gs*GA*.4}
     if(!a.lk0||!a.gO||x<-.02&&a.aloft)a.gO=[a.x+Math.sin(a.gB)*.7,a.z+Math.cos(a.gB)*.7];a.gD=-a.gs*GA;a.gH=0;
@@ -54,11 +55,11 @@ const W=G.fengWild={GUST,WHIRL,GRAB,PLUME,clear,hide,GL,GA,GW,FS,now:()=>({WH,FE
     if(on){for(let i=0;i<3;i++)if(R()<dt*90){const r=1.6+R()*(GL-2),j=(R()-.5)*2*GW*r;G.spark(a.gO[0]+s*r+c*j,Y0+.15+R()*.5,a.gO[1]+c*r-s*j,s*13,1.2+R()*1.6,c*13,.75,.42+R()*.45,DUST,1,{a:.34,gs:1.3,dr:1.8})}if(R()<dt*22)G.flakes(a.gO[0]+s*4,Y0+.4,a.gO[1]+c*4,2,s*4,c*4,4,.8,Y0+.03);
      if(p&&!p.dead&&!a.hit.has(p)&&Math.abs(p.y-Y0)<1.8){const px=p.x-a.gO[0],pz=p.z-a.gO[1],r=hyp(px,pz),q0=angDiff(a.gB,Math.atan2(px,pz)),e=GW+Math.asin(Math.min(.9,p.r*.7/Math.max(r,.4)));if(r<GL*a.gH&&r>.35&&q0>Math.min(g0,a.gD)-e&&q0<Math.max(g0,a.gD)+e){a.hit.add(p);const k=a.land(p,m.d,m.p,s,c);if(k===1||k===4){p.kx+=s*4;p.kz+=c*4}}}}}},
 // ---------- two: the small winds
- whirl(a,m,x,u,ang,d,dt){const h=a.ho;a.steer(ang,0,3);if(a.aloft){a.back8(ang,d,dt);h.ta=2.9;h.ak=2.4}if(x>=0&&!a.w8){a.w8=1;S.wing(a,1.3);spin(a);const n=a.hp<a.hpM*.75?3:2;for(let i=0;i<n;i++){const o=n===2?[-.42,.42][i]:[-.95,0,.95][i],w=mkWh().find(q=>!q.on);if(!w)break;const b=ang+o;Object.assign(w,{on:1,t:0,T:4.9,x:a.x+Math.sin(b)*2.2,z:a.z+Math.cos(b)*2.2,a:b,v:1.4,by:a,cd:0,hd:null});G.dust(w.x,Y0,w.z,8,3,.9)}G.shakeAt(a,.35)}},
+ whirl(a,m,x,u,ang,d,dt){const h=a.ho;a.steer(ang,0,3);if(a.aloft){a.back8(ang,d,dt);h.ta=2.9;h.ak=2.4}if(x>=0&&!a.w8){a.w8=1;S.wing(a,1.3);spin(a);const n=a.hp<a.hpM*.75?3:2;for(let i=0;i<n;i++){const o=n===2?[-.42,.42][i]:[-.95,0,.95][i],w=mkWh().find(q=>!q.on);if(!w)break;const b=ang+o;Object.assign(w,{on:1,t:0,T:4.9,x:a.x+Math.sin(b)*2.2,z:a.z+Math.cos(b)*2.2,a:b,v:1.4,by:a,cd:0});G.dust(w.x,Y0,w.z,8,3,.9)}G.shakeAt(a,.35)}},
 // ---------- three: the claws
  grab(a,m,x,u,ang,d,dt){const h=a.ho,p=G.P;h.tv=0;h.sx=damp(h.sx||0,0,6,dt);h.sz=damp(h.sz||0,0,6,dt);
   if(x<0){h.ta=lerp(2.6,1.55,smooth(.1,.5,u));h.ak=5;if(u<.70){a.steer(ang,d>6.4?4:d<4.4?-3.4:0,4);a.aim=ang}
-    else{if(!a.lk0){a.lk0=1;const[tx,tz]=inside(p.x+(p.vx||0)*.32,p.z+(p.vz||0)*.32,15);a.gO=[tx,tz];a.gB=Math.atan2(tx-a.x,tz-a.z);G.teleFx(tx,Y0,tz,1.6,a.wt-a.t+m.ac,VIO);S.shriek(a,.9)}h.ty=a.gB;a.aim=a.gB;a.g0=[a.x,a.z,h.al]}}
+    else{if(!a.lk0){a.lk0=1;const[tx,tz]=inside(p.x+(p.vx||0)*.32,p.z+(p.vz||0)*.32,15);a.gO=[tx,tz];a.gB=Math.atan2(tx-a.x,tz-a.z);claw=G.teleFx(tx,Y0,tz,1.6,a.wt-a.t+m.ac,VIO);claw.by=a;S.shriek(a,.9)}h.ty=a.gB;a.aim=a.gB;a.g0=[a.x,a.z,h.al]}}
   else if(!a.w8){const q=clamp(x/m.ac),k=q*q*(3-2*q),s=Math.sin(a.gB),c=Math.cos(a.gB);h.v=0;h.ty=a.gB;const X=a.gO[0]-s*.95,Z=a.gO[1]-c*.95;a.x=lerp(a.g0[0],X,k);a.z=lerp(a.g0[1],Z,k);h.al=h.ta=lerp(a.g0[2],.22,q*q);h.ak=60;
     if(q>.55&&p&&!p.dead&&!a.hit.has(p)&&hyp(p.x-a.gO[0],p.z-a.gO[1])<1.25+p.r*.6&&Math.abs(p.y-Y0)<1.7){a.hit.add(p);if(a.land(p,m.d,0,s,c,null,{grab:1})===1&&p.state==='held'){a.w8=2;return}}
     if(q>=1){a.w8=1;a.settle();if(p&&!p.dead&&p.state!=='held'){/* whoever is under it when it comes down is put out at the side */const dx=p.x-a.x,dz=p.z-a.z,l=dx*c-dz*s;if(Math.abs(l)<1&&Math.abs(dx*s+dz*c)<1.7){const e=(l>=0?1:-1)*7;p.kx+=c*e;p.kz-=s*e}}G.shakeAt(a,.6);G.dust(a.gO[0],Y0,a.gO[1],18,4,1);G.crack(a.gO[0],Y0,a.gO[1],1.9,[.6,.5,.7]);G.sfx&&(G.sfx.smash?G.sfx.smash(a):G.sfx.boom(a,3))}}
@@ -82,11 +83,7 @@ const wild=dt=>{const p=G.P,ok=live();
    const k=smooth(0,.45,w.t)*smooth(w.T,w.T-.5,w.t);w.uk.value=k;w.v=damp(w.v,4.25,1.5,dt);if(p&&!p.dead&&w.t>.35&&w.t<3.0){const q=angDiff(w.a,Math.atan2(p.x-w.x,p.z-w.z));if(Math.abs(q)<2)w.a+=clamp(q,-.80*dt,.80*dt)}w.x+=Math.sin(w.a)*w.v*dt;w.z+=Math.cos(w.a)*w.v*dt;if(hyp(w.x-C[0],w.z-C[2])>RIM-.4)w.T=Math.min(w.T,w.t+.4);
    for(const m of[w.m,w.f]){m.visible=true;m.position.set(w.x,m===w.f?Y0+.07:Y0,w.z)}
    if(R()<dt*26){const a=R()*TAU;G.spark(w.x+Math.cos(a)*.5,Y0+.1,w.z+Math.sin(a)*.5,-Math.sin(a)*3.4+Math.sin(w.a)*3,1.6+R()*2.4,Math.cos(a)*3.4+Math.cos(w.a)*3,.8,.24+R()*.22,DUST,1,{a:.32,gs:1.2,dr:.8})}if(R()<dt*10)G.spark(w.x,Y0+.6+R()*2.6,w.z,(R()-.5)*3,1.5,(R()-.5)*3,1,.12,R()<.5?[.34,.32,.27]:[.08,.16,.26],4,{g:.2,dr:.6});
-   // it takes along whatever is standing in its way. a wedge goes with it until the thunder has made up its mind
-   for(const q of G.fengHaz.WG)if(q.st===2&&!q.done&&!q.wh&&k>.6&&hyp(q.x-w.x,q.z-w.z)<1.05&&!w.hd){w.hd=q;q.wh=w}
-   const q=w.hd;if(q){if(q.st!==2||q.done||w.t>w.T-.3){q.wh=null;w.hd=null}else{const a=G.time*7;[q.x,q.z]=inside(w.x+Math.cos(a)*.5,w.z+Math.sin(a)*.5,RIM-.2)}}
    if((w.cd-=dt)<0&&k>.7&&p&&!p.dead&&Math.abs(p.y-Y0)<2&&hyp(p.x-w.x,p.z-w.z)<.88+p.r*.5){w.cd=1.3;const dx=p.x-w.x,dz=p.z-w.z,l=hyp(dx,dz)||1,c=Math.sin(w.a),e=Math.cos(w.a);named(w.by,WHIRL,()=>w.by.land(p,14,30,c*.7+dx/l*.5,e*.7+dz/l*.5,null,{shock:1,gd:2}))}}
- for(const q of G.fengHaz.WG){const u=q.st===2&&q.wh?1:0;q.up=damp(q.up||0,u*1.1,u?5:16,dt);if(!q.st){q.up=0;q.wh=null}}
  if(FE&&FV.on){FV.t+=dt;let n=0;const o=ray&&ray.material.uniforms;for(const f of FE){if(!f.st)continue;if(!ok&&f.st!==4){f.st=0;f.m.visible=false;continue}n++;f.t+=dt;const m=f.m;
    if(f.st===1){const l=f.r0+f.t*17,q=clamp(l/f.r),x=f.ox+f.s*l,z=f.oz+f.c*l,y=lerp(f.y0,Y0+.12,q);m.position.set(x,y,z);m.rotation.set(Math.atan2(f.y0-Y0,f.r),f.b,f.t*9);tailOf(x,y,z,f.s,f.c);prick(f,x,y,z,f.s,f.c);if(f.st===1&&q>=1){f.st=2;f.t=0;f.x=f.ox+f.s*f.r;f.z=f.oz+f.c*f.r;stick(f);G.dust(f.x,Y0,f.z,3,1.2,.4)}}
    else if(f.st===2){const j=Math.exp(-f.t*7)*Math.sin(f.t*60)*.16,w=smooth(f.w-.4,f.w,f.t);m.position.set(f.x,Y0+.42+.3*w,f.z);m.rotation.set(1.18+j-w*1.1,f.b+PI*w,f.tl*(1-w));if(w>.1&&R()<dt*20)G.spark(f.x,Y0+.5,f.z,0,1+R(),0,.3,.10,RED,0);if(f.t>=f.w){f.st=3;f.t=0;f.hit.clear()}}
@@ -115,7 +112,7 @@ F.gripAt=function(o){const h=this.ho,r=h.rig;r.world(8,0,0,0,V);r.world(11,0,0,0
 // struck hard while the claws are open and it comes down; and whatever stops it wipes its marks off the floor
 {const h0=F.hurt;F.hurt=function(...q){const g=this.state==='atk'&&this.mv&&this.mv.rd==='grab'&&this.aloft,r=h0.apply(this,q);if(g&&this.state==='reel'&&this.aloft)this.crash();return r}}
 // what it had already let go of goes with them: nothing may come home over a floor that no longer says so
-const drop=()=>{hide();if(FE)for(const f of FE)if(f.st>0&&f.st<4){const q=f.m.position;G.flakes(q.x,q.y,q.z,5,0,0,1.6,.8,Y0+.03);f.st=0;f.m.visible=false}if(WH)for(const w of WH)if(w.on)w.T=Math.min(w.T,w.t+.45)};
+const drop=()=>{hide();if(claw&&claw.on&&claw.by){claw.on=0;claw.m.visible=false}claw=null;if(FE)for(const f of FE)if(f.st>0&&f.st<4){const q=f.m.position;G.flakes(q.x,q.y,q.z,5,0,0,1.6,.8,Y0+.03);f.st=0;f.m.visible=false}if(WH)for(const w of WH)if(w.on)w.T=Math.min(w.T,w.t+.45)};
 for(const n of['crash','crack','die','shed']){const f0=F[n];F[n]=function(...q){drop();return f0.apply(this,q)}}
 {const b0=F.begin;F.begin=function(m,t){if(this.mtd)hide();b0.call(this,m,t);if(own(m)){this.gB=this.aim;this.gO=null;this.gD=0}}}
 }
