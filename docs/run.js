@@ -19,7 +19,7 @@ const FOES=[
  ['piper',0,0,0,0,{ph:'cross',s:1}],['piper',0,0,0,0,{ph:'cross',s:-1}],
  ['husk',21.4,5,30.6,.6],['husk',27.4,5,27.4,-.6],['piper',26,5,23.6,0],['drum',24,5,25,0,{once:'brig',it:'brig',n:'守染缸的鼓甲',hpK:1.3}],
  ['hound',11,6,25.1,1.3],['husk',-1.5,7,22,1.5],
- ['husk',-22,1.4,37.6,1],['hound',-29,1,34,1],['hound',-30.5,1,31.5,1.2],['husk',-35,1,33,1.2],['drum',-38.5,1,26,1,{once:'elite',n:'守炉的鼓甲',it:'lead',hpK:1.5,dK:1.15,sc:1}],
+ ['husk',-22,1.4,37.6,1],['hound',-29,1,34,1],['hound',-30.5,1,31.5,1.2],['husk',-35,1,33,1.2],['drum',-38.5,1,26,1,{once:'elite',n:'守炉的鼓甲',hpK:1.5,dK:1.15,sc:1}],
  ['husk',-34,1,50,0,{off:'xiao'}],['piper',-30,1,60,-.5,{off:'xiao'}],['husk',-39,1,57,1,{off:'xiao'}],
  ['husk',-33,6,8,0],['piper',-36,6,3.4,.4],
  // the drowned canal
@@ -50,7 +50,9 @@ const LOOT=[
  // under the bell that never got to the top
  {k:'shard',it:'shard',x:23.4,y:35,z:-92.6},
  // nobody is told about this one. see pair_map.js
- {k:'pair',it:'pair',x:1,y:21,z:-54.7}];
+ {k:'pair',it:'pair',x:1,y:21,z:-54.7},
+ // behind the well on the way to the temple: what is light lies on the east side, what is heavy stands behind the drum in the west
+ {k:'hush',it:'hush',x:46.3,y:3,z:27.7}];
 // each city has its own: G.CAST[id]={foes,loot}. G.city says which of them stands
 const CAST=G.CAST=Object.assign(G.CAST||{},{que:{foes:FOES,loot:LOOT}}),foesOf=()=>(CAST[G.city]||CAST.que).foes,lootOf=()=>(CAST[G.city]||CAST.que).loot;
 // ---- who carries what for the whole city. x y z where they stand, c the middle of the place, in: where a night of fights sets you down
@@ -106,7 +108,7 @@ G.buildProps=()=>{const sc=G.scene,W=()=>G.fadeMat();
     for(const w of G.winds){const m=new T.Mesh(sheet(w.w),mat());m.position.set(w.x,w.y,w.z);m.rotation.y=w.a;m.renderOrder=4;m.material.uniforms.w.value=w.w;m.material.uniforms.d.value=w.go?0:1;m.material.uniforms.pc.value=w.c?1:0;sc.add(m);w.m=m;w.k=1;w.on=true;w.obs=[];const n=Math.ceil(w.w/.8);for(let i=0;i<=n;i++){const o=(i/n-.5)*w.w;w.obs.push(G.addOb(w.x+Math.cos(w.a)*o,w.y,w.z-Math.sin(w.a)*o,.42,5));w.obs[i].bar=1}}}
   // A city switch disposes these meshes. Keep the old smoke and lid ticks in the same random sequence.
   for(const {m} of G.chests)if(!m.parent&&m.geometry)m.geometry=m.material=m.customDepthMaterial=null;
-  props.loot=lootOf().map(l=>{const g=G.ground(l.x,l.z,l.y,1,1);l.y=g===null?l.y:g;return l});G.buildChests(lootOf());G.emit('props',sc)};
+  props.loot=lootOf().map(l=>{const g=G.ground(l.x,l.z,l.y,1,1);l.y=g===null?l.y:g;return l});G.buildChests(lootOf());for(const q of G.movers||[])q.w&&q.w.dispose();G.movers=[];/* see taa.js */G.emit('props',sc)};
 const setObs=(o,on,r)=>{for(const q of o)q.r=on?r:-9};
 G.windOn=(w,on)=>{w.on=on;setObs(w.obs,on,.42)};
 // ---- the journey itself
@@ -223,7 +225,7 @@ G.propTick=dt=>{const M=G.run,p=G.P,R=M&&M.R,rush=M&&M.rush;G.emit('prop',M,dt);
     // a frame standing between the lens and the fighter thins out
     let hide=0;if(p&&b.sk<1){const c=G.cam.position,lx=p.x-c.x,lz=p.z-c.z,L=lx*lx+lz*lz,t=((b.x-c.x)*lx+(b.z-c.z)*lz)/L;if(t>0&&t<.985&&hyp(c.x+lx*t-b.x,c.z+lz*t-b.z)<1.1&&Math.abs(b.y-p.y)<3)hide=1}for(const m of[b.bm,b.bn]){const u=m.material.uniforms.uFade;u.value=damp(u.value,hide?.2:1,7,dt)}}
   for(const g of G.doors){const open=M&&M.doorOpen(g);g.k=open?Math.min(1,g.k+dt*.55):g.k*(M?1:0);g.m.position.y=g.y+EASE.io(g.k)*5.2;g.m.visible=g.k<1;if(p&&g.m.visible){const n=q=>(q.x-g.x)*Math.sin(g.a)+(q.z-g.z)*Math.cos(g.a),c=G.cam.position,u=g.m.material.uniforms.uFade;u.value=damp(u.value,n(c)*n(p)<0&&hyp(c.x-g.x,c.z-g.z)<9&&Math.abs(p.y-g.y)<4?.16:1,8,dt)}if(open&&g.obs[0].r>0)setObs(g.obs,false)}
-  {const b=G.basket,on=R&&R.doors&&R.doors.basket,q=b.m;b.rope.visible=!(M&&M.fight&&M.boss&&M.boss.D&&M.boss.D.view==='yard');if(M&&M.riding&&p&&G.city==='que'){/* the coffin and the cable over there have boxes of their own */q.position.set(p.x,p.y-.05,p.z);q.rotation.z=Math.sin(G.time*1.6)*.03;b.low=hyp(p.x-b.x1,p.z-b.z1)<hyp(p.x-b.x0,p.z-b.z0)}else{const l=on&&p?(hyp(p.x-b.x1,p.z-b.z1)<hyp(p.x-b.x0,p.z-b.z0)):0;q.position.set(l?b.x1:b.x0,l?b.y1:b.y0,l?b.z1:b.z0);q.rotation.z=0}}
+  {const b=G.basket,on=R&&R.doors&&R.doors.basket,q=b.m;b.rope.visible=!(M&&M.fight&&M.boss&&M.boss.D&&M.boss.D.view==='yard');if(M&&M.riding===1&&p&&G.city==='que'){/* the coffin and the cable over there have boxes of their own, and so has the hoist (2) */q.position.set(p.x,p.y-.05,p.z);q.rotation.z=Math.sin(G.time*1.6)*.03;b.low=hyp(p.x-b.x1,p.z-b.z1)<hyp(p.x-b.x0,p.z-b.z0)}else{const l=on&&p?(hyp(p.x-b.x1,p.z-b.z1)<hyp(p.x-b.x0,p.z-b.z0)):0;q.position.set(l?b.x1:b.x0,l?b.y1:b.y0,l?b.z1:b.z0);q.rotation.z=0}}
   for(const w of G.winds){const on=w.on?1:0;w.k=damp(w.k,on,2.4,dt);w.m.visible=w.k>.02&&!!M;{const n=(q,s)=>(q.x-w.x)*Math.sin(w.a)+(q.z-w.z)*Math.cos(w.a),c=G.cam.position,bt=p&&n(c)*n(p)<0&&p.state!=='leap'&&hyp(p.x-w.x,p.z-w.z)<16;w.v=damp(w.v??1,bt?.14:1,6,dt);w.m.material.uniforms.k.value=w.k*w.v}if(w.k>.3&&p&&hyp(w.x-p.x,w.z-p.z)<24&&Math.random()<dt*16){const o=(Math.random()-.5)*w.w;if(w.c)G.spark(w.x+Math.cos(w.a)*o,w.y+2.8,w.z-Math.sin(w.a)*o,Math.sin(w.a)*.3,-.7,Math.cos(w.a)*.3,2,.1,[.8,.8,.76],1,{a:.8,dr:.3});else G.spark(w.x+Math.cos(w.a)*o,w.y+.2+Math.random()*3,w.z-Math.sin(w.a)*o,Math.cos(w.a)*3,.5,-Math.sin(w.a)*3,.7,.09,[1.8,.7,.2],0)}}
   G.chestTick(dt,M);if(!M||!p||rush)return;const near=(o,r)=>hyp(o.x-p.x,o.z-p.z)<r;
   for(const l of lootOf())if(!l.ch&&M.lies(l)&&near(l,34)){const q=.75+.25*Math.sin(G.time*3+l.x),c=l.it?[1.5,1.15,.5]:[.7,1.5,1.3];G.spark(l.x,l.y+.55,l.z,0,0,0,.05,.75*q,c,2);G.spark(l.x,l.y+.55,l.z,0,0,0,.05,.32,[1.7,1.5,1],0);if(near(l,18))G.light(l.x,l.y+.7,l.z,[1.4,1,.45],3.2,0,.5);if(Math.random()<dt*4)G.spark(l.x+(Math.random()-.5)*.4,l.y+.5,l.z+(Math.random()-.5)*.4,0,.7,0,1.1,.07,[1.4,1,.4],0)}
