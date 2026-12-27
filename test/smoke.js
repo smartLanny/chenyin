@@ -12,6 +12,7 @@ const GAME = require('./smoke.game');
     const fail = t => bad.push(`${name}: ${t}`);
     const c = await b.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
     const p = await c.newPage();
+    p.setDefaultTimeout(90000); // 检查用的机器没有显卡，一帧要一两秒，点一下要等十来帧
     p.on('pageerror', e => fail('报错 ' + e.stack.slice(0, 500)));
     p.on('request', r => { if (/^(https?|wss?):/.test(r.url()) && !r.url().startsWith(s.url)) fail('连到了仓库以外的地址 ' + r.url()); });
     p.on('response', r => { if (r.status() >= 400) fail(`缺文件 ${r.status()} ${r.url()}`); });
@@ -36,7 +37,9 @@ const GAME = require('./smoke.game');
       if (sd < 4) fail(`${k} 的画面几乎是纯色 (${sd.toFixed(1)})`);
     };
     await shot('title');
-    try { await GAME.enter(p); } catch (e) { fail('进不了游戏 ' + e.message.slice(0, 300)); }
+    const t1 = Date.now();
+    try { await GAME.enter(p); } catch (e) { fail('进不了游戏 ' + e.message.slice(0, 900)); }
+    console.log(name, '点进游戏', ((Date.now() - t1) / 1000).toFixed(1) + 's');
     await p.waitForTimeout(4000);
     await shot('play');
     const over = await p.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight]);

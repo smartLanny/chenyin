@@ -22,7 +22,7 @@ G.MOVES={
  // a bolt from far off, the butt of the staff from close by. what he swallows he gives back with the next great spell
  zhu:{L:[mv('c',.26,.1,.26,4,6,10,0,{far:15,proj:{n:1,sp:17,d:13,r:.55,ttl:1.05,kind:'soul',h:3.6}}),mv('c',.22,.1,.26,4,6,10,0,{far:15,proj:{n:1,sp:17,d:13,r:.55,ttl:1.05,kind:'soul',h:3.6}}),mv('v',.34,.12,.42,4,6,16,0,{far:15,proj:{n:3,spread:.5,sp:15,d:11,r:.55,ttl:1.2,kind:'soul',h:5}})],
   N:[mv('r',.24,.14,.32,16,22,12,2.7,{lun:.7}),mv('l',.21,.14,.32,16,22,12,2.7,{lun:.7}),mv('p',.32,.14,.44,12,30,18,2,{shock:{r:3,d:16,p:34,sp:14}})],
-  K:[mv('p',.34,.14,.42,0,0,22,0,{far:13,erupt:{n:3,dt:.17,st:1.9,r:1.75,d:24,p:36}}),mv('b',.3,.52,.44,11,14,24,4.6,{arc:.55,tk:4,flame:1})],
+  K:[mv('p',.34,.14,.42,0,0,22,0,{far:13,erupt:{n:3,dt:.17,st:1.9,r:1.75,d:16,p:22}}),mv('b',.3,.52,.44,11,14,24,4.6,{arc:.55,tk:4,flame:1})],
   H:mv('v',.34,.12,.5,6,20,26,0,{far:19,proj:{n:1,sp:27,d:40,r:.8,ttl:.8,kind:'lance',p:52}}),H2:mv('v',.2,.14,.72,6,20,44,0,{far:22,big:1,proj:{n:1,sp:31,d:84,r:1.25,ttl:.8,kind:'lance',p:120}}),cf:1.15,
   D:mv('c',.13,.1,.3,4,6,11,0,{far:15,proj:{n:1,sp:20,d:17,r:.55,ttl:.95,kind:'soul',h:3}}),R:mv('z',.18,.16,.4,22,30,15,2.8,{lun:2.6}),C:mv('b',.1,.16,.44,30,92,14,3.7,{arc:.95,flame:2,spit:1}),U:mv('v',.7,.2,.7,0,0,0,0,{far:16,armor:1,sun:1,big:1}),X:120},
  // two weapons in one: seated on the pole it is a hook, let out it is four metres of chain. every branch changes it from one to the other
@@ -97,11 +97,11 @@ G.EXEC={
   tick(a,x,t,dt){if(t>.46&&t<1.02){const h=a.rig.world(5,0,-.06,0,HA);for(const e of[.62,1.62]){const b=a.rig.world(15,0,e,0,HB);for(let q=0;q<15;q++){const u=q/14;G.spark(lerp(h.x,b.x,u),lerp(h.y,b.y,u),lerp(h.z,b.z,u),0,0,0,.05,.075,a.glow.map(v=>v*(.7+t)),0)}}if(t>.9)G.spark(h.x,h.y,h.z,0,0,0,.05,.5,a.glow,0)}},
   on(a,x,i,hx,hy,hz){if(i===1){const s=Math.sin(a.yaw),c=Math.cos(a.yaw);for(let q=0;q<22;q++)G.spark(hx+s*q*.26,hy,hz+c*q*.26,0,0,0,.36-q*.01,.34-q*.01,a.glow,0);G.shots.push({x:hx+s*.6,y:hy,z:hz+c*.6,vx:s*22,vy:0,vz:c*22,t:.28,d:18,r:1,by:a,kind:'wave',hit:new Set([x]),a:a.yaw})}}},
  // two short stabs, then both blades open sideways and the thief is already leaving
- xun:{T:1.34,dist:.4,kb:4,hits:[[.16,.17,1.1],[.32,.17,1.2],[.66,.66,1.15]],
+ xun:{T:1.34,dist:.4,kb:4,hits:[[.16,.17,1.1],[.33,.17,1.2],[.70,.66,1.15]],
   key(t,q){if(t<.13)return st({w:[-.3,-.14,-.12],d:[0,q.dy*.5,q.ds],lh:[.2,-.12,.3],c:[.1,-.7,0],hd:[0,.65,0],h:[0,-.12,-.08],fw:1.2},30);if(t<.27)return st({w:[-.08,-.08,.56],d:[0,q.dy*.8,q.ds],lh:[.3,-.12,-.1],c:[.2,.5,0],hd:[-.05,-.4,0],h:[0,-.16,.2],fw:1.5},60);if(t<.42)return st({w:[-.36,-.12,-.1],d:[-.2,.1,.95],lh:[.08,-.02,.56],c:[.2,-.55,0],hd:[-.05,.45,0],h:[0,-.14,.24],fw:1.5},60);
    if(t<.6)return[P({...G.KIND.x.A,h:[0,-.02,-.02],c:[-.12,-.1,0]}),26];if(t<.84)return[G.poseAt('x',1,clamp((t-.6)/.1)),54];return[G.DG2,14]},
   hop:t=>t>.84&&t<1.24?(t-.84)/.4:null,
-  vic(t,q){if(q.big)return kneel(t,this.hits);return t<.16?[G.KNEEL,12,0]:t<.66?[jolt(t,this.hits,.09)?G.HURT:G.OPEN,40,0]:[G.HURT,40,smooth(.66,.86,t)]},
+  vic(t,q){if(q.big)return kneel(t,this.hits);return t<.16?[G.KNEEL,12,0]:t<.70?[jolt(t,this.hits,.09)?G.HURT:G.OPEN,40,0]:[G.HURT,40,smooth(.70,.9,t)]},
   on(a,x,i,hx,hy,hz){const c=a.glow.map(v=>v+.3);if(i<2)G.slash(hx,hy,hz,a.yaw,i?-.25:.25,1.1,c,.16,.2);else for(const q of[.75,-.75])G.slash(hx,hy,hz,a.yaw,q,2.4*Math.min(1.7,x.s),c,.24,.36)},
   tick(a,x,t,dt){if(t>.84&&t<1.2)G.walk(a,-Math.sin(a.yaw)*dt*5.4,-Math.cos(a.yaw)*dt*5.4,a.r)}},
  // hooked by the collar, hauled off the ground, brought down. the big ones are held by the hook and shown the gun

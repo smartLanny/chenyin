@@ -8,7 +8,7 @@ const CR=0xd2c39d,AM=0x9c7434,AM2=0x705026,GR=0x40704f,GR2=0x294a3a,CO=0x33507c,
 W.talon=s=>{s.p(B.w,K=>{for(let i=0;i<4;i++){const u=i-1.5;horn(K,[[.0,.02,u*.05],[.02,.17,u*.078],[-.01,.3,u*.09],[-.075,.42-.02*Math.abs(u),u*.088]],t=>.037*(1-t*.94),i%2?0xe0d3b4:0xd4c5a2,M.bone,7,{flat:.8})}});return{tip:.62,mid:.12}};
 // glaze that ran before it set: an upper coat with a torn lower edge laid over the one below
 const run=(K,sec,seg,c,jag,o={})=>K.loft(sec.map((v,i)=>{const w=[...v],q=1.018+(o.up||0);w[3]*=q;w[8]*=q;if(w[7])w[7]*=q;return w}),seg,c,GL,{jag,g0:1.15,g1:.92,...o});
-MO.dang={n:'当圹',boss:1,wp:'talon',hp:2100,po:400,sp:2.5,turn:2.7,notes:0,scale:2.24,r:.98,noGrip:1,lean:.1,peel:.35,ap:60,dim:{hip:.76,wst:.27,sh:.6,shw:.355,ul:.41,fl:.43,tl:.355,sl:.305,hw:.235,nk:.5,ank:.08},
+MO.dang={n:'当圹',boss:1,wp:'talon',hp:2100,po:400,sp:2.5,turn:2.7,notes:0,scale:2.24,r:.98,xr:.35,noGrip:1,lean:.1,peel:.35,ap:60,dim:{hip:.76,wst:.27,sh:.6,shw:.355,ul:.41,fl:.43,tl:.355,sl:.305,hw:.235,nk:.5,ank:.08},
 mk(s){const d=s.d,Y=d.hip+d.wst,y=hY(s),sy=Y+d.sh-.18;
   // ---- haunches: a beast's, folded, each with the whorl the potter always cut there
   for(const q of[1,-1]){const h=q>0?B.tL:B.tR,k=h+1,f=h+2,x=q*d.hw,hy=d.hip-.03,ky=hy-d.tl,an=d.ank;

@@ -16,8 +16,8 @@ G.toCity=id=>{if(busy)return busy;if(G.city===id)return Promise.resolve();return
   finally{G.lost=false;busy=null}L.classList.add('done')})()};
 // ---- each has its own hour
 const Q0={...G.NIGHTS[0]},NIGHT={que:Q0,xuan:{id:'mu',sun:[1.18,1.02,.78],sky:[.105,.172,.228],gnd:[.078,.112,.112],fc:[.128,.176,.196],fd:[.032,.056,.088],ts:[.92,1.01,1.06],th:[1.03,1.0,.93],dir:[-.62,.7,.52]}};
-const STAGE={que:[0,30,-79],xuan:[0,33,-44]};
-const paint=id=>{Object.assign(G.NIGHTS[0],NIGHT[id]);if(G.stg)G.stg.set(...STAGE[id]);else setTimeout(()=>G.stg&&G.stg.set(...STAGE[G.city]),0)};
+const STAGE={que:[0,44,-127],xuan:[0,33,-44]};
+const paint=id=>{Object.assign(G.NIGHTS[0],NIGHT[id]);if(G.stg)G.stg.set(...STAGE[id])/* before main.js has run, it reads the place from G.city itself */};
 // ---- a road remembers which city it is in
 const cityOf=id=>{const c=G.road(id).city;return G.CITIES[c]?c:'que'};
 {const s0=ui.start;ui.start=id=>{const c=cityOf(id);if(c===G.city)return s0(id);G.setMode('title');return G.toCity(c).then(()=>s0(id))}}

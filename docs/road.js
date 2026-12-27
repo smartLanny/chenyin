@@ -27,13 +27,13 @@ let J=null,BUR=null,WAS=0;const VR=V3(),VH=V3(); // while he is showing somebody
 const STK=P({w:[-.13,-.12,.33],d:[.3,.92,.1],lh:[.15,-.30,.38],c:[.05,-.1,.03],hd:[-.2,.05,0],h:[.03,-.03,0],hr:[0,-.04,-.05],fw:.35,k:16}),HIT=P({w:[-.02,-.25,.38],d:[.9,.2,.32],lh:[.13,-.29,.39],c:[.12,-.02,.03],hd:[-.12,.05,0],h:[.03,-.04,0],hr:[0,-.02,-.05],fw:.35,k:30}),
  CRY=P({w:[-.17,-.10,.32],d:[.42,.86,.18],lh:[.17,-.20,.36],c:[-.12,-.05,.03],hd:[-.36,.05,0],h:[.02,-.01,0],hr:[-.05,-.04,-.05],fw:.4,k:10}),SUN=P({w:[-.02,.20,.25],d:[.95,.12,-.1],lh:[.17,-.46,.20],c:[-.1,0,.02],hd:[-.2,.05,0],h:[.02,0,0],fw:.3}),DOWN=P({w:[-.16,-.45,.2],d:[.25,-.8,.4],lh:[.15,-.5,.2],c:[.18,0,.02],hd:[.42,.06,0],h:[.03,-.03,0],fw:.3}),
  GUP=P({w:[-.3,.02,.2],d:[-.2,.9,-.3],lh:[.2,-.2,.35],c:[-.1,-.4,0],hd:[-.1,.2,0],h:[0,-.03,0],fw:.7,k:14}),GHT=P({w:[.05,-.25,.45],d:[.4,.1,.9],lh:[.2,-.2,.35],c:[.22,.25,0],hd:[-.1,0,0],h:[0,-.08,.05],fw:.8,k:34});
-const SH=[[-7.2,0,73.8,1.05],[-5.8,12,8.6,1.95],[6.3,26,-61.4,-2.3],[2.4,30,-73.4,.2],[-8.7,30,-75.4,2.3]];
-const shS=M=>{const f=F(M);if(H.who==='sh')return 4;if(dawn(M))return f.sh_p===1?3:2;return won(M,'heng')&&(won(M,'robe')||!G.BOSSES.robe)?2:won(M,'mu')?1:0};
+const SH=[[-7,0,79.6,1.35],[-5.8,12,8.6,1.95],[6.3,26,-61.4,-2.3],[2.4,44,-121.4,.2],[-8.7,44,-123.4,2.3]];
+const shS=M=>{const f=F(M);if(H.who==='sh')return 4;if(dawn(M))return f.sh_p===1?3:M.R.got.helm?2:1;return won(M,'heng')&&(won(M,'robe')||!G.BOSSES.robe)&&(M.R.got.helm||f.sh_p)?2:won(M,'mu')?1:0};
 const teach=M=>[{t:'我这梆子有个好处。在往低处去的路口敲，底下的雾就退一截。',pose:STK},'退不了多久。够你下去捡样东西，再跑上来。',{t:'我多一副，给你。敲的时候喊一声，快天亮了。不喊不灵。',on:()=>key(M,'ban')}];
 const swear=M=>{const f=F(M);f.sh_p=1;M.save();return[...(f.sh_t?['……上回那个人，也是这么说的。']:[]),'行。这回我不睡。我听着。']},stay=M=>{F(M).sh_p=2;M.save();return['好，我在这儿等。','反正等惯了。']};
 const feather=M=>({t:'这个你拿着。鸡没等到，我替它等到了。',on:()=>gift(M,'plume')});
 G.folk({id:'sh',n:'打更的晌',k:'shang',r:2.15,at:()=>BUR&&BUR.at.sh||SH[shS(G.run)],when:M=>H.who?H.who==='sh':true,
- tick(a,M,dt){if(H.who==='sh'){H.shTick(a,dt);return}a.rig.gT=0;if(a.say)return;const s=shS(M);if(BUR){a.ip=DOWN;return}if(s===3){a.ip=SUN;return}if(s===2&&dawn(M)){a.ip=DOWN;return}
+ tick(a,M,dt){if(H.who==='sh'){H.shTick(a,dt);return}a.rig.gT=0;if(a.say)return;const s=shS(M);if(BUR){a.ip=DOWN;return}if(s===3){a.ip=SUN;return}if(dawn(M)){a.ip=DOWN;return}
   // three knocks, and a wait. he has never been late
   a.kt=(a.kt??2)-dt;if(a.kt<=0){a.kt=8.5;a.kn=0}a.ip=null;const u=8.5-a.kt;if(a.kn!=null&&u<1.3){a.ip=u>=.12&&[.28,.62,.78].some(q=>u>=q-.09&&u<q+.07)?HIT:STK;if(a.kn===0&&u>=.24){a.kn=1;G.sfx&&G.sfx.clap(a)}}},
  talk(M,a){const f=F(M),s=shS(M);
@@ -55,16 +55,19 @@ const BOW=P({w:[-.16,-.3,.32],d:[.95,.2,.15],lh:[.12,-.28,.34],c:[.5,0,0],hd:[-.
  TAP1=P({w:[-.17,-.20,.34],d:[.62,.74,.1],lh:[.12,-.33,.33],c:[.05,-.1,0],hd:[.12,.14,.04],h:[0,-.02,0],hr:[-.05,-.05,0],fw:.3}),HUSH=P({w:[-.13,-.42,.22],d:[.2,-.9,.3],lh:[.12,-.42,.22],c:[.16,0,0],hd:[.34,0,0],h:[0,-.02,0],fw:.2});
 G.ROADP.pose={STK,HIT,CRY,SUN,DOWN,GUP,GHT,BOW,LEAN,BACK,BOOT,WAVE,HUSH};
 const PEER=P({w:[-.20,-.46,.22],d:[1,.05,.05],lh:[.18,-.46,.22],c:[.66,0,0],hd:[-.05,0,.08],h:[0,-.06,-.06],hr:[.18,0,0],fw:.3}),SPAN=P({w:[-.30,-.40,.20],d:[1,.10,.10],lh:[.34,-.28,.26],c:[.60,.1,0],hd:[.02,.1,-.10],h:[0,-.05,-.06],hr:[.16,0,0],fw:.4,k:5});
-const SX=SET.slip.x,JI0=[SX-1.35,2,50.15,2.52],JIW=[5.6,30,-73.6,-2.75],jiAt=M=>J&&J.at||(H.who==='ji'?JIW:BUR&&BUR.at.ji||(F(M).ji?SET.jiS:JI0));
-const cut=M=>F(M).ji_a===2?.8:1,goods=M=>{const p=n=>Math.round(n*cut(M));return[['doll',p(60+30*(F(M).dn||0))],['luban',p(160)],['quilt',p(120)]]};
+const SX=SET.slip.x,JI0=[SX-1.35,2,50.15,2.52],JIW=[5.6,44,-121.6,-2.75],jiAt=M=>J&&J.at||(H.who==='ji'?JIW:BUR&&BUR.at.ji||(F(M).ji?SET.jiS:JI0));
+// what used to lie about the city: he has been round and picked it up. what, how much, and how many great ones must be down before it is on the shelf. 合葬环 is not his to sell
+const TAKEN=[['rope',90,0],['salt',150,0],['hush',110,1],['thread',140,1],['hemp',130,1],['coin',150,3],['burner',180,3],['ram',160,3],['tally',220,5],['brand',300,5]],downs=M=>Object.values(M.R.boss).filter(Boolean).length,shelf=M=>TAKEN.filter((q,i)=>q[2]<=downs(M)||i<(F(M).sf||0))/* once shown it stays, also in the next round */,had=(M,i)=>i!=='doll'&&M.R.inv.includes(i),newIn=M=>shelf(M).slice(F(M).sf??2).some(q=>!had(M,q[0]));
+// what you already own goes to the bottom
+const cut=M=>F(M).ji_a===2?.8:1,goods=M=>{const p=n=>Math.round(n*cut(M)),L=[['doll',60+30*(F(M).dn||0)],['luban',160],['quilt',120],...shelf(M)].map(q=>[q[0],p(q[1])]);return[...L.filter(q=>!had(M,q[0])),...L.filter(q=>had(M,q[0]))]};
 // what he has heard. told once each, the nearest thing first
 const NEWS=[[M=>!F(M).k.p2&&!F(M).g2,'沉渠拐弯的地方，墙根下贴着一张纸。泡了三百年，字没化开。'],[M=>F(M).zh===1&&!F(M).k.lock,'沉渠最东头的墙角，雾一退，有个小东西反光。'],[M=>!F(M).k.p3&&!F(M).g3,'上山脊的半道有个小台子，石头缝里夹着张纸，风怎么吹也吹不走。'],
- [M=>!M.R.got.mim1,'沉市往染坊去的拐角，有口箱子。箱子不喘气，那口喘。'],[M=>won(M,'mu')&&!won(M,'xiao'),'风箱坊西边那块圆地，夜里有马蹄声。马是纸扎的，骑马的不是。'],[M=>!won(M,'shades'),'沉渠东边有个圆池子。五个影子，都朝着一个方向坐。'],[M=>!won(M,'feng')&&won(M,'mu'),'山脊再往北有个高台。上去以后，别答应有人喊你的名字。'],[M=>!M.R.got.plate,'守炉的鼓甲身后，有一身钟铁甲。沉得很，穿上只会滚。']];
-const shop=M=>{const f=F(M),R=M.R;G.paused=true;const draw=()=>{const g=goods(M),nc=Math.round(20*cut(M)),n=NEWS.findIndex((q,i)=>!(f.nw||[]).includes(i)&&q[0](M)),row=(k,ic,nm,d,c,x)=>`<button data-b="${k}" class="${x||R.souls<c?'no':''}">${G.iconImg(ic)}<b>${nm}</b><i>${x||c+' 遗声'}</i><span>${d}</span></button>`;
-  ui.x.keep(()=>open(panel('寿材铺',`<div><p class="ln">身上有 ${R.souls} 遗声${f.ji_a===2?'，一律八折':''}</p><p class="nt">他把算盘拨了一下，又拨回去。</p></div><div class="its">${g.map(([i,c])=>row(i,i,I[i].n,I[i].d,c,i!=='doll'&&R.inv.includes(i)?'买过了':0)).join('')}${n>=0?row('news','news','买句消息','他耳朵长。这城里哪儿有什么，他都听过一点',nc):''}</div>`,`<button class="btn m" data-x>走了</button>`,'pk'),1));
-  on('[data-b]',b=>{const k=b.dataset.b;if(b.classList.contains('no')){if(!/买过/.test(b.textContent))ui.toast('遗声不够');return}if(k==='news'){R.souls-=nc;f.nw=[...(f.nw||[]),n];M.save();ui.close();G.mkCut=1;G.say([{t:NEWS[n][1]}],{a:G.folkAt('ji'),n:'卖棺材的贾'});return}
+ [M=>!M.R.got.mim2,'停灵庭西边的台子上，有口箱子。箱子不喘气，那口喘。'],[M=>won(M,'mu')&&!won(M,'xiao'),'风箱坊西边那块圆地，夜里有马蹄声。马是纸扎的，骑马的不是。'],[M=>!won(M,'shades'),'沉渠东边有个圆池子。五个影子，都朝着一个方向坐。'],[M=>!won(M,'feng')&&won(M,'mu'),'山脊再往北有个高台。上去以后，别答应有人喊你的名字。'],[M=>!M.R.got.plate,'守炉的鼓甲身后，有一身钟铁甲。沉得很，穿上只会滚。']];
+const shop=M=>{const f=F(M),R=M.R;f.sf=shelf(M).length;G.paused=true;/* while he looks, nothing changes its place: a second tap must not buy the next thing */const K=goods(M).map(q=>q[0]),draw=()=>{const g=goods(M).sort((a,b)=>K.indexOf(a[0])-K.indexOf(b[0])),nc=Math.round(20*cut(M)),n=NEWS.findIndex((q,i)=>!(f.nw||[]).includes(i)&&q[0](M)),row=(k,ic,nm,d,c,x)=>`<button data-b="${k}" class="${x||R.souls<c?'no':''}">${G.iconImg(ic)}<b>${nm}</b><i>${x||c+' 遗声'}</i><span>${d}</span></button>`;
+  ui.x.keep(()=>open(panel('寿材铺',`<div><p class="ln">身上有 ${R.souls} 遗声${f.ji_a===2?'，一律八折':''}</p><p class="nt">他把算盘拨了一下，又拨回去。${f.sf<TAKEN.length?'“还有几样没收来，过阵子再看。”':''}</p></div><div class="its">${g.map(([i,c],j)=>row(i,i,I[i].n,I[i].d,c,had(M,i)?'已经有了':0)+(j===0&&n>=0?row('news','news','买句消息','他耳朵长。这城里哪儿有什么，他都听过一点',nc):'')).join('')}</div>`,`<button class="btn m" data-x>走了</button>`,'pk'),1));
+  on('[data-b]',b=>{const k=b.dataset.b;if(b.classList.contains('no')){if(!/已经有了/.test(b.textContent))ui.toast('遗声不够');return}if(k==='news'){R.souls-=nc;f.nw=[...(f.nw||[]),n];M.save();ui.close();G.mkCut=1;G.say([{t:NEWS[n][1]}],{a:G.folkAt('ji'),n:'卖棺材的贾'});return}
    const c=g.find(q=>q[0]===k)[1];R.souls-=c;if(k==='doll')f.dn=(f.dn||0)+1;G.sfx&&G.sfx.pick();const i=I[k];if(i.doll&&R.inv.includes(k))R.more=(R.more||0)+1;else{R.inv.push(k);R.fresh=[...(R.fresh||[]),k]}M.save();ui.toast('买下了 '+i.n);draw()});on('[data-x]',()=>{ui.close();G.mkCut=1;ui.dip()})};draw()};
-const menu=(M,t)=>{const f=F(M),L=[['看看货',()=>{shop(M);return null}]];if(f.zh>=2&&f.zh<4&&!f.box)L.push(['要一口小的',()=>small(M)]);if(f.ji_k&&!f.ji_q)L.push(['你踹我',()=>{f.ji_q=1;M.save();return['踹？那是送。寿材都得送一程，老规矩。','再说了，底下的东西，你没捡着吗？',menu(M)]}]);else if(f.ji_k&&!f.ji_a)L.push(['你也躺一次',()=>tryIt(M)]);L.push(['走了',()=>null]);return{ask:L,t}};
+const menu=(M,t)=>{const f=F(M),L=[[newIn(M)?'看看货，有新到的':'看看货',()=>{shop(M);return null}]];if(f.zh>=2&&f.zh<4&&!f.box)L.push(['要一口小的',()=>small(M)]);if(f.ji_k&&!f.ji_q)L.push(['你踹我',()=>{f.ji_q=1;M.save();return['踹？那是送。寿材都得送一程，老规矩。','再说了，底下的东西，你没捡着吗？',menu(M)]}]);else if(f.ji_k&&!f.ji_a)L.push(['你也躺一次',()=>tryIt(M)]);L.push(['走了',()=>null]);return{ask:L,t}};
 const small=M=>[{t:'小的？……多小？',pose:HUSH},{ask:[['四岁的',()=>[{t:'……',pose:HUSH},{t:'那口我早就打好了。三百年，一直没敢问他要不要。',pose:HUSH},{t:'拿去。不要钱。',pose:HUSH,on:()=>{F(M).box=1;key(M,'box')}},{t:'天底下的买卖，就这一桩，我没想做成。',pose:HUSH}]]]}];
 // now he is the one inside
 const tryIt=M=>{const f=F(M),[x,y,z,a]=SET.try,s=Math.sin(a),c=Math.cos(a),L=innerWidth>innerHeight,d=L?1:1.35,C1=[x-2.6*c*d+1.5*s*d,y+1.5*d,z+2.6*s*d+1.5*c*d,x,y+(L?.25:.0),z],from='棺材里的声音';
@@ -78,7 +81,7 @@ G.folk({id:'ji',n:'卖棺材的贾',k:'jia',r:2.7,at:()=>jiAt(G.run),when:M=>H.w
    if(!f.ji_m){f.ji_m=1;return[{t:'客官留步！看看寿材？上好的柏木，三百年没裂过一道缝。',pose:BOW},'生意？三百年，卖出去零口。','这城里没人死得成。你说，我上哪儿说理去。','来，躺一躺。不合身，不要钱。',{ask:L}]}return[{t:'客官，又来啦？躺一躺，不要钱。',pose:BOW},{ask:L}]}
   if(dawn(M)&&!f.ji_d){f.ji_d=1;return[{t:'你听。外头有人敲门，要买寿材。',pose:HUSH},'三百年，头一回有人上门。',{t:'……我一口也不想卖。',pose:HUSH}]}
   if(f.zh>=4&&!f.ji_z){f.ji_z=1;return[{t:'埋了？',pose:HUSH},{t:'……好。',pose:HUSH}]}
-  if(!f.ji_1){f.ji_1=1;return f.ji_k?[{t:'哎呀，客官！头一回来？',pose:BOW},'……瞧着面善。',menu(M)]:['又见面了。铺子搬这儿了，这儿人多。','……都躺着，也算人多。',menu(M)]}
+  if(!f.ji_1){f.ji_1=1;f.sf??=shelf(M).length;return f.ji_k?[{t:'哎呀，客官！头一回来？',pose:BOW},'……瞧着面善。',menu(M)]:['又见面了。铺子搬这儿了，这儿人多。','……都躺着，也算人多。',menu(M)]}
   return[menu(M,turn(f,'ji_n',f.ji_a===1?['来了？自己人，慢慢看。','今天这口，给你留了好位置。……说笑的。']:['客官，看看？','今天有货。昨天也有。前年也有。','买不买都行。站会儿也好。']))]}});
 // ---- down the slip
 const CZ0=51.45,SLP=(SET.slip.lip[0]-SET.slip.end[0])/(SET.slip.end[1]-SET.slip.lip[1]);
@@ -117,6 +120,8 @@ G.folk({id:'shan',n:'补名册的人',k:'shan',r:2.9,at:()=>SET.shan,when:()=>!H
  talk(M,a){const f=F(M),me=f.shan_n?{n:'缮'}:{};
   if(dawn(M)&&!f.shan_n){f.shan_n=1;const last=[{t:'我叫缮。修补的缮。',n:'缮'},{t:'写了这么多名字，没人问过我的。',n:'缮',pose:STOP}];return[{t:'钟不叫了。',pose:STOP},'这些名字，就只是名字了。',{ask:[['烧了吧',()=>{f.reg=1;M.save();return[{t:'好。三百年，手都是黑的。正好点火。',pose:STOP},...last]}],['留着吧',()=>{f.reg=2;M.save();return['嗯。总得有人记得，他们来过。',...last]}]]}]}
   if(!f.shan){f.shan=1;return[{t:'别动。你的名字还差一笔。',pose:WR},{t:ME[M.id],pose:LOOKUP},'钟照着名册叫人。叫醒一个，取走一口声。','这册子少了三页。找回来，我替你重写一遍。命、力、耐，都从头写。',desk(M)]}
+  // the wall in your own grave, and the ones who were to walk there. said once, some time after the last leaf is back
+  if(given(f)===3&&!f.wall&&!G.seven.seen()){f.wall=1;M.save();return[{...me,t:'送的人，来过五个。没有一个走到头。',pose:STOP},{...me,t:'你坟里墙上那队人，都没画脸吧。',pose:LOOKUP},{...me,t:'画的人说，等人手齐了再画。',pose:STOP},{...me,...desk(M)}]}
   return[{...me,...desk(M,f.shan_n?(f.reg===1?'火生得慢。纸潮了三百年。':'今天没有新名字。……真好。'):turn(f,'shan_c',['你又轻了一点。钟多叫了你几回。','墨还没干，别碰。','外头还有人站着吗？……我这儿都记着。',...(f.k.zhong?[]:['架子上那把钥匙，是你坟上的。前头五个人的，都没还回来。'])]))}]}});
 // the same number of strokes, laid down differently
 {const s=document.createElement('style');s.textContent='.rw{display:grid;grid-template-columns:1fr 52px 44px 52px;align-items:center;gap:6px;padding:9px 0;border-bottom:1px solid #c9a35a33}.rw b{font:400 21px/1.2 CY,CYT,serif;color:#f0c878;text-align:left}.rw b small{display:block;font:400 13px/1.4 CYT,serif;color:#c9bda4;margin-top:2px}.rw i{font-style:normal;font-size:21px;text-align:center;color:#f3ead6}.rw button{height:46px;border-radius:3px;background:#1a2027;box-shadow:inset 0 0 0 1.5px #c9a35a88;color:#f6ecd4;font-size:22px}.rw button.no,.its button.no{opacity:.4}.btn.no{opacity:.4}.kys{display:grid;gap:7px;margin-top:8px}.kys p{display:grid;grid-template-columns:44px 1fr;gap:2px 10px;margin:0;text-align:left;align-items:center}.kys img{width:44px;height:44px;grid-row:1/3}.kys b{font-weight:400;color:#f0c878;font-size:16px;align-self:end}.kys span{font-size:13px;line-height:1.45;color:#c9bda4;align-self:start}@media(orientation:landscape) and (max-height:560px){.rwp .acts{grid-auto-flow:column!important}.rwp .acts .btn{min-height:48px}.rwp .rw{padding:6px 0}.rwp .rw b{font-size:19px}}';document.head.appendChild(s)}
@@ -125,7 +130,7 @@ const rewrite=M=>{const f=F(M),R=M.R,lv={...R.lv},sum=lv.vit+lv.str+lv.end,cost=
   on('[data-m]',b=>{const k=b.dataset.m;if(lv[k]){lv[k]--;draw()}});on('[data-p]',b=>{if(left){lv[b.dataset.p]++;draw()}});const out=()=>{ui.close();G.mkCut=1;ui.dip()};on('[data-x]',out);on('[data-ok]',()=>{if(!ok){ui.toast(left?'还有 '+left+' 笔没落':same?'跟原来一样':'遗声不够');return}if(cost)R.souls-=cost;else f.rw=(f.rw||0)+1;Object.assign(R.lv,lv);M.refit();M.p.hp=Math.min(M.p.hp,M.p.hpM);M.save();G.sfx&&G.sfx.pillar&&G.sfx.pillar(M.p);out();ui.toast('名字重新写过了')})};draw()};
 
 // ================================================================= the bell-founder and the one under the quilt
-const SIT=G.IDLE.palmbell,PAT=P({...SIT,c:[.44,.1,0],hd:[.18,.05,0],w:[-.02,-.36,.46],k:4}),HAND=P({...SIT,w:[-.05,-.26,.4],lh:[.07,-.26,.4],hd:[.3,0,0],c:[.24,0,0]}),FACE=P({...SIT,w:[-.05,-.02,.24],lh:[.06,-.02,.24],d:[.2,.9,.1],hd:[.5,0,0],c:[.5,0,0]}),RISE=P({...SIT,hd:[-.14,0,0],c:[.06,0,0]}),LOW=P({...SIT,hd:[.3,0,0],c:[.4,0,0]});
+const SIT=G.IDLE.palmbell,PAT=P({...SIT,c:[.44,.1,0],hd:[.18,.05,0],w:[-.02,-.36,.46],k:4}),HAND=P({...SIT,w:[-.05,-.26,.4],lh:[.07,-.26,.4],hd:[.3,0,0],c:[.24,0,0]}),FACE=P({...SIT,w:[-.10,.06,.40],lh:[.12,.06,.40],d:[.2,.9,.1],hd:[.5,0,0],c:[.30,0,0]}),RISE=P({...SIT,hd:[-.14,0,0],c:[.06,0,0]}),LOW=P({...SIT,hd:[.3,0,0],c:[.4,0,0]});
 SET.zhM=[SET.mnd[0]-1.35,1,SET.mnd[2]-.35,1.15];
 const zhS=M=>F(M).zh||0,COT=[9.76,3.34,37.0,11.05,2.44,36.76];
 G.folk({id:'zh',n:'铸钟匠',k:'zhuz',r:2.7,at:()=>zhS(G.run)>=4?SET.zhM:SET.zh,when:()=>!H.who,
@@ -158,15 +163,16 @@ const bury=M=>{const f=F(M),p=M.p,[x,y,z]=SET.mnd;delete f.k.box;f.zh=4;BUR={at:
 G.hook('run',M=>{BUR=null;J=null;Q.length=0;M.wreck=0;if(!M.rush&&zhS(M)>=4&&!dawn(M))G.after(.01,()=>{if(G.run===M)G.setDawn(.2,1)})});
 
 // ================================================================= the old boatman. five knots, one for each who did not come back
-const POLE=G.IDLE.pole2,KNOT=P({...POLE,lh:[.02,-.40,.2],hd:[.4,.05,0],c:[.3,0,0]}),SEA=P({...POLE,hd:[-.16,.5,0],c:[.16,.2,0]}),LAO=[-1.35,.4,108.3,-2.35],LAOW=[8.9,30,-76.2,-2.2];
+const POLE=G.IDLE.pole2,KNOT=P({...POLE,lh:[.02,-.40,.2],hd:[.4,.05,0],c:[.3,0,0]}),SEA=P({...POLE,hd:[-.16,.5,0],c:[.16,.2,0]}),LAO=[-1.35,.4,108.3,-2.35],LAOW=[8.9,44,-124.2,-2.2];
 G.folk({id:'lao',n:'老船工',k:'lao',r:1.95,at:()=>H.who==='lao'?LAOW:BUR&&BUR.at.lao||LAO,when:M=>H.who?H.who==='lao':true,
  tick(a,M,dt){if(H.who==='lao'){H.laoTick(a,dt);return}if(a.say)return;a.ip=BUR?KNOT:(G.time*.09+.3)%1<.4?SEA:null},
  talk(M,a){const f=F(M);
   if(dawn(M)&&!f.lao_d){f.lao_d=1;return[{t:'总算有人，站着上我的船。',pose:SEA},'不急。天亮了，水路好走。']}
   if(!f.lao){f.lao=1;return['上岸啦。这条船只管来，不管回。',...(M.id==='du'?['……师弟。锚还沉吗？']:[]),{t:'绳上五个结。一个结，是一个我送上岸的。',pose:KNOT},'没有一个回来坐过船。',{t:'你是第六个。结我先不打。',pose:KNOT}]}
+  if(f.lkT&&!f.lao_k&&!f.k.zhong&&!won(M,'dang')){f.lao_k=1;return['去空冢的船，我上了锁。底下那东西认坟，不认人。','钥匙在名册塔顶上。先走得到那儿，再说回去。']}
   if(won(M,'shades')&&f.lao<2){f.lao=2;return['五个都见着了？','……到底还是没走远。',{t:'这绳子，我替他们解了吧。一个，两个……',pose:KNOT},{t:'第六个，你自己留着。上头要是站不稳，喊我一声。锚我带着。',pose:KNOT}]}
   if(won(M,'mu')&&!f.lao_x){f.lao_x=1;return['风停了。那条旧船撑得出去了。','往西，是悬关。那边的人不往土里埋，棺材挂在崖上。',{t:'我不去。我那根绳子，有一个结是在那儿打的。',pose:KNOT}]}
-  return turn(f,'lao_n',[[{t:'第六个结，我先不打。',pose:KNOT}],won(M,'dang')?['空冢那位，你把它放倒了？','守了三百年空坟。也该歇了。']:!(f.k&&f.k.zhong)?['去空冢的船，我上了锁。底下那东西认坟，不认人。','钥匙在名册塔顶上。先走得到那儿，再说回去。']:['钥匙拿到了？架子上六个钉子，这下全空了。','船认得路。你坐稳就行。'],['撑船不难。难的是等。'],...(f.lao>1?[['夜里绳子轻了，我反倒睡不着。']]:[])])}});
+  return turn(f,'lao_n',[[{t:'第六个结，我先不打。',pose:KNOT}],won(M,'dang')?['空冢那位，你把它放倒了？','守了三百年空坟。也该歇了。']:!(f.k&&f.k.zhong)?f.lao_k?['塔上风大。钥匙还挂在那儿，没人去拿。']:['去空冢的船，我上了锁。底下那东西认坟，不认人。','钥匙在名册塔顶上。先走得到那儿，再说回去。']:['钥匙拿到了？架子上六个钉子，这下全空了。','船认得路。你坐稳就行。'],['撑船不难。难的是等。'],...(f.lao>1?[['夜里绳子轻了，我反倒睡不着。']]:[])])}});
 
 // ================================================================= small things lying about
 const PK=[{k:'lock',x:-2.6,y:-6,z:60.9,when:f=>(f.zh||0)<2},{k:'p2',x:-22.1,y:-6,z:70.4,when:f=>!f.g2},{k:'p3',x:-14.5,y:18,z:-7.1,when:f=>!f.g3}];
@@ -194,7 +200,7 @@ G.keysHtml=R=>{const k=R.folk&&R.folk.k;if(!k)return'';const L=Object.keys(KEY).
 // ================================================================= the last fight. whoever was treated well comes up the stair, one at a time, once
 const X0=G.TITAN.SEAT[0],Y0=G.TITAN.SEAT[1],Z0=G.TITAN.SEAT[2],cry=(n,s)=>ui.toast(n+'：'+s);
 const off=()=>{H.who=null;G.baoEye=null;if(H.cf)H.cf.visible=false;H.cv=null;if(H.ob)H.ob.r=-9;if(H.an)H.an.visible=H.ch.visible=false;H.pin=null};
-G.hook('props',()=>{H.cf=SET.kit(k=>{SET.cof(k,SET.RAW);SET.lidAt(k,SET.RAW)});H.ob=G.addOb(0,30,-80,.6,2.4);H.ob.r=-9;
+G.hook('props',()=>{H.cf=SET.kit(k=>{SET.cof(k,SET.RAW);SET.lidAt(k,SET.RAW)});H.ob=G.addOb(0,44,-128,.6,2.4);H.ob.r=-9;
  // an iron anchor, and the chain it comes on
  H.an=SET.kit(k=>{const C=0x4a4e55;k.tube([[0,0,0],[0,0,-1.5]],.058,8,C,14,{cap:1});k.tube([[0,-.44,-1.36],[0,.44,-1.36]],.05,7,0x5a4634,4,{cap:1});k.tube([[-.74,0,-.52],[-.60,0,-.20],[-.32,0,.02],[0,0,.1],[.32,0,.02],[.60,0,-.20],[.74,0,-.52]],.066,8,C,14,{rf:t=>1-.5*Math.abs(t*2-1)});
    for(const s of[-1,1])for(const f of[1,-1]){const a=[s*.60,f*.03,-.34],b=[s*.72,f*.15,-.40],c=[s*.80,f*.015,-.80];const q=s*f>0;q?k.quad(a,b,c,c,hex(C),14):k.quad(b,a,c,c,hex(C),14);const d=[s*.72,-f*.15,-.40];q?k.quad(d,a,c,c,hex(C),14):k.quad(a,d,c,c,hex(C),14)}
@@ -213,9 +219,9 @@ H.shTick=(a,dt)=>{a.rig.gT=1;const u=H.t%1.25;a.ip=H.t<.6?CRY:u<.7?GUP:GHT;if(H.
 const lit=(x,y,z)=>G.light(x,y,z,[1.5,1.05,.6],5.5,0,1);
 // the first time each of them comes, the lens goes to look. after that they only shout
 const JI1=[JIW[0]+Math.sin(JIW[3])*1.3,JIW[2]+Math.cos(JIW[3])*1.3];
-const LK={ji:[1.8,[[0,1.8,[2.9,30.7,-76.3,5.35,31.1,-73.9,52],[3.1,30.8,-76.0,5.35,31.35,-74.2,50],EASE.io,.66]]],
- lao:[2.4,[[0,.8,[4.9,30.75,-73.3,8.6,31.75,-76.1,56],[5.1,30.75,-73.2,8.3,31.9,-76.2,56],EASE.io,.72],[.8,1.6,[.6,32.5,-73.4,4.9,31.3,-80.2,62],[1.0,32.2,-74.1,4.8,31.1,-80.6,56],EASE.o,.7]]],
- sh:[2.3,[[0,2.3,[-6.3,31.75,-77.1,-8.62,31.32,-75.45,52],[-6.6,31.75,-76.95,-8.62,31.36,-75.45,48],EASE.io,.66]]]};
+const LK={ji:[1.8,[[0,1.8,[2.9,44.7,-124.3,5.35,45.1,-121.9,52],[3.1,44.8,-124,5.35,45.35,-122.2,50],EASE.io,.66]]],
+ lao:[2.4,[[0,.8,[4.9,44.75,-121.3,8.6,45.75,-124.1,56],[5.1,44.75,-121.2,8.3,45.9,-124.2,56],EASE.io,.72],[.8,1.6,[.6,46.5,-121.4,4.9,45.3,-128.2,62],[1.0,46.2,-122.1,4.8,45.1,-128.6,56],EASE.o,.7]]],
+ sh:[2.3,[[0,2.3,[-6.3,45.75,-125.1,-8.62,45.32,-123.45,52],[-6.6,45.75,-124.95,-8.62,45.36,-123.45,48],EASE.io,.66]]]};
 const come=(M,k,n,s)=>{const f=F(M),p=M.p,a=M.boss;H.who=k;H.t=0;H.done[k]=1;H.gn=-1;if(f['hs_'+k]){cry(n,s);return}f['hs_'+k]=1;M.save();const[T,shots]=LK[k],L=p.lock;a.ai.cd=Math.max(a.ai.cd,T+.7);G.film({T,shots,ev:[[.12,()=>G.cap(s)]],fade:[[0,.12,.6,0]],tk:()=>{/* whoever is playing may be standing right in front of the lens */const e=G.cam.matrixWorld.elements,l=hyp(e[8],e[10])||1,dx=p.x-e[12],dz=p.z-e[14],u=-(dx*e[8]+dz*e[10])/l,w=Math.abs(dx*e[10]-dz*e[8])/l;p.hide=hyp(dx,dz)<2.4||u>0&&u<4.4&&w<1.2?1:0},end:()=>{G.cap('');p.hide=0;p.inv=.8;if(L&&!L.dead)G.setLock(L)}})};
 G.hook('tick',(M,dt)=>{const a=M.fight&&!M.rush&&M.B&&M.B.id==='bell'?M.boss:null;if(!a||a.dead||M.p.dead){if(H.who||H.cv||H.pin)off();if(!a)H.done={};return}
  const f=M.R.folk||{},q=a.hp/a.hpM,p=M.p,calm=a.state==='free'&&p.state==='free'&&!G.cine();

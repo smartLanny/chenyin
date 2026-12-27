@@ -1,0 +1,10 @@
+// the three levels of difficulty: pages, life of every boss, changing it in the middle of a fight, the book of the long night. WIDE=1
+const{start}=require('./n');(async()=>{const w=process.env.WIDE;const r=await start(w?{w:844,h:390}:undefined);r.p.on('pageerror',e=>console.log('ERR',e.message,e.stack.split('\n')[1]));const ck=(n,v,x)=>console.log((v===true?'ok   ':'BAD  ')+n+' '+(x??''));const T=w?'dfw':'df',n=[];const sh=async k=>{await r.run(.3);await r.shot(T+k);n.push(T+k)};
+await r.ev('delete G.sv.diff;G.ui.select();0');await sh('a');ck('默认中等',await r.ev('G.diff()===1'));await r.ev("document.querySelector('[data-df=\"0\"]').click()");await sh('b');ck('选简单',await r.ev('G.sv.diff===0'));
+await r.ev('G.ui.rushMenu();0');await sh('c');
+const hp={};for(const d of[2,1,0]){await r.ev(d=>{G.sv.diff=d},d);await r.go('xun',{tut:99,gate:true,bells:{quay:1}});hp[d]=await r.ev(()=>{const o={};for(const D of G.bossList()){const B=G.run.mkBoss(D.id);o[D.id]=[B.a.hpM,...B.kin.map(k=>k.hpM)]}return o})}
+for(const k in hp[2])ck(k,hp[2][k].every((v,i)=>Math.abs(hp[1][k][i]/v-2/3)<.01&&Math.abs(hp[0][k][i]/v-.5)<.01),JSON.stringify([hp[2][k],hp[1][k],hp[0][k]]));
+await r.go('xun',{tut:99,gate:true,bells:{quay:1}});const mid=await r.ev(()=>{G.setDiff(2);const a=G.run.bs.mu.a,h=a.hpM;a.hp=h*.4;G.setDiff(0);const q=[a.hpM/h,a.hp/a.hpM];G.setDiff(2);return[...q,a.hpM/h,a.hp/a.hpM]});ck('打到一半换难度',Math.abs(mid[0]-.5)<.01&&Math.abs(mid[1]-.4)<.01&&Math.abs(mid[2]-1)<.01&&Math.abs(mid[3]-.4)<.02,mid.map(v=>v.toFixed(3)));
+await r.ev('G.ui.pause();0');await r.ev("document.querySelector('[data-s]').click()");await sh('d');
+await r.ev("G.ui.close();G.sv.rush={f:{zhu:{far:7,best:200}},b:{mu:{t:30}}};G.setDiff(1);G.startRush('zhu','mu')");await r.run(3);await r.ev('G.P.inv=99;G.run.boss.hp=1;G.run.boss.hurt(50,1,G.P,0,-1);0');await r.run(7);await sh('e');const b=await r.ev('JSON.stringify(G.sv.rush)');const B=JSON.parse(b);ck('连战分难度记成绩',B.b.mu.t===30&&B.b1&&B.b1.mu&&B.b1.mu.t<30,b);
+r.grid(n,w?3:5,T);await r.b.close()})().catch(e=>{console.log(e);process.exit(1)});

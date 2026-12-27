@@ -1,0 +1,5 @@
+// a dog deflected: does it go over, lie there and get up, and is it never offered for a finishing blow
+const{start}=require('./n');(async()=>{const r=await start({w:390,h:844});await r.go('xun',{tut:99,gate:true,bells:{quay:1,hub:1},bell:'hub',boss:{mu:1,hounds:1}});await r.run(.5);
+await r.ev(()=>{const M=G.run,p=G.P;for(const f of M.foes)if(f.a){f.a.remove();f.a=null}M.foes=[];G.readInput=()=>{p.mx=p.mz=0};p.reset(24,18,-39,PI);p.hp=p.hpM;const a=G.D=new G.Actor('hound',{x:24.6,y:18,z:-36.6,yaw:PI,seed:1});a.ai={tick(){a.mx=a.mz=0}};a.reset(24.6,18,-36.6,PI);a.home={x:24.6,y:18,z:-36.6};a.act=true;p.yaw=0;G.camYaw=.6;G.snapCam()});await r.run(.4);
+await r.ev(()=>{G.D.begin(G.D.M.L[0],'L');G.D.opened(G.P)});const n=[];const S=[];for(let i=0;i<20;i++){await r.run(1/10,30);S.push(await r.ev('G.D.state+" "+(G.P.victim()?"VICTIM":"")+G.D.po.toFixed(0)'));await r.shot('dg'+i);n.push('dg'+i)}console.log(S.join(' | '));r.grid(n,10,'dog');
+console.log(await r.ev(()=>{const a=G.D,o=[];for(let i=0;i<40;i++){a.hp=a.hpM;a.hurt(1,9,G.P,0,1,{});G.frame(1/30);o.push(a.state)}return o.join(' ')}));await r.b.close()})()

@@ -31,11 +31,12 @@ G.CAST=G.CAST||{};G.CAST.xuan={foes:[
  // the hanging road
  ['bearer',12.4,13.6,9.9,PI/2,{n:BP,hpK:.8}],['piper',24.6,16,8.2,-.8],['husk',8.4,20,2.6,1.2,{n:NP}],['hound',-3.4,21.8,-.1,1.6],
  // four boxes against the back wall of the rest house. one of them has feet
- ['bearer',-18.98,24,-4.1,PI,{n:BP,ph:'stand',at:[-19.2,-2,2.35],wt:.25,first:0,once:'inn',it:'doll'}],
+ ['bearer',-18.98,24,-4.1,PI,{n:BP,ph:'stand',at:[-19.2,-2,2.35],wt:.25,first:0,once:'inn'}],
  ['guard',3.8,28,-7.4,.4],
  ['gao',0,28,5.4,0,{n:'守桥人',once:'gao',it:'chanma',hpK:1}],
  ['guard',4.4,30,-24.6,.3],['guard',-4.6,30,-21,.5],['piper',-21,30,-27.6,1.2]],
- loot:[{k:'x_suo',it:'suoyi',x:28.2,y:-.6,z:32.7,c:-PI/2},{k:'x_kan',it:'xuansheng',x:27.4,y:4,z:15.1,c:-PI/2},{k:'x_zhai',n:90,x:-24.8,y:8,z:13.7,c:PI/2},{k:'x_pai',n:60,x:-20.6,y:24,z:.2},{k:'x_niu',it:'niufen',x:6.4,y:30,z:-22.9},{k:'x_que',it:'doll',x:-24.2,y:30,z:-22.4,c:PI*.8},{k:'x_lian',it:'duanlian',x:-6.6,y:33,z:-58.4,c:.5,b:'ding'}]};
+ // the little light in the rest house is what brings anybody within his reach
+ loot:[{k:'x_suo',it:'suoyi',x:28.2,y:-.6,z:32.7,c:-PI/2},{k:'x_kan',it:'xuansheng',x:-24.8,y:8,z:13.7,c:PI/2},{k:'x_pai',n:60,x:-20.6,y:24,z:.2},{k:'x_niu',it:'niufen',x:6.4,y:30,z:-22.9},{k:'x_lian',it:'duanlian',x:-6.6,y:33,z:-58.4,c:.5,b:'ding'}]};
 // ---------------------------------------------------------------- one mind for whoever is not where he seems to be
 class Lurk extends G.MonBrain{
   constructor(a,o){super(a);this.o=o;this.set()}
@@ -74,9 +75,9 @@ G.hook('props',sc=>{const add=(g,cast=1)=>{const m=new T.Mesh(g,G.fadeMat());m.c
     }
   // the seat under the cable, and the boat
   {const k=new G.Kit();k.single=new G.Buf();k.vox=false;k.box(0,-.1,0,1.5,.1,.9,0x7c6350,4);k.box(0,-.16,0,1.6,.08,.16,0x353a44,6);for(const s of[-1,1])k.tube([[s*.7,-.05,0],[s*.5,2.2,0],[0,3.9,0]],.03,5,0xa89a78,4);k.lathe(0,3.8,0,[[.03,0],[.2,.05],[.2,.2],[.03,.25]],8,0x353a44,6);PL.seat=add(k.single.geo());PL.seat.position.set(-38.1,30,-25)}
-  PL.boat=add(skiff());PL.boat.position.set(-3.9,-1.02,58.6);PL.boat.rotation.y=.05},'xuan');
-function skiff(){const k=new G.Kit();k.single=new G.Buf();k.vox=false;const n=9,A=[];for(let i=0;i<=n;i++){const t=i/n*2-1,w=.82*Math.pow(1-Math.abs(t)**2.6,.6)+.04;A.push([t*3.1,w,.32*t*t])}const c=hx(0x4a3629),c2=hx(0x7c6350);for(let i=0;i<n;i++){const[a,b]=[A[i],A[i+1]];for(const s of[-1,1]){const P=[[s*a[1]*.7,a[2]-.1,a[0]],[s*b[1]*.7,b[2]-.1,b[0]],[s*b[1],b[2]+.42,b[0]],[s*a[1],a[2]+.42,a[0]]];s>0?k.quad(P[1],P[0],P[3],P[2],c,4):k.quad(...P,c,4);const I=P.map(p=>[p[0]*.93,p[1]+.02,p[2]]);s>0?k.quad(...I,c2,4):k.quad(I[1],I[0],I[3],I[2],c2,4)}k.quad([-a[1]*.7,a[2],a[0]],[a[1]*.7,a[2],a[0]],[b[1]*.7,b[2],b[0]],[-b[1]*.7,b[2],b[0]],c2,4);k.quad([-b[1]*.7,b[2],b[0]],[b[1]*.7,b[2],b[0]],[a[1]*.7,a[2],a[0]],[-a[1]*.7,a[2],a[0]],c2,4)}
-  for(const z of[-1.3,.2,1.6])k.box(0,.2,z,1.3,.07,.3,0x5e4636,4);k.tube([[.5,.1,2],[.9,2.4,1.4],[1.1,4.4,.9]],.035,5,0x7f8a5c,4);k.tube([[0,.6,2.9],[0,1.9,2.95]],.035,5,0x4a3629,4);k.lathe(0,1.5,2.7,[[.06,0],[.15,.05],[.17,.17],[.15,.3],[.06,.35]],8,0xd98a45,8,{cap:false});return k.single.geo()}
+  PL.boat=add(skiff());PL.boat.position.set(-3.9,-1.88,58.6);PL.boat.rotation.y=.05;G.hulls=G.hulls.filter(h=>h.m.parent&&h.m!==PL.boat);G.hulls.push({m:PL.boat,l:2.75,w:.66});PL.boat.material.uniforms.uFogY={value:-4.6}},'xuan');
+function skiff(){const k=new G.Kit();k.single=new G.Buf();k.vox=false;const n=9,A=[];for(let i=0;i<=n;i++){const t=i/n*2-1,w=.82*Math.pow(1-Math.abs(t)**2.6,.6)+.04;A.push([t*3.1,w,.32*t*t])}const c=hx(0x4a3629),c2=hx(0x7c6350);for(let i=0;i<n;i++){const[a,b]=[A[i],A[i+1]];for(const s of[-1,1]){const P=[[s*a[1]*.7,a[2]-.1,a[0]],[s*b[1]*.7,b[2]-.1,b[0]],[s*b[1],b[2]+.42,b[0]],[s*a[1],a[2]+.42,a[0]]];s>0?k.quad(P[1],P[0],P[3],P[2],c,4):k.quad(...P,c,4);const I=P.map(p=>[p[0]*.93,p[1]+.02,p[2]]);s>0?k.quad(...I,c2,4):k.quad(I[1],I[0],I[3],I[2],c2,4)}/* the floor lies clear of the water, or the sea, one flat sheet, stands inside her */const f=q=>{const y=Math.max(q[2],.22),x=q[1]*(.7+(y-q[2])*.5);return[x,y,q[0]]},[x,y,z]=f(a),[u,v,w]=f(b);k.quad([-x,y,z],[x,y,z],[u,v,w],[-u,v,w],c2,4);k.quad([-u,v,w],[u,v,w],[x,y,z],[-x,y,z],c2,4)}
+  for(const z of[-1.3,.2,1.6])k.box(0,.33,z,1.3,.07,.3,0x5e4636,4);k.tube([[.5,.1,2],[.9,2.4,1.4],[1.1,4.4,.9]],.035,5,0x7f8a5c,4);k.tube([[0,.6,2.9],[0,1.9,2.95]],.035,5,0x4a3629,4);k.lathe(0,1.5,2.7,[[.06,0],[.15,.05],[.17,.17],[.15,.3],[.06,.35]],8,0xd98a45,8,{cap:false});return k.single.geo()}
 const ch=(M,i)=>M.R.doors['lift'+i];
 const lvl=()=>W.Y.findIndex(y=>Math.abs(y-LF.y)<.05);
 const send=i=>{LF.to=W.Y[i];LF.on=1;LF.sn=0;G.sfx&&G.sfx.gate()};
@@ -118,8 +119,10 @@ G.hook('tick',(M,dt)=>{const p=M.p;if(M.rush)return;
       for(const o of G.actors){if(o.dead||o.gone||o.hid||Math.abs(o.y-f.y)>1.8)continue;const dx=o.x-f.x,dz=o.z-f.z,l=hyp(dx,dz);if(l>1.45+o.r)continue;if(o.isP&&o.inv>0)continue;o.hurt(o.isP?40:110,o.isP?60:200,o.isP?null:p,dx/(l||1),dz/(l||1),{shock:1})}}}
 },'xuan');
 G.hook('prop',(M,dt)=>{if(!LF.a)return;const a=LF.a,b=LF.b,T0=34.4,y=LF.y,yb=28-Math.min(28,y)+.0,sw=Math.sin(G.time*1.3)*.02;a.position.set(W.x,y,W.z);a.rotation.z=sw;b.position.set(W.x2,yb,W.z);b.rotation.z=-sw;for(const[c,x,q]of[[LF.ca,W.x,y],[LF.cb,W.x2,yb]]){c.position.set(x,q+2.3,W.z);c.scale.y=Math.max(.1,T0-q-2.3)}
-  for(const f of FALL){f.m.visible=!f.done;f.d.visible=!!f.done;if(!f.done){f.m.position.y=f.y+f.h-(f.t?f.dy||0:0);const w=f.t?.12*Math.sin(f.t*40):.035*Math.sin(G.time*.9+f.x);f.m.rotation.z=f.r.rotation.z=w}}
-  if(PL.boat){PL.boat.position.y=-1.02+Math.sin(G.time*1.1)*.05;PL.boat.rotation.z=Math.sin(G.time*.63)*.03}
+  for(const f of FALL){f.m.visible=!f.done;f.d.visible=!!f.done;if(!f.done){f.m.position.y=f.y+f.h-(f.t?f.dy||0:0);const w=f.t?.12*Math.sin(f.t*40):.035*Math.sin(G.time*.9+f.x);f.m.rotation.z=f.r.rotation.z=w;
+    // while it still hangs it thins out when it is between the lens and you, or it blacks the whole picture out
+    const c=G.cam.position,p=M&&M.p,A=p?[p.x-c.x,p.y+1-c.y,p.z-c.z]:[0,0,0],B=[f.x-c.x,f.m.position.y+.5-c.y,f.z-c.z],t=clamp((A[0]*B[0]+A[1]*B[1]+A[2]*B[2])/(A[0]**2+A[1]**2+A[2]**2+.01)),hide=p&&!f.t&&hyp(B[0]-A[0]*t,B[1]-A[1]*t,B[2]-A[2]*t)<1.7;for(const q of[f.m,f.r]){const u=q.material.uniforms.uFade;u.value=damp(u.value,hide?.2:1,7,dt)}}}
+  if(PL.boat){PL.boat.position.y=-1.88+Math.sin(G.time*1.1)*.05;PL.boat.rotation.z=Math.sin(G.time*.63)*.03}
   if(PL.seat&&!PL.cable){PL.seat.position.set(-38.1,30,-25);PL.seat.rotation.y=PI/2}},'xuan');
 // ---------------------------------------------------------------- the first time the boat comes in: from the water, up the face, to the gate
 {let C=null;const body=document.body,L=[[0,4.6,[7.5,1.2,61,-1,7,20,58],[4.5,7,53,-2,17,4,56]],[4.6,5.4,[-19,17,33,-1,20,4,52],[-9,33,18,0,33,-26,46]],[10,3.4,[2.6,4.2,64.5,0,9,30,58],[.2,2.6,62.2,0,1.6,50,58]]],T=13.4;

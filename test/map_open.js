@@ -5,4 +5,4 @@ console.log(await r.ev(()=>{for(const w of G.winds)for(const q of w.obs)q.r=-9;f
    for(const d of G.doors)if(!open.has(d.id)&&!fresh.includes(d)&&Math.hypot(x-d.x,z-d.z)<Math.max(2.2,d.w*.4)&&Math.abs(y-d.y)<2.2){const s=(x-d.x)*Math.sin(d.a)+(z-d.z)*Math.cos(d.a);if(d.s?s*d.s>0:open.size>=6)fresh.push(d)}
    for(const[a,c]of D){const nx=x+a*st,nz=z+c*st,g=G.ground(nx,nz,y,.55,.75);if(g===null||G.blocked(nx,nz,g,.35))continue;const k=key(nx,g,nz);if(seen.has(k))continue;seen.add(k);Q.push([nx,g,nz])}}
   out.push('第'+(round+1)+'轮 走到 '+Q.length+' 格，能开的门 '+fresh.map(d=>d.id));if(!fresh.length)break;for(const d of fresh){open.add(d.id);for(const q of d.obs)q.r=-9}}
- return out.join('\n')+'\n没走到的 '+JSON.stringify([...miss])+'\n没开的门 '+G.doors.filter(d=>!open.has(d.id)).map(d=>d.id)}));await r.b.close()})()
+ return out.join('\n')+'\n没走到的 '+JSON.stringify([...miss])+(miss.has('拾取 pair')?'（pair 藏在千管廊的管子后面，路上没有门，这里走不到才对）':'  ?? pair 不用打开管子就拿得到')+'\n没开的门 '+G.doors.filter(d=>!open.has(d.id)).map(d=>d.id)}));await r.b.close()})()

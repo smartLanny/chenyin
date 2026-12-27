@@ -126,7 +126,7 @@ G.KIND.x={A:P({hr:[-.34,0,0],h:[0,.1,-.2]}),M:P({hr:[-.1,0,0],h:[0,.22,.16]}),E:
 G.KIND.y={A:P({hr:[-.2,0,0],h:[0,-.12,-.1]}),M:P({hr:[-.12,0,0],h:[0,.02,.1]}),E:P({hr:[-.05,0,0],h:[0,.02,.1]}),ro:0,arc:.5};
 G.EATEN=P({h:[0,.1,0],hr:[1.3,0,0],c:[.72,0,0],hd:[.3,0,0],w:[-.3,-.62,.1],d:[-.2,-.9,.3],lh:[.3,-.55,.2]});
 G.MOVES.jiguan={L:[mv('x',.6,.22,.85,26,34,1.25,{lun:4.4,far:5.6,armor:1}),mv('x',.32,.18,.6,17,20,1.2,{lun:1.6,far:2.4}),mv('x',.86,.2,1.3,34,58,1.3,{jump:7,hy:1.5,far:8.5,big:1,armor:1,shock:{r:2.5,d:9,p:24,sp:12}}),mv('y',.84,.2,1.15,0,0,1.75,{lun:2.2,far:3.6,grab:1,arc:.55,armor:1})],T:mv('x',1.3,.16,.95,38,0,0,{thr:1,armor:1})};
-[['扑咬','箱盖张到最开，就是要扑过来了。往两边躲'],['合盖','它抖一下就咬。别贴着箱口站'],['砸棺','落点有圈。往前滚，从它底下过去'],['讨替身','箱子里伸出手来的时候挡不住也弹不开。躲开，或者用重击打断']].forEach(([n,t],i)=>{G.MOVES.jiguan.L[i].nm=n;G.MOVES.jiguan.L[i].tp=t});Object.assign(G.MOVES.jiguan.T,{nm:'开箱',tp:'封条破了、香烟往缝里钻的箱子，别伸手。先砍一刀'});
+[['扑咬','箱盖张到最开，就是要扑过来了。往两边躲'],['合盖','它抖一下就咬。别贴着箱口站'],['砸棺','落点有圈。往前滚，从它底下过去'],['讨替身','箱子里伸出手来的时候挡不住也弹不开。往旁边滚，它收手很慢']].forEach(([n,t],i)=>{G.MOVES.jiguan.L[i].nm=n;G.MOVES.jiguan.L[i].tp=t});Object.assign(G.MOVES.jiguan.T,{nm:'开箱',tp:'封条破了、香烟往缝里钻的箱子，别伸手，先砍一刀。打起来以后，看见手伸出来就滚开'});
 G.GLOW.jiguan=[2.2,1.1,.5];
 G.MINDS.jiguan=class extends G.MonBrain{
   constructor(a){super(a);a.rig.a=a;a.own.uTelM.value=8;a.own.uPeel.value=.14;a.ob=G.boxObs(a.x,a.y,a.z,a.yaw);this.hide()}

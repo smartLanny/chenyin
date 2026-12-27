@@ -1,0 +1,10 @@
+// long skirts of the road people: standing, walking, first two blows, from three sides. node test/hem2.js <out> <kind,kind..> [side angle in degrees..]
+const{start}=require('./n');(async()=>{const[out='hm',ks='husk',...an]=process.argv.slice(2);const r=await start({w:300,h:360});r.p.on('pageerror',e=>console.log('ERR',e.message));await r.go('xun',{tut:99,gate:true,bells:{quay:1,market:1}});const N=[];
+await r.ev(()=>{const M=G.run,p=G.P;for(const q of M.foes)if(q.a)q.a.remove();M.foes=[];p.reset(-35,1,46,0);G.focus=p;G.readInput=()=>{p.mx=p.mz=0};G.snapCam();window.AN=-90;
+ const R=G.render;G.render=()=>{const a=window.foe,c=G.cam;if(a){const w=a.yaw+AN*Math.PI/180,d=4.6*(a.rig.s||1);c.fov=30;c.position.set(a.x+Math.sin(w)*d,a.y+1.5,a.z+Math.cos(w)*d);c.updateProjectionMatrix();c.lookAt(a.x,a.y+.82,a.z);c.updateMatrixWorld();G.U.uCut.value=0}R()};document.head.insertAdjacentHTML('beforeend','<style>body>div{display:none!important}</style>')});
+for(const k of ks.split(','))for(const ang of(an.length?an:['-90'])){
+ const put=()=>r.ev(([k,ang])=>{window.AN=+ang;if(window.foe)foe.remove();const a=window.foe=new G.Actor(k,{x:-35.5,y:1,z:56,yaw:PI,seed:3});a.reset(-35.5,1,56,PI);a.mon=true;a.hp=a.hpM=9999;a.ai={tick(){a.mx=0;a.mz=window.GO||0}};a.act=true;window.GO=0},[k,ang]);
+ const pic=async n=>{const f=`${out}_${k}${ang}_${n}`;await r.shot(f);N.push(f)};
+ await put();if(process.env.EV)await r.ev(process.env.EV);await r.run(.6);await pic('i');await r.ev('window.GO=-1');await r.run(.8);for(let i=0;i<4;i++){await r.run(.13,60);await pic('w'+i)}
+ for(const q of(process.env.MV||"0,1").split(",").map(Number)){await put();if(process.env.EV)await r.ev(process.env.EV);await r.run(.4);const wt=await r.ev(q=>{const m=foe.M.L[q]||foe.M.L[0];foe.begin(m,'L');return foe.wt||m.wu||.5},q);await r.run(wt*.8,60);await pic(q+'a');await r.run(wt*.2+.05,60);await pic(q+'b');await r.run(.18,60);await pic(q+'c')}}
+r.grid(N,11,out);await r.b.close()})().catch(e=>{console.log(e);process.exit(1)})

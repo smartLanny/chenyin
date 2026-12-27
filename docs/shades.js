@@ -37,7 +37,7 @@ const own=k=>{const M=MV[k],near=k==='zhu'?M.N:null,sl=(m,w,o={})=>{const{cf,mor
 const NM={r:'横斩',l:'反斩',g:'上撩',t:'直刺',o:'下劈',s:'转身斩',z:'贴地斩',p:'杖底',c:'追魂火',v:'散火',u:'血月',x:'叉斩'};
 for(const k in ST){MV['me_'+k]=own(k);MV['me_'+k].L.forEach((m,i)=>{const n=MV['me_'+k].n;m.nm=i===n+1?'冲刺':i===n+2?'蓄力重击':i===n?'闪身反击':NM[m.k]||'一击';m.tp=i===n+2?'他憋着一口气的时候最好打。往旁边躲，再还手':'这是你自己的招。你知道它什么时候收'})}
 const say=(id,L)=>L.forEach(([n,t],i)=>{const m=MV[id].L[i];if(m){m.nm=n;m.tp=t}});
-say('sh_xun',[['快斩','他一串有三四下，最后那一刺最慢，弹开它'],['反斩','一串里的第二下'],['上撩','后面还有一刺'],['收尾刺','刺之前停半拍，别急着躲'],['穿身','他矮下身就是要穿过来，往旁边躲'],['旋斩','连转两圈，退远一点'],['割踝','贴地的一刀，后面还跟着两下'],['背后一刺','他化成烟，下一刻就在你背后。烟散的时候往前滚']]);
+say('sh_xun',[['快斩','他一串有三四下，最后那一刺最慢，弹开它'],['反斩','一串里的第二下'],['上撩','后面还有一刺'],['收尾刺','刺之前停半拍，别急着躲'],['穿身','他矮下身就是要穿过来，往旁边躲'],['旋斩','转一圈，砍两下。走着退太慢，往后滚'],['割踝','贴地的一刀，后面还跟着两下'],['背后一刺','他化成烟，下一刻就在你背后。烟散的时候往前滚']]);
 say('sh_shi',[['横锤','正面有盾，等他抡完，绕到背后打'],['回锤','第二锤打完有空当'],['砸地','会震开一圈，退开再上'],['盾撞','盾往前一送就是要撞，往旁边躲'],['裂地','震波只走一条线，往旁边让一步'],['转身锤','别一直贴在他背后'],['跃砸','落点有圈，往前滚过去']]);
 say('sh_du',[['链扫','链子只有远处打得到人。往里滚，贴近他'],['回链','扫过去还会扫回来，贴近他就没事'],['抛锚','举过头顶就往旁边让'],['满圈','转一整圈，贴近他，或者退到五步外'],['杆撞','贴得太久他会用杆子撞你'],['盐铳','别在他面前喝息']]);
 say('sh_zhu',[['追魂火','会拐弯，等它近了再躲'],['追魂火','连着好几颗，一边躲一边靠近'],['散火','五颗一起来，从中间穿过去'],['大魂枪','念得很久。跑过去打断他，或者最后一刻往旁边躲'],['地火','脚下亮圈就走开，别停'],['杖底','贴得太近，他会把你震开'],['扫杖','退一步']]);
@@ -110,9 +110,9 @@ class Five extends Shade{
   intro(){}
   // whatever else lies down here lies still while they stand
   hush(){const M=G.run;for(const w of G.winds)if(w.b==='shades')G.windOn(w,true);for(const f of M.foes){const b=f.a;if(b&&!b.dead&&b.y<-4){b.dead=true;b.state='dead';b.t=0;b.mv=null;b.trail.on=false;b.vx=b.vz=0;if(G.P.lock===b)G.setLock(null)}}}
-  start(){const a=this.a;this.hush();if(G.faceCam)G.faceCam(Math.atan2(C[0]+2.2-G.P.x,C[2]+2-G.P.z)+PI,2.8);this.T=0;this.on=1;this.i=-1;this.line=[...a.kin,a];G.setLock(null);G.audio.section('off');a.name='五影';G.sfx&&G.sfx.draft&&G.sfx.draft(a)}
+  start(){const a=this.a;this.hush();if(G.faceCam)G.faceCam(Math.atan2(C[0]+2.2-G.P.x,C[2]+2-G.P.z)+PI,2.8);this.T=0;this.on=1;this.i=-1;this.line=[...a.kin,a];G.setLock(null);G.introCam({x:C[0]+3.4,y:C[1],z:C[2],ly:C[1],s:1,def:{hd:2.3}},4,1);G.audio.section('off');a.name='五影';G.sfx&&G.sfx.draft&&G.sfx.draft(a)}
   // the next one steps down off the wall
-  step(){const b=this.line[++this.i];G.run.boss=b;b.act=true;b.name=this.i<4?`五影 ${'一二三四'[this.i]}  ${WN[b.def.base]}`:'五影  你';if(this.i===0)G.audio.section('boss');if(this.i<4){b.ai.come();smoke(b,24)}else this.rise0();G.setLock(b,1);G.sfx&&G.sfx.pillar&&G.sfx.pillar(b)}
+  step(){const b=this.line[++this.i];G.run.boss=b;b.act=true;b.name=this.i<4?`五影 ${'一二三四'[this.i]}  ${WN[b.def.base]}`:'五影  你';if(this.i===0)G.audio.section('boss');if(this.i<4){b.ai.come();smoke(b,24)}else this.rise0();if(this.i===0)G.introCam(b,1.9);else G.setLock(b,1);G.sfx&&G.sfx.pillar&&G.sfx.pillar(b)}
   rise0(){const a=this.a,p=G.P;G.audio.section('off');a.hide=0;a.still=0;a.thin=1;this.rise=0;a.x=C[0];a.z=C[2];const d=hyp(p.x-C[0],p.z-C[2]);if(d<2.4){const[x,z]=rim(p.x+(p.x-C[0]||.1)/d*-3.6,p.z+(p.z-C[2]||.1)/d*-3.6,8.4);a.x=x;a.z=z}a.y=a.ly=G.ground(a.x,a.z,a.y,1.5,1.5)??a.y;a.yaw=Math.atan2(p.x-a.x,p.z-a.z);if(a.cape)a.cape.init=false;G.ringFx(a.x,a.y,a.z,.2,5,1.4,[1.2,.85,.35],.5)}
   kinDown(v){if(!this.line||v!==this.line[this.i])return;this.wait=1.15;G.setLock(null);const n=this.line[this.i+1];G.shots.length=0;G.sfx&&G.sfx.bell&&G.sfx.bell(v);
     // what he was made of goes over to the next
@@ -145,7 +145,7 @@ class Five extends Shade{
 for(const k in ST){G.MINDS['sh_'+k]=Shade;G.MINDS['me_'+k]=Five}
 // ---------- where they are, and what the water does
 const SP=[[111,'xun'],[71,'shi'],[31,'du'],[351,'zhu']],pid=()=>G.run&&G.run.id||G.P&&G.P.id||'xun';
-G.BOSSES.shades={id:'shades',ord:3,n:'五影',get k(){return'me_'+pid()},x:C[0],y:C[1],z:C[2],yaw:-PI/2,c:[C[0],C[2]],in:[9.6,-6.5,68,PI/2],back:[4.2,-6.3,67],curse:'shade',line:'你来之前，已经来过五个人',word:'',down:'影子散了',rem:[17.5,-6.5,70.5],sr:7.6,qr:13.5,open:1,lazy:1,view:'five',
+G.BOSSES.shades={id:'shades',ord:3,n:'五影',get k(){return'me_'+pid()},x:C[0],y:C[1],z:C[2],yaw:-PI/2,c:[C[0],C[2]],in:[9.6,-6.5,68,PI/2],back:[4.2,-6.3,67],curse:'shade',line:'你来之前，已经来过五个人',word:'',down:'影子散了',rem:[17.5,-6.5,70.5],sr:7.6,qr:13.5,open:1,lazy:1,view:'five',cut:[C[0],C[2],11,1,1],
   get kin(){const me=pid();return SP.map(([d,k])=>{const a=d*PI/180,x=C[0]+Math.cos(a)*8,z=C[2]+Math.sin(a)*8;return['sh_'+(k===me?'jiang':k),x,z,Math.atan2(C[0]-x,C[2]-z)]})}};
 G.CURSES.shade={n:'影从',c:[1.5,1.1,.45],from:'五影',up:'你打中的每一下，影子跟着再打一下，伤害是两成五',down:'每次喝息，影子分走三分之一',line:'他们也以为自己是最后一个来的。'};
 // the Hush goes down for them and comes back when nobody is looking

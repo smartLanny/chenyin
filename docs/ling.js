@@ -36,7 +36,7 @@ MV.ling={L:[
  mv('kn',.92,1.5,1.0,0,0,0,{rings:3,rg:[2.7,4.1,5.7],shock:{r:2.7,d:15,p:42,sp:9}}),
  mv('t',.36,.14,.92,25,44,2.9,{lun:3.4,far:8}),
  mv('z',.60,.18,.55,20,40,2.6,{lun:1.6})]};
-[['冲阵','马头压低、前蹄刨地，就是要冲。它只走直线，往旁边滚。站在镇石后面，让它自己撞上去'],['掠过','他从你身边跑过的时候扫一下，往马头那边滚'],['立马','马立起来就快踩下来了，退出三步，或者贴着马肚子往后绕'],['蹬后蹄','别站在马屁股后面'],['回马枪','他掉头就走，是等你追。看见戈尖一亮就往旁边躲'],['转马','马原地转一圈，戈也跟着扫一圈，退远一点'],
+[['冲阵','马头压低、前蹄刨地，就是要冲。它只走直线，往旁边滚。站在镇石后面，让它自己撞上去'],['掠过','他从你身边跑过的时候扫一下，往马头那边滚'],['立马','马立起来就快踩下来了，退出三步。绕到后面一样挨震'],['蹬后蹄','别站在马屁股后面'],['回马枪','他掉头就走，是等你追。看见戈尖一亮就往旁边躲'],['转马','马原地转一圈，戈也跟着扫一圈，退远一点'],
  ['顿地','戈尾敲四角，坟就方了。敲亮的镇石，砍一下就能灭'],['直刺','他举着不出，是在等你先动。盯着戈尖，亮了才算'],['横扫','扫完一下还有回来的一下'],['回扫','扫完一下还有回来的一下'],['钩','戈是用来钩人的。往旁边躲，往后退会被钩回去'],['劈','被钩到面前就是这一下。往他身后滚'],['大转','转两圈，中间没有空，等他转完'],['跃劈','落点有圈，往前滚，从他底下过去'],['戈尾','贴得太近，他会先推开你再打'],['三步','一步比一步远。圈到脚边再翻，三下都这样'],['还刺','第一刺躲开，马上还有一刺'],['扫脚','戈压低就是扫脚，往后退一步']].forEach(([n,t],i)=>{MV.ling.L[i].nm=n;MV.ling.L[i].tp=t});
 G.GLOW.ling=[1.9,1.15,.35];
 // ---------- fire, painted: flat tongues, a dark edge, a yellow heart. one shader for walls of it and for a bowl of it
@@ -65,6 +65,7 @@ const mkFire=()=>{if(F)return F;const add=(g,m,o=5)=>{const q=new T.Mesh(g,m);q.
     const w=add(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{k:{value:0},uT:G.U.uT,uN:G.U.uN},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform float k,uT;uniform sampler2D uN;void main(){float w=abs(v.x-.5)*2.,n=texture2D(uN,vec2(v.x*.2,v.y*2.-uT*.3)).r;float on=smoothstep(k*1.6,k*1.6-.06,abs(v.y-.5)*2.*.0+min(v.y,1.-v.y)*2.);float c=exp(-w*w*38.),h=exp(-w*w*5.)*(.35+.65*n);gl_FragColor=vec4((vec3(2.6,.85,.2)*c+vec3(1.5,.2,.05)*h)*on*smoothstep(0.,.15,k),1.);}'}),4);
     w.position.set((a.x+b.x)/2,C[1]+.07,(a.z+b.z)/2);w.rotation.y=Math.atan2(dx,dz);w.scale.set(.9,1,L);return{m,w,a,b,i,j,dx,dz,L,t:-1,T:0,h:0}});
   const bg=()=>{const L=[];for(const q of[0,PI/2])L.push({b:q?.7:0,h:1.25,pts:[[-Math.cos(q)*.62,-Math.sin(q)*.62,-1],[Math.cos(q)*.62,Math.sin(q)*.62,1]]});return fgeo(L)};F.bowl=ST.map(s=>{const m=add(bg(),fmat({BOWL:1}));m.position.set(s.x,C[1]+1.22,s.z);return m});return F};
+G.hook('warm',w=>{const F=mkFire();w.show(F.ring);w.show(F.bowl[0]);w.show(F.lines[0].w);w.body('ma',null,1)},'*');
 // ---------- four stones set down before there was anything to bury
 const ST=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([a,b])=>({x:C[0]+a*5.1,y:C[1],z:C[2]+b*5.1,on:1,lit:0,k:0,out:0}));
 const stones=()=>{const S0=0x8b8474,S1=0x6f695c,BZ=0x5e6a58,M=G.MAT;const base=K=>{K.box(0,-.02,0,1.02,.16,1.02,S1,M.rock,{j:.05});K.box(0,.13,0,.84,.12,.84,S0,M.rock,{j:.05})};
@@ -73,7 +74,7 @@ const stones=()=>{const S0=0x8b8474,S1=0x6f695c,BZ=0x5e6a58,M=G.MAT;const base=K
     for(let f=0;f<4;f++){const a=f*PI/2,c=Math.cos(a),s=Math.sin(a),q=(x,y,z)=>[x*c+z*s,y,-x*s+z*c],t=(L,r,col,m=M.rock)=>K.tube(L.map(p=>q(...p)),r,5,col,m,{});for(const e of[-1,1]){t([[e*.05,.70,.300],[e*.15,.745,.298],[e*.25,.70,.285]],.028,S0);const E=[];for(let i=0;i<=10;i++){const b=i/10*TAU;E.push([e*.145+Math.cos(b)*.066,.615+Math.sin(b)*.055,.312-Math.abs(Math.cos(b))*.006])}t(E,.016,S1);t([[e*.145,.615,.300],[e*.145,.615,.322]],.03,0x2b2622);t([[e*.20,.80,.29],[e*.29,.86,.25],[e*.33,.95,.2]],.03,S0)}t([[0,.66,.31],[0,.56,.335],[0,.49,.325]],.042,S0);t([[-.20,.40,.300],[-.10,.45,.325],[0,.43,.33],[.10,.45,.325],[.20,.40,.300]],.024,S1);for(let i=-2;i<=2;i++)t([[i*.065,.425,.325],[i*.065,.36,.325]],.017,0xb5ac96)}}
   const stump=new G.Kit();stump.single=new G.Buf();stump.vox=false;base(stump);{const K=stump;K.box(-.04,.24,.02,.62,.20,.60,S0,M.rock,{j:.10,tp:.9});K.box(.06,.42,-.10,.30,.14,.34,S0,M.rock,{j:.10,tp:.6});for(let i=0;i<11;i++){const a=i*2.4,r=.62+.42*((i*37%10)/10),w=.10+.14*((i*53%10)/10);K.box(Math.cos(a)*r,0,Math.sin(a)*r,w,w*.7,w*1.2,i%2?S0:S1,M.rock,{j:.10,tp:.7})}K.lathe(.72,.02,-.42,[[.16,0],[.30,.06],[.36,.14],[.34,.15],[.2,.06]],12,BZ,M.metal,{cap:false})}
   const g=whole.single.geo(),h=stump.single.geo();for(const s of ST){const m=s.m=new T.Mesh(g,G.fadeMat()),n=s.n=new T.Mesh(h,G.fadeMat());for(const q of[m,n]){q.position.set(s.x,C[1]+.03,s.z);q.castShadow=q.receiveShadow=true;G.scene.add(q)}n.rotation.y=s.x*3+s.z;n.visible=false;s.ob=G.addOb(s.x,C[1],s.z,.52,1.3)}};
-{const b0=G.buildProps;G.buildProps=()=>{b0();stones()}}
+{const b0=G.buildProps;G.buildProps=()=>{b0();if(G.city==='que')stones()/* his yard is only in this city: in the gorge they stood on nothing above the river */}}
 const setSt=(s,on)=>{s.on=on;s.ob.r=on?.52:-9;s.m.visible=!!on;s.n.visible=!on;s.lit=0;s.out=0};
 const shatter=(s,yaw)=>{setSt(s,0);const dx=Math.sin(yaw),dz=Math.cos(yaw);G.burst(s.x,C[1]+.7,s.z,34,6,[.52,.49,.42],{life:.9,size:.24,kind:1,a:.95,g:11,dx:dx*4,dz:dz*4});G.dust(s.x,C[1],s.z,16,3.4,1.1);G.crack(s.x,C[1],s.z,2.6,[.5,.4,.3]);G.shakeAt(s,.7);G.sfx&&G.sfx.smash&&G.sfx.smash(s)};
 const light=(s,by)=>{if(!s.on||s.lit)return;s.lit=1;s.out=0;s.at=G.time;G.burst(s.x,C[1]+1.3,s.z,20,3,FIRE,{life:.7,size:.16,up:2.4});G.light(s.x,C[1]+1.8,s.z,FIRE,8,.6,1.6);G.sfx&&G.sfx.flare&&G.sfx.flare(s,.7)};
@@ -125,7 +126,7 @@ G.Ling=class extends G.Actor{
     if(R()<dt*40)G.dust(this.x-s*1.2,this.y,this.z-c*1.2,2,2.4,.7)}
   tick(dt){const h=this.ho;if(!this.mtd){super.tick(dt);if(!(this.hs>0))this.loose(dt);return}
     if(!(this.hs>0)&&!this.dead&&!(this.emerge>0)){this.drive(dt);this.shy=Math.max(0,(this.shy||0)-dt)}
-    super.tick(dt);if(!this.mtd)return;const m=this.mv;if(this.state==='atk'&&!(this.hs>0)&&m.rd==='run'&&this.t>this.wt&&this.t<this.wt+m.ac)this.gallop(dt);
+    super.tick(dt);if(!this.mtd)return;this.mvd=h.jam>0?0:Math.abs(h.v);const m=this.mv;if(this.state==='atk'&&!(this.hs>0)&&m.rd==='run'&&this.t>this.wt&&this.t<this.wt+m.ac)this.gallop(dt);
     if(this.state==='atk'&&m.rd==='wheel'&&this.t>this.wt&&this.t<this.wt+m.ac)this.aim+=this.whl*dt*5.4/m.ac}
   // what the man does while the horse decides
   posK(S,dt){if(!this.mtd)return this.vault?[this.vault,16]:this.state==='atk'&&this.mv.rings&&this.t>this.wt?[G.poseAt('kn',1,clamp(((this.t-this.wt)/this.mv.ac*3)%1*3.2)),40]:null;const h=this.ho,v=Math.abs(h.v);if(S==='free')return v>6?[RACE,8]:v>1.6?[TROT,8]:[this.asleep?SLUMP:REST,7];if(S==='act')return[this.aP||HAUL,10];if(S==='reel')return this.t<0||this.t<.35?[HAUL,16]:[TROT,8];if(S==='broken'&&!this.ex)return[SLUMP,9];return null}
@@ -171,7 +172,7 @@ G.MINDS.ling=class{
   wake(dt){const a=this.a,T=this.T+=dt,E=a.rig.eyes,h=a.ho;still(a);h.tv=0;
     if(T>.55&&!this.w1){this.w1=1;G.introCam(a);a.asleep=0;h.lit=.5;G.light(a.x,a.y+1.6,a.z,[2.2,1.2,.45],10,.7,1.8);G.sfx&&G.sfx.flare&&G.sfx.flare(a,.5)}
     if(T>1.05&&!E[0]){E[0]=1;a.rig.world(2,0,.09,.16,V);G.spark(V.x,V.y,V.z,0,0,0,.3,1.7,[2,1.3,.4],0);G.sfx&&G.sfx.tele(a)}
-    if(T>1.65&&!E[1]){E[1]=1;a.rig.world(2,0,.19,.16,V);G.spark(V.x,V.y,V.z,0,0,0,.3,2.1,[2.2,1.4,.4],0);G.sfx&&G.sfx.tele(a);G.setLock(a,1)}
+    if(T>1.65&&!E[1]){E[1]=1;a.rig.world(2,0,.24,.11,V);G.spark(V.x,V.y,V.z,0,0,0,.3,2.1,[2.2,1.4,.4],0);G.sfx&&G.sfx.tele(a);G.setLock(a,1)}
     if(T>1.9&&!this.w2){this.w2=1;h.rig.to(SHY,9);a.shy=.5;G.sfx&&G.sfx.neigh&&G.sfx.neigh(a)}
     if(T>2.35||a.hp<a.hpM){E[0]=E[1]=1;a.asleep=0;this.wk=1;this.w1=this.w2=0;G.setLock(a,1);this.pl={k:'charge',n:1};this.cd=0}}
   hitStone(){this.pl=null;this.cd=1.2}
@@ -182,7 +183,8 @@ G.MINDS.ling=class{
   tick(dt){const a=this.a,h=a.ho;if(a.dead){const E=a.rig.eyes;if(a.t>.5)E[1]=0;if(a.t>1.3)E[0]=0;if(E[0]&&a.t>1.1)E[0]=.3+.7*(Math.sin(G.time*40)>0);return}
     if(!G.run||!G.run.fight||G.run.boss!==a){still(a);h.tv=0;return}
     if(!this.wk){this.wake(dt);return}
-    this.cd-=dt;const s=see(a);if(s.t.dead){still(a);h.tv=a.mtd?2:0;this.orbit(2.2);return}
+    // on foot the pause starts when the last blow is over, not when the first one begins
+    if(a.mtd||a.state==='free')this.cd-=dt;const s=see(a);if(s.t.dead){still(a);h.tv=a.mtd?2:0;this.orbit(2.2);return}
     a.mtd?this.ride(dt,s):this.foot(dt,s)}
   // ---- mounted. the rim is his road; everything he does starts from it and goes back to it
   orbit(v){const a=this.a,an=Math.atan2(a.x-C[0],a.z-C[2]),d=hyp(a.x-C[0],a.z-C[2]);a.steer(an+this.dir*(PI/2+clamp((d-10.2)*.5,-.95,.95)),v,2.7)}

@@ -8,7 +8,9 @@ G.folkAt=id=>{const f=live.get(id);return f?f.a:null};G.folks=LIST;
 const drop=(id,f)=>{const a=f.a;G.scene.remove(a.mesh);if(a.ghost)G.scene.remove(a.ghost);if(a.cape)G.scene.remove(a.cape.mesh);if(a.trail)G.scene.remove(a.trail.m);if(f.ob)f.ob.r=-9;live.delete(id)};
 const dropAll=()=>{for(const[id,f]of[...live])drop(id,f)};
 const mix=(p,h,c)=>{const r={...p};r.hd=[p.hd[0]+h[0],p.hd[1]+h[1],p.hd[2]];r.c=[p.c[0],p.c[1]+c,p.c[2]];return r};
-const come=o=>{const[x,y,z,w]=o.at(),L=G.actors,n=L.length,a=new G.Actor(o.k,{x,y,z,yaw:w});L.length=n; // nobody can strike, target or count this body
+// the same person every time, and nobody is modelled twice
+G.folkSeed=id=>[...id].reduce((h,c)=>h*31+c.charCodeAt(0)|0,7)&3;
+const come=o=>{const[x,y,z,w]=o.at(),L=G.actors,n=L.length,a=new G.Actor(o.k,{x,y,z,yaw:w,seed:G.folkSeed(o.id)});L.length=n; // nobody can strike, target or count this body
   a.mon=true;a.act=true;a.npc=1;a.name=o.n;a.up=0;a.yaw=a.homeYaw=w;a.hy=0;a.hp_=0;a.state='free';a.lk=0;
   // head and shoulders follow whoever comes near, the pose is the one asked for
   a.posK=()=>{const b=a.say&&(typeof a.say==='string'?G[a.say]:a.say)||a.ip||G.IDLE[a.def.wp||'none'];return[mix(b,[a.hx||0,a.hy*.72],a.hy*.24),b.k||7]};

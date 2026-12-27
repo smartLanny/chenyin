@@ -49,11 +49,11 @@ G.hook('props',()=>{D={};
   D.bo=[];for(let i=0;i<6;i++)D.bo.push(G.addOb((i-2.5)*.78,5.5,S.seal.z+.12,-9,4));
   D.boat=kit(k=>{const N=14,W=.98,L=7.4,sec=t=>{const u=t*2-1,w=W*Math.pow(1-Math.pow(Math.abs(u),2.6),.62)+.05,y=.16+.95*Math.pow(Math.abs(u),3.2);return[u*L/2,w,y]};const row=[];for(let i=0;i<=N;i++){const[z,w,y]=sec(i/N),r=[];for(let j=0;j<=6;j++){const a=(j/6*2-1);r.push([a*w,y+.62*Math.pow(Math.abs(a),2.4)-.16*(1-Math.abs(a)),z])}row.push(r)}
     for(let i=0;i<N;i++)for(let j=0;j<6;j++){const c=k.col(j%2?0x2b2422:0x342a26,.08);k.quad(row[i][j],row[i+1][j],row[i+1][j+1],row[i][j+1],c,4);k.quad(row[i][j+1].map((v,q)=>q===1?v-.05:v*1.03),row[i+1][j+1].map((v,q)=>q===1?v-.05:v*1.03),row[i+1][j].map((v,q)=>q===1?v-.05:v*1.03),row[i][j].map((v,q)=>q===1?v-.05:v*1.03),c,4)}
-    for(const q of[0,6])k.tube(row.map(r=>[r[q][0],r[q][1]+.03,r[q][2]]),.045,6,0x4a3629,4);k.box(0,.36,0,1.36,.06,3.1,0x4a3a2e,4);for(const z of[-2.5,2.4])k.box(0,.74,z,1.24,.06,.34,0x5a4636,4);
+    for(const q of[0,6])k.tube(row.map(r=>[r[q][0],r[q][1]+.03,r[q][2]]),.045,6,0x4a3629,4);/* the boards lie from side to side and clear of the water at its highest: the sea is one flat sheet and would stand inside her */const fl=t=>{const[z,w,y]=sec(t);let a=0;while(a<1&&y+.62*Math.pow(a,2.4)-.16*(1-a)<.5)a+=.01;return[a*w,z]};for(let i=0;i<N;i++){const[a,z]=fl(i/N),[b,q]=fl((i+1)/N);if(a+b>0)k.quad([-a,.5,z],[-b,.5,q],[b,.5,q],[a,.5,z],k.col(0x4a3a2e,0),4)}for(const z of[-2.5,2.4])k.box(0,.74,z,1.24,.06,.34,0x5a4636,4);
     // the lamp at the bow is the only one aboard
     k.tube([[0,1.0,-3.35],[0,2.5,-3.5],[0,2.75,-3.75]],.035,6,0x2a2320,4);k.lathe(0,2.22,-3.78,[[.03,0],[.12,.05],[.13,.3],[.06,.38],[.02,.46]],10,0xe8c88a,8,{cap:false})});
   // the haze lies lower round the boat than it does over open water, or she would be a grey shape on grey
-  D.cargo=kit(k=>{shell(k,2.3,.86,.62);lidOn(k,.64)});for(const m of[D.boat,D.cargo])m.material.uniforms.uFogY={value:-4.6}});
+  D.cargo=kit(k=>{shell(k,2.3,.86,.62);lidOn(k,.64)});for(const m of[D.boat,D.cargo])m.material.uniforms.uFogY={value:-4.6};G.hulls.push({m:D.boat,l:2.9,w:.80});G.quayBoat=D.boat});
 const bricks=(on,burst)=>{for(const b of D.bk){b.s=on?0:2;b.m.visible=!!on;b.m.position.set(b.x,b.y,b.z);b.m.rotation.set(0,b.ry,0)}for(const o of D.bo)o.r=on?.44:-9};
 const pop=(b,k,dx)=>{b.s=1;b.v.set((RD()-.5)*2.2+dx,1+RD()*2.4,-(1.6+RD()*3.4)*k);b.w.set((RD()-.5)*9,(RD()-.5)*5,(RD()-.5)*9);b.n=0};
 const brickTick=dt=>{for(const b of D.bk)if(b.s===1){const q=b.m.position;b.v.y-=13*dt;q.addScaledVector(b.v,dt);b.m.rotation.x+=b.w.x*dt;b.m.rotation.y+=b.w.y*dt;b.m.rotation.z+=b.w.z*dt;const g=(q.z<S.ramp[0]?S.rampY(q.z):5.5)+.17;if(Math.abs(q.x)>2.1){q.x=Math.sign(q.x)*2.1;b.v.x*=-.3}if(q.y<g&&b.v.y<0){q.y=g;b.n++;if(b.n===1&&RD()<.4)G.dust(q.x,g-.1,q.z,2,1,.5);b.v.multiplyScalar(.36);b.v.y=Math.abs(b.v.y)*.5;b.w.multiplyScalar(.35);if(b.n>4){b.s=3;b.m.rotation.x=Math.round(b.m.rotation.x/PI)*PI;b.m.rotation.z=Math.round(b.m.rotation.z/PI)*PI}}}};
@@ -70,7 +70,10 @@ class OnWall{constructor(a){this.a=a;this.b=new G.MonBrain(a);a.posK=()=>this.on
     const d=hyp(p.x-a.x,p.z-a.z);if(p.x<-7.4&&Math.abs(p.y-a.y)<1.5&&(d<2.6||(this.w+=dt)>2.2&&Math.abs(angDiff(p.yaw,Math.atan2(a.x-p.x,a.z-p.z)))>1.2||this.w>5)){this.on=1;a.still=0;G.flakes(a.x+.2,a.y+1.1,a.z,34,.6,0,2.4,1,a.y+.03);G.sfx&&G.sfx.rip&&G.sfx.rip(a);a.kx=3;this.b.notice(p);this.b.cd=.35;this.b.react=.3}}}
 const STAND=P({w:[-.24,-.6,.03],d:[.0,-1,.05],lh:[.24,-.6,.03],c:[0,0,0],hd:[0,0,0]});
 // he only knows one blow, and takes his time over it
-class Ward extends G.MonBrain{pickM(){return this.a.M.L[1]}}
+class Ward extends G.MonBrain{pickM(){return this.a.M.L[1]}
+  tick(dt){const a=this.a;if(a.dK0==null)a.dK0=a.dK||1;a.dK=a.dK0*(I&&I.q.les&&!I.q.les.sk?.5:1);return super.tick(dt)}
+  // the lesson he is there for comes first: until the skill has been tried (or eleven seconds of blows have gone by) he does not go down
+  constructor(a){super(a);if(a.wardH)return;const h=a.wardH=a.hurt;a.hurt=function(...q){const L=I&&(I.q.les||{});this.wT=this.wT||G.time;if(!L||L.sk||G.time-this.wT>11)return h.apply(this,q);/* plain blows do not put him on his knees either: he has to go on striking, or there is nothing to answer */if(!(q[5]&&q[5].exec))q[1]=0;const n=this.hp;this.hp=n+9999;const r=h.apply(this,q);this.hp=Math.max(1,this.hp-9999);return r}}}
 // waits at the top with his shoulder to a coffin
 class Push{constructor(a){this.a=a;this.b=new G.MINDS.bearer(a);this.reset()}get tg(){return this.b.tg}set tg(v){this.b.tg=v}notice(p){if(this.on)this.b.notice&&this.b.notice(p)}reset(){this.on=0;this.b.reset&&this.b.reset();const a=this.a;a.posK=()=>this.on?null:[this.sh>0?SHOVE:LEAN,this.sh>0?16:9];this.sh=0}
   tick(dt){const a=this.a;if(this.sh>0&&(this.sh-=dt)<=0)this.on=1;if(this.on)return this.b.tick(dt);a.mx=a.mz=0;a.faceT=0}}
@@ -87,9 +90,9 @@ const LS=[
  ['go',()=>'推左侧摇杆，往外走',()=>1,()=>I.c.mv>2.6,'go'],
  ['bs',()=>'他背对着你。轻推摇杆靠近，在他背后按红键',()=>{const a=near('back',9);return a&&!a.ai.tg},()=>I.c.b||(()=>{const f=I.foes.back;return !f.a||f.a.dead||f.a.ai.tg})(),'bs'],
  ['at',()=>'连点红键，一套打完',()=>G.inFight(),p=>p.dealt>46,'at'],
+ ['sk',()=>KS[I.M.id][1],()=>near('ward',9),()=>I.c.ok||I.c.s>2,'sk'],
  ['ev',()=>`他抬手了再按“${ev()}”，从那一下里穿过去`,()=>near('well',8)||near('ward',8),()=>I.c.d>1,'ev'],
  ['lo',()=>'按准星键锁定，视角会一直跟着他',p=>near('well',12)||near('ward',12),p=>p.lock&&!p.autoL||I.tt.lo>7,'lk'],
- ['sk',()=>KS[I.M.id][1],()=>near('ward',9),()=>I.c.ok||I.c.s>2,'sk'],
  ['ch',()=>'按住红键蓄力，武器亮了再松手，砸开砖墙',p=>p.z<183.6&&p.z>179&&Math.abs(p.x)<3&&(I.q.seal||0)<6&&!G.inFight(),()=>(I.q.seal||0)>=6,'ch'],
  ['sl',()=>'棺材要滑下来了，躲进墙洞',p=>!I.sl.done&&p.z<178.6&&p.z>162,()=>I.sl.done],
  ['ul',()=>`“${G.KIT[I.M.id].u}”攒满了。按“绝”放出来`,p=>p.res>=100&&G.inFight()&&G.actors.some(a=>a.mon&&!a.dead&&a.act&&!a.still&&hyp(a.x-p.x,a.z-p.z)<8),()=>I.c.u>0,'ul'],
@@ -99,10 +102,10 @@ let cur=null;
 const lesson=(dt,p)=>{const h=$('hint'),c=I.c,q=I.q.les||(I.q.les={});
   if(p.state==='exec')p.E&&p.E.back?c.b=1:c.x=1;if(p.state==='heal')c.h=1;if(p.state==='atk'&&p.tag==='K')c.k=1;
   c.mv+=(p.mvd||0)*dt;const y=G.camYaw||0;if(I.yw!=null&&!p.lock)c.lk+=Math.abs(angDiff(I.yw,y))*(p.mvd>.3?.35:1);I.yw=y;
-  if(I.say&&(I.sayT-=dt)>0&&!p.dead&&!C){h.textContent=I.say;h.classList.add('on');return}I.say=null;
+  if(I.say&&(I.sayT-=dt)>0&&!p.dead&&!C){h.textContent=G.words(I.say);h.classList.add('on');return}I.say=null;
   const no=p.dead||C||G.paused||I.M.fight||$('banner').classList.contains('on')&&I.t<4;const l=no?null:LS.find(l=>!q[l[0]]&&l[2](p));
   if(!l){h.classList.remove('on');if(cur&&no)cur=null;return}
-  if(cur!==l){cur=l;Object.assign(c,{t:0,d:0,s:0,u:0,ok:0,x:0,b:0,h:0,k:0})}c.t+=dt;I.tt[l[0]]=(I.tt[l[0]]||0)+dt;const s=l[1]();if(h.textContent!==s)h.textContent=s;h.classList.add('on');if(c.t>.5&&l[3](p)){q[l[0]]=1;I.say=null}};
+  if(cur!==l){cur=l;Object.assign(c,{t:0,d:0,s:0,u:0,ok:0,x:0,b:0,h:0,k:0})}c.t+=dt;I.tt[l[0]]=(I.tt[l[0]]||0)+dt;const s=G.words(l[1]());if(h.textContent!==s)h.textContent=s;h.classList.add('on');if(c.t>.5&&l[3](p)){q[l[0]]=1;I.say=null}};
 const tell=(s,t=4.5)=>{if(I){I.say=s;I.sayT=t}};
 {const o=G.onAct;G.onAct=a=>{o(a);if(I){if(a==='dodge')I.c.d++;if(a==='skill')I.c.s++;if(a==='ult')I.c.u++}}}
 {const t0=ui.tick;ui.tick=dt=>{t0(dt);if(inside()&&G.P)lesson(dt,G.P)}}
@@ -139,7 +142,7 @@ G.introLeave=()=>{if(inside())leave({})};
 const SEA=-2.12,boatAt=(u,rev)=>{if(rev)u=1-u;const x=lerp(34,-3,EASE.io(u)),z=lerp(136.5,114.4,Math.pow(u,1.25)),t=G.time,y=SEA+Math.sin(t*1.1)*.05;const B=D.boat;B.visible=true;B.position.set(x,y,z);const a=Math.atan2(-(x-lerp(34,-3,EASE.io(Math.min(1,u+.02)))),-(z-lerp(136.5,114.4,Math.pow(Math.min(1,u+.02),1.25))));B.yaw=B.yaw==null?a+PI:B.yaw+angDiff(B.yaw,a+PI)*.04;const fy=rev?PI:0;B.rotation.set(Math.sin(t*.8)*.018,B.yaw+fy,Math.sin(t*.63)*.03,'YXZ');
   G.light(x+Math.sin(B.yaw+PI+fy)*3.7,y+2.45,z+Math.cos(B.yaw+PI+fy)*3.7,FIRE,8,0,1.3);if(RD()<.5)G.spark(x+Math.sin(B.yaw)*3.4+(RD()-.5),SEA+.12,z+Math.cos(B.yaw)*3.4+(RD()-.5),Math.sin(B.yaw)*.5,.05,Math.cos(B.yaw)*.5,2.2,.5,[.3,.34,.4],1,{a:.25,gs:1});return B};
 const ship=(how,after)=>{const p=G.P,dead=how==='dead',rev=how==='go',quick=rev||how==='back',TT=quick?6.8:dead?10.4:11.4;if(I)I.hide=dead?1:0;D.boat.yaw=null;D.boat.visible=true;D.cargo.visible=!!dead;p.dead=false;p.gone=false;p.state='free';p.reset(rev?-3:34,1,rev?114:142,PI);p.posK=dead?null:()=>[ABOARD,9];
-  const put=u=>{const B=boatAt(u,rev),yw=B.yaw+(rev?PI:0),s=Math.sin(yw),c=Math.cos(yw);if(dead){D.cargo.position.set(B.position.x,B.position.y+.42,B.position.z);D.cargo.rotation.copy(B.rotation)}p.state='leap';p.walkThru=1;p.t=0;const x=B.position.x-s*1.0,z=B.position.z-c*1.0,y=B.position.y+.42;p.lp={x0:x,y0:y,z0:z,x1:x,y1:y,z1:z,T:9};p.x=x;p.y=p.ly=y;p.z=z;p.yaw=p.faceT=yw+PI};put(0);
+  const put=u=>{const B=boatAt(u,rev),yw=B.yaw+(rev?PI:0),s=Math.sin(yw),c=Math.cos(yw);if(dead){D.cargo.position.set(B.position.x,B.position.y+.5,B.position.z);D.cargo.rotation.copy(B.rotation)}p.state='leap';p.walkThru=1;p.t=0;const x=B.position.x-s*1.0,z=B.position.z-c*1.0,y=B.position.y+.5;p.lp={x0:x,y0:y,z0:z,x1:x,y1:y,z1:z,T:9};p.x=x;p.y=p.ly=y;p.z=z;p.yaw=p.faceT=yw+PI};put(0);
   film({T:TT,skip:1,fade:[[0,quick?.7:1.1,1,0],[TT-1.1,TT-.1,0,1]],end:()=>{p.posK=null;p.walkThru=0;p.state='free';D.boat.visible=D.cargo.visible=false;if(I)I.hide=0;after()},
    shots:quick?(rev?[[0,6.8,[-9,3.4,108,2,.8,118,52],[-7.5,4.4,110,14,3,132,48],lin]]:[[0,6.8,[40.5,2.6,140.5,31,.6,134,52],[35.5,3.4,141.5,25,1.4,127,50],lin]]):[[0,5.2,[40.5,2.6,140.5,31,.6,134,52],[37.5,3.4,140.5,19,.9,127,46],lin],[5.2,6.2,[-13,.8,118.5,12,.3,125,50],[-10.6,1.2,121.4,-2.6,1.1,113.4,46],EASE.io]],
    ev:quick?[]:dead?[[.8,()=>cap1('它当你已经死了。死人，它不拦')],[4.6,()=>cap1('')],[5.6,()=>cap1('棺材上了船，去等一场葬礼')],[9.2,()=>cap1('')]]:[[.8,()=>cap1('它让你出来了。从坟里走出来的人，不多')],[4.8,()=>cap1('')],[5.8,()=>cap1('对岸那座城，三百年没葬过一个人')],[10,()=>cap1('')]],
@@ -157,7 +160,7 @@ const land=M=>{V={M};S.paint(1);lidDown();dang.back=[34,1,145];EAST.r=1;if(!M.R.
 const away=M=>{V=null;S.paint(0);D.lid.visible=false;const b=M.bs.dang;if(b&&M.B!==b){b.a.remove();delete M.bs.dang}};
 // ---------------------------------------------------------------- the rules down here
 G.hook('fall',(M,v,by)=>{if(v===M.p&&inside()){M.deadT=0;M.ctx=null;G.setLock(null);if(M.fight){M.hold=1;G.audio.section('off');I.lose=1.7;return true}
-    const m=by&&by.lm;G.audio.section('off');ui.dead(by,0,m);$('dead').querySelector('small').textContent='点一下，长明灯会把你照醒';return true}
+    const m=by&&by.lm;G.audio.section('off');ui.dead(by,0,m);$('dead').querySelector('small').textContent=G.words('点一下，长明灯会把你照醒');return true}
   // the horn: once between two rests he will not stay down
   if(v===M.p&&!M.rush&&worn(M.R)&&!(M.R.inq&&M.R.inq.h)){const p=v;M.R.inq=Object.assign(M.R.inq||{},{h:1});G.after(.01,()=>{});p.dead=false;p.state='down';p.prn=0;p.dT=1.5;p.t=0;p.inv=2.6;p.hp=Math.max(1,Math.round(p.hpM*.35));G.slow(.25,1);G.shake(.4);G.ringFx(p.x,p.y,p.z,.3,6,1.1,[1.9,1.2,.45],1.2);G.light(p.x,p.y+1,p.z,[2.2,1.4,.5],10,1.4,2);G.flakes(p.x,p.y+.6,p.z,26,0,0,2.6,1,p.y+.03);ui.word('断角碎了');for(const b of Object.values(M.bs))if(b.a.state==='free'&&b.a.ai.cd!=null)b.a.ai.cd=Math.max(b.a.ai.cd,1.6);M.save();return true}
   return null});
@@ -166,7 +169,7 @@ G.hook('respawn',M=>{mend(M);if(!inside())return;minds();armSled();I.once={};M.p
 G.hook('down',(M,id)=>{if(id!=='dang')return;const a=M.bs.dang.a;if(I)(I.q.les||(I.q.les={})).ul=1;G.after(2.9,()=>{if(G.run!==M)return;M.take({k:'tomb_horn',it:'duanjiao',x:a.x,y:a.y,z:a.z});M.p.heals=M.p.healM});if(I)G.after(7.4,()=>tell('右边石阶下面停着一条船',7))});
 G.hook('look',(M,p,act,nr)=>{if(M.rush)return null;if(!inside()){if(!G.introDone(M.R))return null;const h=HP();if(p.z>121)return nr({x:34,y:1,z:142.4},2.6)?{k:'boat',n:'坐船回去',f:act(()=>ship('back',()=>{const q=HP();if(G.ground(q[0],q[2],q[1],1,1)==null){G.toHub(M);return}p.reset(...q);p.safe={x:p.x,y:p.y,z:p.z};G.snapCam();ui.black()}),G.REACH,.6,{x:34,z:137})}:null;if(!nr({x:h[0],y:h[1],z:h[2]-.4},2.6))return null;return G.boatLock.look(M,act)||{k:'boat',n:M.R.boss.dang?'坐船去空冢':'回空冢找它',f:act(()=>ship('go',()=>{p.reset(34,1,143.4,-PI/2);p.safe={x:p.x,y:p.y,z:p.z};G.snapCam();ui.black();land(M)}),G.REACH,.6,{x:h[0],z:h[2]+6})}}if(!M.R.boss.dang)return null;const b={x:34,y:1,z:142.4};return nr(b,2.6)?{k:'boat',n:'上船',f:act(()=>ship('win',()=>leave({})),G.REACH,.6,{x:34,z:137})}:null});
 G.hook('tick',(M,dt)=>{if(inside()&&M===I.M&&M.fight&&!I.shut){I.shut=1;/* nobody else follows him out onto the round. whoever tried goes back to where he stood */for(const t in I.foes){const a=I.foes[t].a;if(!a||a.dead)continue;const h=a.home;a.reset(h.x,a.y0??G.ground(h.x,h.z,h.y??a.y,9,9)??a.y,h.z,a.homeYaw);a.ai.reset();if(t==='bear')a.ai.on=0;a.still=1;a.act=false}}
-  if(!inside()&&!M.rush&&!C&&M.R.intro!==1){const on=M.p.z>121;if(on&&!V)land(M);else if(!on&&V&&!M.p.dead)away(M)}if(!inside()||M!==I.M)return;const p=M.p,q=I.q;I.t+=dt;brickTick(dt);if(C)return;
+  if(!inside()&&!M.rush&&!C&&!(G.cine()&&G.cine().boat)&&M.R.intro!==1){const on=M.p.z>121;if(on&&!V)land(M);else if(!on&&V&&!M.p.dead)away(M)}if(!inside()||M!==I.M)return;const p=M.p,q=I.q;I.t+=dt;brickTick(dt);if(C)return;
   if(I.lose>0&&(I.lose-=dt)<=0){lost();return}if(p.dead)return;breath(p);
   if(p.state!=='evade'&&p.state!=='free'){/* what the skill was answered with */const s=p.state;if(s==='exec')I.c.ok=1}if(p.cnt>1||p.orb>0||p.gT>0)I.c.ok=1;
   // lamps, each with somebody's oil in it
@@ -182,7 +185,7 @@ G.hook('tick',(M,dt)=>{if(inside()&&M===I.M&&M.fight&&!I.shut){I.shut=1;/* nobod
       if(s.z>S.ramp[0]+1.1||s.z>179&&(q.seal||0)<6){s.on=0;s.gone=1;s.done=1;m.visible=false;G.burst(0,6.2,s.z,40,6,[.32,.22,.18],{life:1.2,size:.3,kind:1,a:1,g:11,up:2});G.dust(0,5.6,s.z,18,4,1.6);G.shake(.45);G.sfx&&G.sfx.smash&&G.sfx.smash(m.position)}}}
   if(s.done&&!I.once.res&&b&&!b.dead&&b.ai.on&&hyp(p.x-b.x,p.z-b.z)<11){I.once.res=1;if(!(q.les&&q.les.ul))p.res=100}
   if(M.fight&&!I.once.boss){I.once.boss=1}});
-G.hook('prop',(M,dt)=>{if(!M||M.rush||!D)return;const p=M.p;if(!inside()){if(C)return;const h=HP(),sea=G.introDone(M.R),far=p.z<121;D.boat.visible=sea&&(far?p.z>78:1);if(D.boat.visible){moor(far?h[0]:34,far?h[2]+5.1:137.6)}if(!V)return}
+G.hook('prop',(M,dt)=>{if(!M||M.rush||!D)return;const p=M.p;if(!inside()){if(C||G.cine()&&G.cine().boat)return;const h=HP(),sea=G.introDone(M.R),far=p.z<121;D.boat.visible=sea&&(far?p.z>78:1);if(D.boat.visible){moor(far?h[0]:34,far?h[2]+5.1:137.6)}if(!V)return}
   D.tub.visible=inside()||!!V;
   if(I&&I.hide){p.mesh.visible=false;if(p.ghost)p.ghost.visible=false;if(p.cape)p.cape.mesh.visible=false}
   for(let i=0;i<3;i++)if(V||I.lit[i]){const l=S.lamps[i];if(hyp(l.x-p.x,l.z-p.z)>34)continue;const f=1+.08*Math.sin(G.time*9+i)+.05*Math.sin(G.time*23);G.light(l.x*.92,l.y+1.65,l.z,FIRE,10,0,1.45*f);G.spark(l.x,l.y+1.42,l.z,0,0,0,.05,.5*f,[2.2,1.1,.35],2);G.spark(l.x,l.y+1.42,l.z,0,0,0,.05,.22,[2.4,1.9,1],0);if(RD()<dt*6)G.spark(l.x+(RD()-.5)*.1,l.y+1.5,l.z+(RD()-.5)*.1,0,.8,0,.9,.06,[2,1,.35],0)}

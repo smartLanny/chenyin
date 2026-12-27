@@ -1,0 +1,9 @@
+// leaving is not an escape; the pack stays shut in a fight; growth and the save survive a reload
+const{start}=require('./n');(async()=>{const r=await start();const J=async e=>console.log(await r.ev('JSON.stringify('+e+')'));
+await r.go('xun',{tut:99,souls:300,gate:true,bells:{quay:1,market:1},bell:'market',lv:{vit:2,str:3,end:1}});await r.ev("G.P.reset(0,G.ground(0,16.5,11,2,2),16.5,Math.PI);0");await r.run(.3);await r.ev("G.run.cross(G.winds.find(w=>w.go));0");await r.run(1.6);await r.ev("G.P.hp=17;G.P.heals=1;0");
+await J("['in fight',G.run.fight,G.P.tier]");await r.ev("G.ui.pack();0");await J("['pack shut',!document.querySelector('#scr.on'),document.getElementById('toast').textContent]");
+await r.ev("G.ui.pause();document.querySelector('#scr [data-q]').click();0");await r.ev("document.querySelector('#scr [data-a=go]').click();0");await r.run(.5);
+await J("['back',G.P.hp|0,G.P.heals,[G.P.x.toFixed(1),G.P.y.toFixed(1),G.P.z.toFixed(1)],G.run.fight,G.run.R.souls]");
+await r.ev("{const f=G.run.foes.find(f=>f.k==='husk'&&f.a);f.a.hurt(999,0,G.P,0,1);G.run.save()}0");await J("['killed',G.run.R.down]");await r.ev("G.P.hp=33;G.run.save();0");await r.p.reload();await r.p.waitForFunction('G.ready===true');await r.ev("G.manual=true;document.querySelector('#scr [data-a=go]').click();0");await r.run(.4);
+await J("['reload',G.P.hp|0,G.run.R.down,G.run.foes.filter(f=>!f.a&&!f.bad).length,localStorage.getItem('chenyin.save.v2').length]");
+await r.ev("G.P.inv=0;G.P.hurt(999,0,null,0,1);0");await r.run(.2);await J("['dead',G.run.R.at,G.run.R.drop&&G.run.R.drop.n]");await r.ev("G.ui.pause();document.querySelector('#scr [data-q]').click();document.querySelector('#scr [data-a=go]').click();0");await r.run(.3);await J("['after death and quit',G.P.hp|0,[G.P.x.toFixed(1),G.P.z.toFixed(1)],G.run.R.drop&&G.run.R.drop.n]");console.log(r.errs||'');await r.b.close()})()
