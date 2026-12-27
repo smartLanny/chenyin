@@ -11,7 +11,7 @@ SET.put=put;
 // a skin over rows of ellipses, turned the right way out whichever way the rows run
 const loft=(k,S,...q)=>{const a=S[0],b=S[S.length-1],d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],m=S[S.length>>1],u=m.slice(3,6),v=m.slice(6,9),t=(u[1]*v[2]-u[2]*v[1])*d[0]+(u[2]*v[0]-u[0]*v[2])*d[1]+(u[0]*v[1]-u[1]*v[0])*d[2];k.loft(t<0?S.map(s=>[...s.slice(0,6),-s[6],-s[7],-s[8]]):S,...q)};
 // a squared timber between two points
-const beam=(k,A,B,w,t,c,m=4,j=.06)=>{const d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],l=hyp(...d);put(k,...A,-Math.asin(d[1]/l),Math.atan2(d[0],d[2]),0,q=>{q.box(0,-t/2,l/2,w,t,l,c,m,{j,bot:true})})};
+const beam=(k,A,B,w,t,c,m=4,j=.06)=>{const d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],l=hyp(...d);put(k,...A,-Math.asin(d[1]/l),Math.atan2(d[0],d[2]),0,q=>{q.box(0,-t/2,l/2,w,t,l,c,m,{j,bot:true})})};SET.beam=beam;
 // ---- a coffin the way they are made here: high at the head, low at the foot, the sides bellied, the lid curled up in front. the head looks to -z
 const CO={raw:[CYP,CYP2],black:[0x2c2322,0x40302b],ash:[0x6d5c4e,0x5a4a3e],red:[0x532a22,0x693a2c]},PR=[[.41,0],[.485,.28],[.5,.55],[.472,.82],[.445,1]];
 const sc=(O,t)=>({w:O.W*lerp(1,.78,t),h:O.H*lerp(1.1,.84,t),z:(t-.5)*O.L});

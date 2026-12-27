@@ -100,6 +100,10 @@ S.dodge=a=>{const q=at(a,14);if(q)noise(q.t,.16*q.v,.2,700,.8,{f2:1700,a:.04,pan
 S.leap=a=>{const q=at(a,18);if(!q)return;noise(q.t,.2*q.v,.34,420,.9,{f2:1900,a:.05,pan:q.p,wet:.2});drum(q.t,.2*q.v,80,.12,{bus:sfx})};
 S.land=a=>{const q=at(a,18);if(!q)return;drum(q.t,.32*q.v,62,.16,{bus:sfx,pan:q.p});noise(q.t,.12*q.v,.12,420,1,{pan:q.p})};
 S.draft=a=>{const q=at(a,20);if(!q)return;noise(q.t,.3*q.v,1.2,300,1.6,{f2:1500,a:.3,pan:q.p,wet:.4});for(const[i,m]of[62,65,69,74].entries())fork(m,q.t+i*.11,.05*q.v,1.6,{bus:sfx,wet:.7})};
+// the leather fills with a creak, then a long push of air
+S.bellows=(a,v=1)=>{const q=at(a);if(!q)return;const k=.20*v;noise(q.t,k,1.15,210,.8,{f2:430,a:.42,pan:q.p,wet:.35});noise(q.t+.1,k*.35,.9,900,1.2,{f2:520,a:.4,pan:q.p,wet:.3});const g=ac.createGain();env(g,q.t,.05,.014*v,.34);const o=osc('sawtooth',74,q.t,.45,g);o.frequency.linearRampToValueAtTime(58,q.t+.36);send(g,sfx,.3,q.p);noise(q.t,.05*v,.05,320,2,{pan:q.p})};
+// a dog that has run: out, and in again
+S.pant=(a,v=1)=>{const q=at(a,20);if(!q)return;noise(q.t,.085*v*q.v,.09,1150,1.6,{f2:760,a:.02,pan:q.p});noise(q.t+.14,.045*v*q.v,.08,1700,1.8,{f2:2100,a:.03,pan:q.p})};
 S.breath=a=>{const q=at(a,14);if(!q)return;noise(q.t,.14*q.v,.55,900,2,{f2:1500,a:.25});fork(81,q.t+.6,.07*q.v,1.4,{bus:sfx,wet:.6});fork(86,q.t+.68,.05*q.v,1.4,{bus:sfx,wet:.6})};
 S.perfect=a=>{const q=at(a);if(!q)return;for(const[i,m]of[86,93,98].entries())fork(m,q.t+i*.045,.09*q.v,1.6,{bus:sfx,wet:.8})};
 S.boom=(a,r)=>{const q=at(a,34);if(!q||lim('bo',.06))return;const v=q.v*clamp(r/8,.35,1);drum(q.t,v*.85,40,.6,{bus:sfx,pan:q.p,wet:.4});noise(q.t,v*.35,.4,260,.6,{pan:q.p,wet:.3});if(!a.mon)fork(TONE[a.id]-12,q.t,v*.18,1.8,{bus:sfx,wet:.7})};

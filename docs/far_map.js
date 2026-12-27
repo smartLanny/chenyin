@@ -5,6 +5,11 @@ const o={vox:false},STONE=0x8f8a80,DARK=0x4b5068,BONE=0xc6bca8,BRASS=0xb89252,WO
 // middles of the places that moved, for whoever stands there
 const F=G.FAR={organ:[0,44,-131],er:[63.6,9,11.6],luan:[52.5,2.4,60.5,12],
   lamp:[59.4,2.4,55.0],
+  // the hoist: a basket from the ledge where the great bell lies, over the roofs and down the wall of the great door. its two floors, and the height of the cable above each
+  slag:[-11.05,2,40.0],
+  // the sheet by the road to the temple, and which way it looks
+  sheet:{x:33.1,y:4.75,z:21.3,a:-.76,w:3.4,h:2.6},
+  hoist:{a:[21.5,35,-90.3],b:[4.4,14,-12.9],ca:39,cb:30.2},
   // no filler houses here, and no roof above this height there: x z half-width half-depth / x z reach height
   keep:[[0,-148,34,15],[...G.ZHAO.filter((_,i)=>i!==1),20,20],[63.6,11.6,9.5,10],[52.5,60.5,19,19],[45,24.5,5.5,5.5]],
   low:[[0,-131,36,38.5],[G.ZHAO[0],G.ZHAO[2],32,20],[63.6,11.6,18,7],[52.5,60.5,24,3]]};
@@ -91,5 +96,28 @@ G.ext.build.push(({k,post,column,tree,candles,rubble,terr})=>{const r0=k.rnd,R=k
     // no lamp of the city's stands here: when there is a light in this field, it is his
     // the plank over the ditch has a rope on one side only
     for(let i=0;i<3;i++)beam(k,[35.6+i*2.6,3.0-i*.22-.2,60.0+i*.6],[35.6+i*2.6,3.9-i*.22,60.05+i*.6],.1,.1,OLD)}
+  k.rnd=r0});
+// Two ways lead out of the market, and one should be told from the other without a word: fire and breath to the west, cloth to the east. what moves of it is in signs.js
+G.ext.build.push(({k,rubble})=>{const r0=k.rnd,R=k.rnd=RNG(6143),ob=G.addOb,DYE=[0x3c6a94,0xc7b8a0,0x4c8a7a,0x9a7a45,0x6a3a48];
+  // long cloth on a line: A to B, hung with sheets from t0 on
+  const cloth=(x,y,z,w,h,c,a)=>k.at(x,y,z,a,()=>{k.sub=.45;const cc=k.col(c,.1);k.face([-w/2,-h,0],[w,0,0],[0,h,0],cc,7,{sway:(u,v)=>(1-v)*.9,c2:cc.map(q=>q*.82)});k.sub=1.7});
+  const line=(A,B,L)=>{const at=t=>[lerp(A[0],B[0],t),lerp(A[1],B[1],t)-Math.sin(t*PI)*.34,lerp(A[2],B[2],t)],a=Math.atan2(-(B[2]-A[2]),B[0]-A[0]);k.tube(Array.from({length:13},(_,i)=>at(i/12)),.035,4,0x5a4a3c,4);for(const[t,w,h,c]of L){const[x,y,z]=at(t);cloth(x,y-.02,z,w,h,DYE[c],a)}};
+  const pole=(x,y,z,h)=>{k.cyl(x,y,z,.1,.07,h,8,WOOD,4,o);k.box(x,y,z,.36,.3,.36,DARK,1,o)};
+  // the first from the bell-founder's wall right across the way out, the second further in, where the lane bends up to the vats
+  pole(13.3,1.6,50.5,6.5);line([13.3,8.1,39.8],[13.3,8.0,50.5],[[.13,1.35,3.3,0],[.28,1.3,3.9,1],[.44,1.35,3.1,3],[.60,1.3,3.6,2],[.76,1.35,2.9,1]]);
+  pole(19.5,1.2,46.3,7);line([18.3,8.3,39.6],[19.5,8.1,46.3],[[.24,1.3,3.4,2],[.47,1.35,2.9,0],[.70,1.3,3.5,4]]);
+  // it drips on whoever carries it home, and has for three hundred years: the trail runs out over the square
+  const blot=(x,y,z,r,c,m=9)=>{const n=9,a0=R()*TAU,e=.55+R()*.4,p=i=>{const a=i/n*TAU+a0,q=r*(.72+.28*Math.sin(i*2.4+a0*3));return[x+Math.cos(a)*q,y,z+Math.sin(a)*q*e]},cc=k.col(c,.1);for(let i=0;i<n;i++)k.quad([x,y,z],[x,y,z],p(i+1),p(i),cc,m)};
+  for(let i=0;i<30;i++){const t=i/29,x=lerp(20.4,3.4,t)+(R()-.5)*.7,z=lerp(42.4,45.4,t*t)+(R()-.5)*(1.5-t*.6);blot(x,2.045,z,(.07+R()*.19)*(1.15-t*.6),DYE[[0,2,0,4,3][(i*3+(R()*2|0))%5]])}
+  // and cinders on the other side, trodden out over the planks
+  for(let i=0;i<34;i++){const t=i/33,x=lerp(-17.0,-4.6,t)+(R()-.5)*.8,z=lerp(42.6,44.2,t)+(R()-.5)*(1.7-t*.5);if(i%4<3)blot(x,2.045,z,(.08+R()*.2)*(1.15-t*.6),0x221d1c,11);else k.box(x,2.0,z,.09+R()*.1,.05+R()*.05,.08+R()*.08,0x2b2524,11,{vox:false,tp:.7})}
+  // where they start stands a barrow of slag, wheeled out of the works and never tipped. it still glows whenever the bellows blow
+  {const[x,y,z]=F.slag;k.at(x,y,z,.5,()=>{const IRON=0x3a3f4a,q=[[-.42,-.62],[.42,-.62],[.42,.62],[-.42,.62]],c=k.col(0x4a4039,.05),p=(i,h,e)=>[q[i%4][0]*e,h,q[i%4][1]*e];for(let i=0;i<4;i++){k.quad(p(i+1,.34,.78),p(i,.34,.78),p(i,.78,1.12),p(i+1,.78,1.12),c,6);k.quad(p(i,.34,.74),p(i+1,.34,.74),p(i+1,.78,1.06),p(i,.78,1.06),c.map(v=>v*.5),6);k.quad(p(i+1,.78,1.12),p(i,.78,1.12),p(i,.78,1.06),p(i+1,.78,1.06),c.map(v=>v*1.2),6)}k.quad(p(0,.35,.8),p(1,.35,.8),p(2,.35,.8),p(3,.35,.8),c,6);
+      for(const s of[-1,1]){beam(k,[s*.34,.30,.5],[s*.40,.62,1.45],.07,.07,WOOD);beam(k,[s*.34,.34,.42],[s*.36,-.02,.52],.07,.07,OLD)}k.at(0,.27,-.74,PI/2,()=>{const w=12;for(let i=0;i<w;i++){const a=i/w*TAU,b=(i+1)/w*TAU;k.tube([[Math.cos(a)*.26,Math.sin(a)*.26,0],[Math.cos(b)*.26,Math.sin(b)*.26,0]],.035,5,IRON,6)}for(const a of[.3,1.35,2.4])beam(k,[Math.cos(a)*.25,Math.sin(a)*.25,0],[-Math.cos(a)*.25,-Math.sin(a)*.25,0],.04,.03,WOOD)});
+      for(let i=0;i<26;i++){const a=R()*TAU,r=Math.sqrt(R()),e=.09+R()*.12,hot=i%3===0;k.at(Math.cos(a)*r*.38,.62+(1-r)*.2,Math.sin(a)*r*.55,R()*3,()=>k.box(0,0,0,e*1.5,e*1.1,e*1.2,hot?0xb8481a:0x2b2422,hot?8:11,{vox:false,tp:.7,j:.2}))}});ob(x,y,z,.62,1.1)}
+  // the washers dry their finest on a frame, beside the road that goes on to the temple. somebody left a lamp behind it
+  {const S=F.sheet,W=S.w,H=S.h;k.at(S.x,S.y,S.z,S.a,()=>{for(const s of[-1,1]){k.box(s*(W/2+.09),-2.6,0,.13,H+3.0,.13,WOOD,4,o);beam(k,[s*(W/2+.09),H*.7,-.05],[s*(W/2+.05),-2.4,-1.5],.09,.09,OLD)}for(const y of[-.1,H+.02])k.box(0,y,0,W+.62,.11,.11,WOOD,4,o);
+      k.sub=.5;k.face([-W/2,.02,0],[W,0,0],[0,H-.02,0],k.col(0xc7b8a0,.03),7,{});k.sub=1.7;for(let i=0;i<9;i++)for(const y of[.03,H])k.box((i/8-.5)*(W-.1),y-.06,0,.03,.12,.08,OLD,4,o);for(let i=0;i<5;i++)for(const s of[-1,1])k.box(s*(W/2+.02),.2+i*(H-.4)/4,0,.12,.03,.08,OLD,4,o);
+      k.box(.5,-2.3,-1.25,.12,2.9,.12,OLD,4,o);k.lathe(.5,.6,-1.25,[[.07,0],[.17,.05],[.2,.2],[.17,.36],[.07,.41]],10,0xffb060,8,{cap:false,j:0});k.lathe(.5,1.0,-1.25,[[.085,0],[.085,.05]],10,0x2a2422,4,{j:0});k.lamp(.4,.9,.9,0xffb060,1.25,6)})}
   k.rnd=r0});
 }

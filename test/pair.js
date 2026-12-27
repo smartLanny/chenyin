@@ -17,7 +17,7 @@ const sealed=()=>r.ev(()=>{const f=G.floors.filter(f=>f.hid),c=document.createEl
 await put(0,20,-44.9);await hit();s=await st();ok('隔着五米多砍不到，不开',!s.open);
 await go();await put(0,20,-49);await hit();s=await st();ok('打中间的管子就开，存档记下了',s.open&&s.sv===1);await r.run(3);s=await st();ok('石头让开了',!s.solid);await walk(0,-1,2.2);s=await st();ok('走进去了，停在棺床前面 z='+s.z.toFixed(2),s.z<-53&&s.z>-54);
 ok('地图上这才有它',!s.off&&!(await sealed())[0]);await walk(1,0,.25);const L=await r.ev(()=>{const M=G.run,q=M.look();if(q&&q.k==='loot')q.f();return q&&q.k});await r.run(1);
-s=await r.ev(()=>({inv:G.run.R.inv.includes('pair'),x:G.P.x,z:G.P.z,i:G.CAST.que.loot.findIndex(l=>l.k==='pair'),n:G.CAST.que.loot.length}));ok(`站在棺床前面就捡得到合葬环 (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`,L==='loot'&&s.inv);ok('它排在拾取表的最后',s.i===s.n-1);
+s=await r.ev(()=>({inv:G.run.R.inv.includes('pair'),x:G.P.x,z:G.P.z,i:G.CAST.que.loot.findIndex(l=>l.k==='pair')}));ok(`站在棺床前面就捡得到合葬环 (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`,L==='loot'&&s.inv);ok('它在拾取表里的位置没有动过，新的只能接在后面',s.i===10);
 // 出得来
 await walk(1,0,1.2);await walk(0,-1,1.6);s=await st();ok(`棺床右边走得进去 (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`,s.z<-55.9);await walk(0,1,1.4);await walk(-1,0,.62);await walk(0,1,2.4);s=await st();ok('走得出来 z='+s.z.toFixed(2),s.z>-49);
 for(const id of['shi','jiang','du','zhu']){await go(id);await put(0,20,-48.9);await hit();s=await st();ok(id+' 也打得开',s.open)}
