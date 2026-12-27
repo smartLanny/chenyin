@@ -70,7 +70,7 @@ const swing=(dt,a,p)=>{const n=Math.max(1,Math.ceil(dt/.012)),h=dt/n;for(const c
   if(av>4&&y<FY+1.5&&RD()<dt*60)G.spark(c.x+(RD()-.5)*2.4,FY+.1+RD()*.5,z,0,.3,v*.3,.6,.16,[.40,.34,.27],1,{a:.5,dr:2});
   if(av>2.2)for(const o of G.actors){if(o.dead||o.gone||c.hit.has(o)||o.state==='leap'||o.sj&&o.air>.2)continue;if(c.rd&&o===a||Math.abs(o.x-c.x)>HALF+o.r*.7+(c.rd?.35:0)||Math.abs(o.z-z)>.52+o.r||y>o.y+1.62*(o.s||1)||y+.75<o.y)continue;c.hit.add(o);const s=Math.sign(v);
     if(o===a){if(o.hitT0>G.time||o.state==='broken'||o.state==='ride')continue;/* what he has hung up, he can be hit with */o.hitT0=G.time+5;if(p)o.hurt(26+av*3,0,p,0,s,{shock:1,quiet:1});if(o.dead)continue;o.po+=o.poM*(c.by===p?.46:.34);o.poT=5;o.kz=s*4.5;o.ai.q.length=0;o.sj=null;o.air=0;o.trail.on=false;G.sfx&&G.sfx.boom(o,3);G.shakeAt(o,.5);G.dust(o.x,FY,o.z,12,3,1);G.ui.word('撞上了自己挂的棺材');if(o.po>=o.poM)o.crack(0,s);else{o.state='reel';o.t=0;o.mv=null;o.ai.cd=.9}c.w*=.45}
-    else if(o.isP&&a&&!a.dead){/* once he is down they only swing */a.lm=MV.xie.L[c.rd?RIDE:CUT];if(a.land(o,(c.rd?17:13)+av*2.1,av>5?58:34,0,s,null,{shock:1})===1)c.w*=.7}}
+    else if(o.isP&&a&&!a.dead){/* once he is down they only swing */a.lm=MV.xie.L[c.rd?RIDE:CUT];if(a.land(o,(c.rd?17:13)+av*2.1,av>5?58:34,0,s,null,{shock:1,gd:c.rd?2:undefined})===1)c.w*=.7}}
  }};
 // where they are drawn, and where one that hangs still is in the way
 const show=dt=>{for(const c of CO){if(!c.m)continue;const j=c.st===0&&c.sh>0?Math.sin(G.time*46)*.006:c.k2>0?Math.sin(G.time*60)*.009*Math.min(1,c.k2*3):0;if(c.k2>0)c.k2-=dt;c.m.position.set(c.x+j*2,PV,c.z);c.m.rotation.x=-(c.th+j);const low=(c.st===2||c.st===1&&Math.abs(c.w*LEN)<1.1)&&Math.abs(c.th)<.34,z=cz(c);if(c.ob)for(const o of c.ob){o.x=c.x+o.d;o.z=z;o.r=low?.46:-9}
@@ -104,7 +104,7 @@ class Xie{
     // a box in the way of the mallet goes where the mallet was going
     if([HEW,BACK,STAKE,RAM,H1,H2,H3,TURN].includes(i))for(const c of CO)if(c.st===2||c.st===1&&Math.abs(c.w*LEN)<2){const dx=c.x-a.x,dz=cz(c)-a.z;if(Math.abs(dx)<HALF+2.1&&Math.abs(dz)<2.9&&(i===TURN||Math.abs(angDiff(a.yaw,Math.atan2(dx,dz)))<1.4)){shove(c,(Math.cos(a.aim)>=0?1:-1)*1.35,a);G.dust(c.x,cy(c)+.5,cz(c),8,2,.8)}}}
   // ---- he steps on one of his own boxes and lets go. there and back, and he is down again
-  mount(c){const a=this.a;this.rd={c,ph:0,n:0,x:a.x,y:a.y,z:a.z,un:0,w:0};c.sh=1.1;c.rd=this;a.state='ride';a.t=0;a.mv=null;a.sj=null;a.lm=a.M.L[RIDE];a.trail.on=false;a.vx=a.vz=0;lane(c,1.5);G.sfx&&G.sfx.wind&&G.sfx.wind(a,a.M.L[RIDE])}
+  mount(c){const a=this.a;this.rd={c,ph:0,n:0,x:a.x,y:a.y,z:a.z,un:0,w:0};c.sh=1.1;c.rd=this;a.state='ride';a.t=0;a.mv=null;a.sj=null;a.lm=a.M.L[RIDE];a.trail.on=false;a.vx=a.vz=0;lane(c,1.5);G.sfx&&G.sfx.wind&&G.sfx.wind(a,a.M.L[RIDE]);a.rig.world(1,0,.2,.1,V1);a.glint(V1,a.M.L[RIDE],1.4);G.sfx&&G.sfx.tele(a,2)}
   sit(){const a=this.a,q=this.rd;if(!q)return null;if(q.ph===0)return a.t<.42?[GRAB,8]:[HANG,13];if(q.ph===2)return[HANG,12];const c=q.c,v=c.w*Math.cos(a.yaw),p=G.P,s=p&&(p.x-a.x)*Math.cos(a.yaw)<0?-1:1;return Math.abs(c.th)<.52&&Math.abs(c.w)>.5?(c.th*Math.sign(c.w)<-.12?[RD0(s),13]:[RD1(s),30]):[RD0(s),6]}
   ride(dt){const a=this.a,q=this.rd;if(!q){a.state='free';return}const c=q.c,p=G.P,top=cy(c)+.60;const put=(x,y,z)=>{const dx=x-a.x,dz=z-a.z;a.x=x;a.y=y;a.z=z;for(const f of a.rig.f||[]){if(f.x!=null){f.x+=dx;f.z+=dz}if(f.wx!=null){f.wx+=dx;f.wz+=dz}}};
     a.mx=a.mz=0;a.vx=a.vz=0;
