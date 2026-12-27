@@ -60,7 +60,7 @@ let zt=0;const thunder=(o,v=1)=>{const q=au(o);if(!q||q.t-zt<.07)return;zt=q.t;c
   const s=q.ac.createOscillator(),g=q.ac.createGain();s.frequency.setValueAtTime(92,t);s.frequency.exponentialRampToValueAtTime(30,t+.5);g.gain.setValueAtTime(.8*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.7);s.connect(g);g.connect(q.o);s.start(t);s.stop(t+.75)};
 const voice=(o,f0,d,v,bend=.86,form=[620,1080])=>{const q=au(o);if(!q)return;const t=q.t,m=q.ac.createGain();m.gain.setValueAtTime(.0001,t);m.gain.linearRampToValueAtTime(v,t+.07);m.gain.setValueAtTime(v,t+d*.62);m.gain.exponentialRampToValueAtTime(.0001,t+d);m.connect(q.o);for(const[F,Q,k]of[[form[0],5,1],[form[1],7,.7],[2500,6,.22]]){const b=q.ac.createBiquadFilter();b.type='bandpass';b.frequency.setValueAtTime(F*.55,t);b.frequency.linearRampToValueAtTime(F,t+.16);b.frequency.linearRampToValueAtTime(F*.72,t+d);b.Q.value=Q;const g=q.ac.createGain();g.gain.value=k*2.4;b.connect(g);g.connect(m);for(const c of[.995,1.007]){const s=q.ac.createOscillator();s.type='sawtooth';s.frequency.setValueAtTime(f0*.84*c,t);s.frequency.linearRampToValueAtTime(f0*c,t+.12);s.frequency.linearRampToValueAtTime(f0*bend*c,t+d);const l=q.ac.createOscillator(),lg=q.ac.createGain();l.frequency.value=5.6;lg.gain.value=f0*.014;l.connect(lg);lg.connect(s.frequency);s.connect(b);s.start(t);l.start(t);s.stop(t+d+.05);l.stop(t+d+.05)}}nois(q,t,v*.25,d*.8,'bandpass',1500,800,1,.05)};
 const gao=(o,v=1)=>voice(o,147,1.05,.34*v),shriek=(o,v=1)=>{voice(o,560,.62,.16*v,1.32,[1500,2700]);const q=au(o);if(q)nois(q,q.t,.18*v,.5,'bandpass',2600,4200,2.4,.04)},wingS=(o,v=1)=>{const q=au(o);if(q)nois(q,q.t,.5*v,.34,'lowpass',520,110,.8,.05)},drumS=(o,v=1,f=74)=>{const q=au(o);if(!q)return;const s=q.ac.createOscillator(),g=q.ac.createGain();s.frequency.setValueAtTime(f*2,q.t);s.frequency.exponentialRampToValueAtTime(f,q.t+.05);g.gain.setValueAtTime(.55*v,q.t);g.gain.exponentialRampToValueAtTime(.0001,q.t+.34);s.connect(g);g.connect(q.o);s.start(q.t);s.stop(q.t+.36);nois(q,q.t,.16*v,.05,'bandpass',900,700,1)};
-G.fengSnd={thunder,gao,shriek,wing:wingS,drum:drumS};
+G.fengSnd={au,nois,thunder,gao,shriek,wing:wingS,drum:drumS};
 // ---------- lightning as a painter would leave it: a hard pale stroke with a dark edge, and light only round the outside
 const BV='varying vec2 v;attribute float aK;varying float k0;void main(){v=uv;k0=aK;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}';
 const BF=`varying vec2 v;varying float k0;uniform sampler2D uN;uniform float k,sd;void main(){float w=abs(v.x);float n=texture2D(uN,vec2(v.x*.06+sd,v.y*.21+sd)).r,n2=texture2D(uN,vec2(v.x*.21+sd*1.7,v.y*.9)).r;float W=(.30+.10*n2)*smoothstep(-.05,.5,k)*mix(.55,1.,k0);float e=fwidth(w)+.02;
@@ -98,7 +98,7 @@ const hazTick=dt=>{
     if(!live()){offW(w);continue}
     if(w.st===1){const u=clamp(w.t/w.T),h=Math.sin(u*PI)*(1.2+.12*hyp(w.x-w.a[0],w.z-w.a[2]));m.position.set(lerp(w.a[0],w.x,u),lerp(w.a[1],Y0,u)+h,lerp(w.a[2],w.z,u));m.rotation.x=lerp(-2.6,w.tl,u*u);m.rotation.z=w.tk*u;if(R()<dt*50)G.spark(m.position.x,m.position.y+.5,m.position.z,0,0,0,.3,.10,PALE,0);
       if(u>=1){w.st=2;w.t=0;G.sfx&&G.sfx.knock&&!(G.time-w0t<.09)&&G.sfx.knock(w);w0t=G.time;G.dust(w.x,Y0,w.z,5,1.8,.5);G.burst(w.x,Y0+.2,w.z,8,4,[1.4,1.2,.9],{life:.35,size:.08,kind:3,up:2});G.shakeAt(w,.12);if(p&&!p.dead&&w.by&&!w.by.dead){const d=hyp(p.x-w.x,p.z-w.z);if(d<.95+p.r&&Math.abs(p.y-Y0)<1.4){w.by.land(p,8,16,(p.x-w.x)/(d||1),(p.z-w.z)/(d||1),null,{shock:1});}}}}
-    else{m.position.set(w.x,Y0-.14,w.z);const wait=w.at>=0?w.at-w.t:9;const hum=w.at>=0?smooth(1.1,.1,wait):.15;m.rotation.x=w.tl+Math.sin(G.time*70)*.02*hum;m.rotation.z=w.tk+Math.cos(G.time*61)*.02*hum;if(R()<dt*16)G.spark(w.x+(R()-.5)*.34,Y0+.5+R()*1.1,w.z+(R()-.5)*.34,(R()-.5)*.3,.5+R()*.6,(R()-.5)*.3,.7,.10,[1.9,1.35,.5],0,{dr:.6});if(R()<dt*(5+46*hum))G.spark(w.x+(R()-.5)*.24,Y0+.9+R()*.4,w.z+(R()-.5)*.24,(R()-.5)*.5,2.2+R()*(2+5*hum),(R()-.5)*.5,.5,.09+.05*hum,BLUE,0,{dr:.4});G.light(w.x,Y0+1.1,w.z,BLUE,3.4+3*hum,0,.55+.9*hum);
+    else{m.position.set(w.x,Y0-.14+(w.up||0),w.z);const wait=w.at>=0?w.at-w.t:9;const hum=w.at>=0?smooth(1.1,.1,wait):.15;m.rotation.x=w.tl+Math.sin(G.time*70)*.02*hum;m.rotation.z=w.tk+Math.cos(G.time*61)*.02*hum;if(R()<dt*16)G.spark(w.x+(R()-.5)*.34,Y0+.5+R()*1.1,w.z+(R()-.5)*.34,(R()-.5)*.3,.5+R()*.6,(R()-.5)*.3,.7,.10,[1.9,1.35,.5],0,{dr:.6});if(R()<dt*(5+46*hum))G.spark(w.x+(R()-.5)*.24,Y0+.9+R()*.4,w.z+(R()-.5)*.24,(R()-.5)*.5,2.2+R()*(2+5*hum),(R()-.5)*.5,.5,.09+.05*hum,BLUE,0,{dr:.4});G.light(w.x,Y0+1.1,w.z,BLUE,3.4+3*hum,0,.55+.9*hum);
       if(w.at>=0&&wait<=(w.o.warn||.62)&&!w.done){w.done=1;if(w.by&&!w.by.dead&&w.by.rig.drumAt){w.by.rig.drumAt(w.i%8,V);arcBolt([V.x,V.y,V.z],[w.x,Y0+1.2,w.z],.34,.26)}G.burst(w.x,Y0+1.2,w.z,8,3,[2.2,1.6,.6],{life:.3,size:.11,kind:3});G.teleFx(w.x,Y0,w.z,w.o.r||2.35,Math.max(.12,wait),RED)}
       if(w.at>=0&&wait<=0){offW(w);strike(w.x,w.z,{by:w.by,d:w.o.d||24,p:w.o.p||48,r:w.o.r||2.35});continue}
       // a blade across it, or anything thrown at it
@@ -236,15 +236,17 @@ G.KIND.n0=G.KIND.n0||{A:REST,M:REST,E:REST,ro:0,arc:.75};
 // ---------- how he thinks
 const see=a=>{const t=G.P,o=a.hull(t.x,t.z),dx=t.x-a.x,dz=t.z-a.z,d=hyp(dx,dz)||1,ang=Math.atan2(dx,dz);return{t,d,e:hyp(t.x-o.x,t.z-o.z)-a.r-t.r,ang,off:Math.abs(angDiff(a.yaw,ang)),ux:dx/d,uz:dz/d}},still=a=>{a.mx=a.mz=0};
 const wild=L=>{let s=L.reduce((q,o)=>q+o[0],0)*R();for(const o of L){s-=o[0];if(o[0]&&s<=0)return o[1]}return L[0][1]},pick=(...a)=>a[R()*a.length|0];
+// the beast's own: which move, from how far, how high
+const BEAST={gust:[23,6.4,2.6],whirl:[24,7.8,3.0],grab:[25,5.6,2.4],plume:[26,7.2,2.5]};
 G.MINDS.feng=class{
   constructor(a){this.a=a;this.q=[];this.reset()}
-  reset(){this.cd=.4;this.q.length=0;this.last=null;this.on=0;this.T=0;this.wk=0;this.w1=this.w2=this.w3=0;this.g=0;this.gt=0;this.sc=null;this.ai=0;this.nS=0;this.st=1;this.mad=0;this.cry=0;this.n=0;const a=this.a;a.asleep=1;a.base8=0;a.sh=null;pool();wedges();mkLane();clearAll()}
+  reset(){this.cd=.4;this.q.length=0;this.last=null;this.on=0;this.T=0;this.wk=0;this.w1=this.w2=this.w3=0;this.g=0;this.gt=0;this.sc=null;this.ai=0;this.nS=0;this.st=1;this.mad=0;this.cry=0;this.n=0;this.fr=4;this.up=.8;this.dk=[];this.d0=-1;this.gs1=0;this.gl=0;const a=this.a;a.asleep=1;a.base8=0;a.sh=null;pool();wedges();mkLane();clearAll()}
   start(){const a=this.a;this.T=G.run.rush?.7:0;this.on=1;this.wk=0;for(const w of G.winds)if(w.b==='feng')G.windOn(w,true);G.setLock(null);if(G.faceCam)G.faceCam(Math.atan2(a.x-G.P.x,a.z-G.P.z)+PI,2.4)}
   intro(){}
   wake(dt){const a=this.a,T=this.T+=dt,h=a.ho;still(a);
     if(T>.45&&!this.w1){this.w1=1;G.introCam(a);a.shout(1)}
     if(T>1.35&&!this.w2){this.w2=1;a.asleep=0;a.base8=0;a.shy=.9;shriek(a);thunder(a,.8);skyBolt(C[0]+4,C[2]-23,1.2,Y0-2);G.light(C[0]+4,Y0+4,C[2]-20,BLUE,18,.5,2);G.setLock(a,1)}
-    if(T>2.05||a.hp<a.hpM){a.asleep=0;this.wk=1;G.setLock(a,1);this.go(5,{...a.M.L[5],wu:.5});this.sc=['cast','call','slam'];this.cd=0}}
+    if(T>2.05||a.hp<a.hpM){a.asleep=0;this.wk=1;G.setLock(a,1);this.go(5,{...a.M.L[5],wu:.5});this.sc=['cast','call','grab'];this.cd=0}}
   next(){const i=this.q.shift();if(i!=null)this.go(i)}
   go(i,m){const a=this.a;a.whl=angDiff(a.ho.yaw,Math.atan2(G.P.x-a.x,G.P.z-a.z))>=0?1:-1;a.begin(m||a.M.L[i],'L');this.li=i;this.n++;const w=t=>{a.wt=t;a.vl=Math.min(a.vl,t*.6)};
     // the same blow is never held for the same length of time twice running
@@ -259,18 +261,22 @@ G.MINDS.feng=class{
     if(a.mtd||a.state==='free')this.cd-=dt;const s=see(a);if(a.state==='act'&&a.sh!=null&&a.sh<4){a.shedTick(dt);return}
     if(s.t.dead){still(a);h.tv=0;this.q.length=0;if(a.aloft&&a.state==='free'){h.ta=3.4;a.steer(s.ang,0,2)}return}
     a.mtd?(a.aloft?this.air(dt,s):this.ground(dt,s)):this.foot(dt,s)}
-  // ---- in the saddle, on the floor. this is when he can be reached, so this is most of it
-  ground(dt,s){const a=this.a,h=a.ho,S=a.state;still(a);if(S==='atk')return;h.acc=9;h.dec=12;if(S!=='free'){h.ty=h.yaw;h.tv=0;return}if(a.crs>0||h.al>0){h.tv=0;h.ty=h.yaw;return}
+  // ---- in the saddle, on the floor. this is when he can be reached, so it is at least half of it
+  ground(dt,s){const a=this.a,h=a.ho,S=a.state;still(a);this.gl+=dt;this.fr-=dt;if(S==='atk')return;h.acc=9;h.dec=12;if(S!=='free'){h.ty=h.yaw;h.tv=0;return}if(a.crs>0||h.al>0){h.tv=0;h.ty=h.yaw;return}
     if(a.hp<=a.floor+1){a.shed();return}
     this.gt+=dt;const beh=Math.abs(angDiff(h.yaw,s.ang));
-    if(this.g<=0||this.gt>15){this.go(5);this.nS++;const l=a.hp/a.hpM;this.sc=this.nS%2?(l<.75?['dive','dive']:['dive','slam']):['cast','call','slam'];return}
+    const l=a.hp/a.hpM;/* however fast he is being cut down, it goes up again at these two points: nobody should get him out of the saddle without having met the bird */if(this.g<=0||this.gt>13||this.gl>5&&l<this.up){this.up=l<.80?.64:.80;if(l<.64)this.up=0;this.go(5);this.nS++;this.sc=this.hand8();return}
+    // from out of the hammer's reach it is the beast that answers
+    if(this.cd<0&&this.fr<0&&beh<.8&&s.e>.3&&s.e<8.5){this.fr=8+R()*4;this.g--;this.lg=0;this.run([this.gs1&&s.e>3&&R()<.55?26:23]);this.gs1=1;this.cd=.6+R()*.5;return}
     if(this.cd<0&&s.e<3.7){let L;
       if(beh>2.2)L=[[2.4,[6]],[1,[0]]];else if(beh>1.05)L=[[1.6,[0,1]],[1,[4]],[.8,[2]],[.6,[6]]];
       else if(s.e<1.5)L=[[1.6,[0,1]],[1.5,[3]],[1.3,[4]],[1,[2]]];else L=[[1.4,[0,1]],[1.6,[2]],[1.5,[3]]];
       let t=wild(L);if(t[0]===this.lg)t=wild(L);this.lg=t[0];this.g--;this.run(t);this.cd=.55+R()*.5;return}
     const f=s.e>1.3;a.steer(s.ang,f?(s.e>5?6.2:s.e>2.4?3.8:1.6):0,s.e>4?2.9:2.0)}
+  // what the two of them have in mind for up there: thunder is the man's, the rest is the beast's. the first two times between them show everything the beast can do, after that never the same twice running
+  hand8(){if(this.nS===1)return R()<.5?['whirl','plume','slam']:['plume','whirl','slam'];const D=[['cast','call','slam'],['gust','slam'],['plume','grab'],['whirl','grab'],['cast','call','grab'],['dive','slam'],['whirl','dive','slam']];if(!this.dk.length){this.dk=D.map((o,i)=>i).sort(()=>R()-.5);if(this.dk[0]===this.d0)this.dk.push(this.dk.shift())}return D[this.d0=this.dk.shift()].slice()}
   // ---- off the floor. never for long, and it always ends with him back on it
-  air(dt,s){const a=this.a,h=a.ho,S=a.state;still(a);h.acc=11;h.dec=13;this.at=(this.at||0)+dt;if(S==='atk'){this.at0=0;return}if(S!=='free')return;
+  air(dt,s){const a=this.a,h=a.ho,S=a.state;still(a);this.gl=0;h.acc=11;h.dec=13;this.at=(this.at||0)+dt;if(S==='atk'){this.at0=0;return}if(S!=='free')return;
     if(a.hp<=a.floor+1){a.shed();return}
     if(!this.sc||!this.sc.length)this.sc=['slam'];const k=this.sc[0];this.at0=(this.at0||0)+dt;const late=this.at0>2.6;
     const face=Math.abs(angDiff(h.yaw,s.ang));
@@ -278,7 +284,8 @@ G.MINDS.feng=class{
     else if(k==='call'){this.sc.shift();const n=(a.nx||[]).filter(w=>w.st);if(!n.length)return;const m={...a.M.L[8]},T=pick([0,.55,1.1],[0,.42,1.30],[0,.85,1.27]);m.ac=T[n.length-1]+.25;this.go(8,m);n.forEach((w,i)=>{w.at=w.t+m.wu+.05+T[i];w.o={d:22,p:38,r:2.4,warn:.66}})}
     else if(k==='dive'){h.ta=3.8;h.ak=2;// out, and round, and back
       if(s.d<8.2&&!late){const out=Math.atan2(a.x-s.t.x,a.z-s.t.z),cd=hyp(a.x-C[0],a.z-C[2])>12?Math.atan2(C[0]-a.x,C[2]-a.z):out;a.steer(lerpA(out,cd,.35),8.4,3.2)}else{a.steer(s.ang,0,4.4);if((face<.32||late&&face<.9)&&seen8(a)){this.sc.shift();const m=a.M.L[9],L=Math.min(27,s.d+8.5);this.go(9,{...m,wu:this.nS>2&&R()<.4?1.5:m.wu,ac:L/18.5+.05})}}}
-    else{h.ta=4.0;h.ak=2.4;a.steer(s.ang,s.d>5?9:s.d*1.6,4);if(s.d<5.5&&seen8(a)||late&&this.at0>3.4){this.sc.shift();this.go(10,R()<.4?{...a.M.L[10],wu:1.95}:undefined);this.g=5+(R()*2|0);this.gt=0;this.cd=.3}}}
+    else if(BEAST[k]){const[i,D,H]=BEAST[k];h.ta=H;h.ak=2;this.keep(s,D);if(this.at0>.45&&s.d<D+2.6&&s.d>D-2.6&&face<.5&&seen8(a)||late){this.sc.shift();this.go(i);if(k==='grab'){this.g=4+(R()*2|0);this.gt=0;this.cd=.5}}}
+    else{h.ta=4.0;h.ak=2.4;a.steer(s.ang,s.d>5?9:s.d*1.6,4);if(s.d<5.5&&seen8(a)||late&&this.at0>3.4){this.sc.shift();this.go(10,R()<.4?{...a.M.L[10],wu:1.95}:undefined);this.g=4+(R()*2|0);this.gt=0;this.cd=.3}}}
   keep(s,D){const a=this.a,h=a.ho,cx=hyp(a.x-C[0],a.z-C[2]);if(s.d<D-1.6){const w=Math.atan2(a.x-s.t.x,a.z-s.t.z),sp=5.2;h.sx=damp(h.sx||0,Math.sin(w)*sp,3,.03);h.sz=damp(h.sz||0,Math.cos(w)*sp,3,.03);a.steer(s.ang,0,3)}else{h.sx=damp(h.sx||0,0,4,.03);h.sz=damp(h.sz||0,0,4,.03);a.steer(s.ang,s.d>D+1.4?6:0,3)}}
   // ---- on his own feet
   foot(dt,s){const a=this.a,l=a.hp/a.hpM;a.faceT=s.ang;if(a.state!=='free'){still(a);return}

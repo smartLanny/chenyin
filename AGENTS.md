@@ -53,11 +53,11 @@ npm run smoke             # 竖屏、横屏各打开一次，点进游戏，截�
 | 载入时提前准备着色器、贴图、人物的形状 | `warm.js`。新写的材质要在 `G.hook('warm',…,'*')` 里报上来，见 DEVELOPING.md。网址后面加 `?cold` 就跳过，用来对比 |
 | 地面、建筑、寻路 | `world.js`，各区域的 `*_map.js`（登钟路、二郎庙、乱葬岗在 `far_map.js`，招魂台在 `zhao_map.js`），拼几何体的工具 `kit.js`。悬关的山壁和松树 `xuan_rock.js`，堵住墙和柱子的圆 `stone.js` |
 | 一段路的进度、门、归钟、敌人和拾取放在哪、难度 | `run.js` |
-| 走、躲、挨打、韧性、出招的规则 | `actors.js` |
+| 走、躲、挨打、韧性、出招的规则 | `actors.js`。每一招弹不弹得开、打不打得断，在 `blow.js` 的表里 |
 | 每件兵器的招式 | `moves.js`，渡 `du.js`，烛 `magic.js` |
 | 属性、装备、负重、诅咒 | `gear.js`，图标 `icons.js` |
 | 普通敌人的 AI | `ai.js` |
-| 头目的 AI | `minds.js`（衡、二郎、执伞人、抬棺人），`ling.js` 骁，`su.js` 百衣和素，`shades.js` 五影，`feng.js` 皋，`bao.js` 抱钟人（巨人的骨架在 `titan.js`），`dang.js` 当圹，`wuding.js` 五丁·末，`xie.js` 悬棺匠·楔（会荡的四口棺材也在这里），`bandit.js` 掘冢客·伍 |
+| 头目的 AI | `minds.js`（衡、二郎、执伞人、抬棺人），`ling.js` 骁和他的火圈，`su.js` 百衣和素，`shades.js` 五影，`feng.js` 皋，`feng_wild.js` 飞廉自己的四招，`bao.js` 抱钟人（巨人的骨架在 `titan.js`），`dang.js` 当圹，`wuding.js` 五丁·末，`xie.js` 悬棺匠·楔（会荡的四口棺材也在这里），`bandit.js` 掘冢客·伍 |
 | 人物的身体、脸、衣服 | 每人一个 `cast_<代号>.js`，公用的做法在 `human.js`，身体和脸的数据在 `body.js`、`faces.js`（脚本生成，见 `tools/people/README.md`）。长裙的骨头在 `cast_husk.js` 的 `G.hemRig` |
 | 骨架、布料、旧的人物模型 | `rig.js`，`heroes.js`、`chars.js`、`bosses.js`（`cast_*.js` 会盖过它们，抱钟人和当圹仍用旧的），纸马和骁 `horse.js`、`rider.js`，飞廉和皋 `feng_beast.js`、`feng_man.js`，路上的人 `roadmen.js`，纤夫和背棺人的新招 `tow.js` |
 | 公用的小函数、枢纽的位置 | `util.js` |
@@ -89,6 +89,8 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 界面 | `ui 390 844 u`、`ui 844 390 u`、`pages`、`sell`，`scr s 390x844,844x390`（十六个页面一次拍完，电脑尺寸加 `DESK=1`），再看 `tmp/u.jpg`、`tmp/pages.jpg` |
 | 地形、门、捷径 | `reach`（输出末尾是 `[]` 才对）、`nav`（寻路图有没有断）、`map_open`、`doors`、`road2`、`xuan_walk`、`yard`、`bars`（朝没开的门和风幕里闪，一次也不能穿过去）。动过墙和楼梯重跑 `stone`（会改写 `docs/stone.js`） |
 | 战斗规则、敌人 | `foe guard xun`、`aggro`、`feng_chk`、`fb mu xun .7 6 3` |
+| 哪些招弹得开、打得断 | `blow`（每一招都试弹、吞、挡、开铳，再在四个时候打空黄条；只试一个写 `blow mu`） |
+| 骁的火圈，飞廉自己的招 | `ling_ring`，`feng_wild`（躲法和提示说的要一样） |
 | 头目的位置，或者他们之间的路 | `far`（走路至少隔 50 米） |
 | 敌人或者能说话的人站在哪 | `apart`（走到每个人身边，不能有敌人追来） |
 | 人物的衣服和头 | `hem2 h husk`（长裙走路和前两刀），`side jiang s -1 0`（主角横着跑），`head shan h`（路人的头） |
