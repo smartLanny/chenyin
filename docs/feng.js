@@ -4,7 +4,7 @@
 {
 const T=THREE,MO=G.MONSTERS,MV=G.MOVES,A=G.poseAim,P=o=>Object.assign({},G.POSE0,o),R=()=>Math.random(),V=V3(),U=V3(),A1={armor:1};
 const mv=(k,wu,ac,rc,d,p,re,o={})=>Object.assign({k,wu,ac,rc,d,p,st:0,re,...A1},o);
-const C=[-35,26,-56],Y0=C[1],RIM=15.1,BLUE=[1.1,1.65,2.5],PALE=[.55,.85,1.35],RED=[2.6,.42,.16];
+const C=G.ZHAO,Y0=C[1],RIM=15.1,BLUE=[1.1,1.65,2.5],PALE=[.55,.85,1.35],RED=[2.6,.42,.16];
 const inside=(x,z,r=RIM)=>{const dx=x-C[0],dz=z-C[2],d=hyp(dx,dz);return d>r?[C[0]+dx/d*r,C[2]+dz/d*r]:[x,z]};
 const live=()=>G.run&&G.run.fight&&G.run.B&&G.run.B.id==='feng';
 G.GLOW.feng=BLUE;
@@ -49,7 +49,7 @@ MV.feng={L:[
  mv('s',.86,.60,.95,23,44,2.5,{lun:1.6,rev:2,tk:2}),
  mv('bt',.40,.12,.60,12,42,1.5,{shock:{r:2.9,d:12,p:44,sp:16},arc:3.2}),
  mv('zj',.34,.12,.34,15,26,1.7,{lun:1.1})]};
-[['坐骑横扫','椎从右边甩过来，紧跟着还有左边一下。贴着马肚子往他左手边滚'],['坐骑回扫','第一下躲开别急着砍，还有回来的一下'],['坐骑下劈','椎举过头顶就往后退，地上的圈是震开的范围'],['啄','飞廉连啄两下，站到它肚子旁边就啄不到'],['踏','前爪抬起来就快踩了，退出圈子，或者趁它抬脚绕到后腿'],['振翅','翅膀往后收，是要起飞。退开，或者趁它蹲着多砍两刀'],['扫尾','别站在它尾巴后面'],
+[['坐骑横扫','椎从右边甩过来，紧跟着还有左边一下。往后滚开，别贴着飞廉绕'],['坐骑回扫','第一下躲开别急着砍，还有回来的一下'],['坐骑下劈','椎举过头顶就往后退，地上的圈是震开的范围'],['啄','飞廉连啄两下，站到它肚子旁边就啄不到'],['踏','前爪抬起来就快踩了，退出圈子。绕到后腿一样挨震'],['振翅','翅膀往后收，是要起飞。退开，或者趁它蹲着多砍两刀'],['扫尾','别站在它尾巴后面'],
  ['掷楔','楔子插在哪，雷就落在哪。插稳以后可以砍断，雷会找他'],['唤雷','雷按楔子落地的先后一道一道下来，看准哪一根先亮'],['俯冲','地上一道长线就是它的路，往旁边滚。迎着它弹开，它会摔下来'],['坠','他停在你头顶上，圈定住再滚。早滚他会跟着你'],
  ['点名','椎杆平平地举着，有时快有时慢。盯住椎头，亮了才算'],['横椎','扫完还有回来的一下，中间停多久不一定'],['回椎','扫完还有回来的一下，中间停多久不一定'],['举椎','举着不落，是等你先滚'],['下楔','他先把楔子插在你脚前，椎马上就到。往他左手边绕'],['落椎','椎砸在楔子上，雷要晚一拍才到，躲开椎还得再退一步'],['退步掷楔','他往后跳就是要扔楔子，追上去别停'],['跃劈','落点有圈，往前滚，从他底下过去'],['三呼','喊一声，落一道雷，落在你刚才站的地方。别站住'],['大转','转两圈，中间没有空，等他转完'],['连鼓','贴得太久，背后的鼓会一起响，把你震开'],['短楔','左手短楔出得快，后面多半跟着一椎']].forEach(([n,t],i)=>{MV.feng.L[i].nm=n;MV.feng.L[i].tp=t});
 // ---------- what he sounds like. the voice is a voice: two reeds and a mouth that opens
@@ -107,7 +107,9 @@ const hazTick=dt=>{
 // ---------- where the dive will pass
 let lane=null,blob=null;const mkLane=()=>{if(lane)return lane;lane=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{k:{value:0},f:{value:0},L:{value:1},uN:G.U.uN},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform float k,f,L;uniform sampler2D uN;void main(){float x=abs(v.x-.5)*2.,y=1.-v.y,m=y*L;vec2 q=vec2(v.x*.9,m*.055);float n=texture2D(uN,q).r,n2=texture2D(uN,vec2(v.x*3.1,m*.09+.37)).r,n3=texture2D(uN,vec2(m*.13,.71)).r;float wob=(n3-.5)*.10,ex=x+wob;float dry=smoothstep(.34,.60,n2+.16*(1.-smoothstep(0.,.5,abs(ex-.88)/.10)));float ed=smoothstep(.76,.83,ex)*smoothstep(1.,.95,ex)*dry;float run=smoothstep(f+.03,f-.03,y+(n-.5)*.10);float u=m*.62-x*.95*(.8+.5*n3),fq=fract(u),id=floor(u);float vane=smoothstep(.0,.10,fq)*smoothstep(.62+.2*n,.40,fq)*smoothstep(.70,.52,x+.10*sin(id*7.)+wob)*smoothstep(.02,.05,x)*smoothstep(.36,.52,n2+.08);float a=(ed*.95+vane*.50*run+run*.09*smoothstep(1.,.7,x))*(.62+.7*n)*smoothstep(0.,.06,y)*smoothstep(1.,.88,y)*k;gl_FragColor=vec4(vec3(2.4,.40,.15)*a,a*.35);if(a<.004)discard;}'}));lane.renderOrder=4;lane.visible=false;lane.frustumCulled=false;G.scene.add(lane);return lane};
 // where he is over the floor. the moon throws his shadow a long way off
-const under=(a)=>{if(!blob){blob=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{k:{value:0},uN:G.U.uN},vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform float k;uniform sampler2D uN;void main(){float n=texture2D(uN,v*.16+.3).r;float r=length(v*vec2(1.,1.+.9*abs(v.x)));float a=smoothstep(1.,.25,r+(n-.5)*.35)*k;gl_FragColor=vec4(.012,.016,.03,a);if(a<.004)discard;}'}));blob.renderOrder=2;G.scene.add(blob)}const on=a&&a.mtd&&!a.dead&&a.y>Y0+.6&&hyp(a.x-C[0],a.z-C[2])<15.2;blob.visible=!!on;if(on){const h=a.y-Y0;blob.position.set(a.x,Y0+.05,a.z);blob.rotation.y=a.ho.yaw;blob.scale.set(6.2,1,3.6);blob.material.uniforms.k.value=smooth(.6,1.6,h)*.62}};
+const mkBlob=()=>{if(!blob){blob=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{k:{value:0},uN:G.U.uN},vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform float k;uniform sampler2D uN;void main(){float n=texture2D(uN,v*.16+.3).r;float r=length(v*vec2(1.,1.+.9*abs(v.x)));float a=smoothstep(1.,.25,r+(n-.5)*.35)*k;gl_FragColor=vec4(.012,.016,.03,a);if(a<.004)discard;}'}));blob.renderOrder=2;blob.visible=false;G.scene.add(blob)}return blob};
+G.hook('warm',w=>{w.show(pool()[0].m);w.show(mkLane());w.show(mkBlob());w.body('lian',null,1)},'*');
+const under=(a)=>{mkBlob();const on=a&&a.mtd&&!a.dead&&a.y>Y0+.6&&hyp(a.x-C[0],a.z-C[2])<15.2;blob.visible=!!on;if(on){const h=a.y-Y0;blob.position.set(a.x,Y0+.05,a.z);blob.rotation.y=a.ho.yaw;blob.scale.set(6.2,1,3.6);blob.material.uniforms.k.value=smooth(.6,1.6,h)*.62}};
 // ---------- the curse he leaves: thunder that comes half a beat late, for whoever it was meant for
 G.CURSES.thunder={n:'迟雷',c:BLUE,from:'呼名者·皋',up:'弹开、格住或擦着闪开一下，半拍以后雷落在出手的人头上',down:'每次喝息，雷也会找到你刚才站的地方',line:'他喊的是别人的名字。应他的，一直是同一个。'};
 {const h0=G.Actor.prototype.hurt;G.Actor.prototype.hurt=function(d,p,by,dx,dz,o){const pf=this.perf,res0=this.res,r=h0.call(this,d,p,by,dx,dz,o);if(this.isP&&this.curse==='thunder'&&by&&by!==this&&!by.dead&&by.mon&&(r===3||r===5||r===4&&this.gOk&&this.t<.4||r===2&&this.perf&&!pf)&&!(G.time-(this.thT??-9)<2.4)){this.thT=G.time;const me=this;doom(by.x,by.z,.46,{foe:by,by:me,y:by.y,r:1.5,s:.8,v:.7,d:17*(me.b.dmg||1),p:26,c:PALE,free:1})}return r}}
@@ -141,9 +143,9 @@ G.Feng=class extends G.Actor{
   pry(by){const dv=this.mtd&&this.aloft&&this.state==='atk'&&this.mv&&this.mv.rd==='dive';super.pry(by);if(dv&&this.aloft&&this.state!=='broken')this.crash()}
   crack(dx,dz){super.crack(dx,dz);if(lane)lane.visible=false;if(this.mtd){const h=this.ho;this.kx=this.kz=0;h.tv=0;h.dec=20;if(this.aloft){this.aloft=0;h.vy=-2;h.sx=h.sz=0;this.brk+=.5;if(this.ai&&this.ai.fell)this.ai.fell()}}}
   die(by,dx,dz){super.die(by,dx,dz);zaps.length=0;for(const w of WG)if(w.st)offW(w);if(lane)lane.visible=false}
-  begin(m,tag){this.bnd=0;const tf=G.teleFx;if(m.rd==='slam')G.teleFx=()=>null;else if(m.k==='hz')G.teleFx=(x,y,z,...q)=>tf(this.x+Math.sin(this.aim)*2.05,y,this.z+Math.cos(this.aim)*2.05,...q);/* the ring is laid on the paving later, not in the air under him */super.begin(m,tag);G.teleFx=tf;const h=this.ho,p=G.P;this.w8=0;this.lk0=0;this.bs=0;if(m.rd==='slam'||m.rd==='dive')this.sj=null;if(m.hop){const s=Math.sin(this.aim),c=Math.cos(this.aim);this.kx=-s*15;this.kz=-c*15;this.hopT=.36}if(m.rd==='dive'){shriek(this)}}
+  begin(m,tag){this.bnd=0;const tf=G.teleFx;if(m.rd==='slam')G.teleFx=()=>null;/* the ring is laid on the paving later, not in the air under him */super.begin(m,tag);G.teleFx=tf;const h=this.ho,p=G.P;this.w8=0;this.lk0=0;this.bs=0;if(m.rd==='slam'||m.rd==='dive')this.sj=null;if(m.hop){const s=Math.sin(this.aim),c=Math.cos(this.aim);this.kx=-s*15;this.kz=-c*15;this.hopT=.36}if(m.rd==='dive'){shriek(this)}}
   // the ring starts under the hammer, not under his feet
-  shock(d,f,...r){return super.shock(d,this.mv&&this.mv.k==='hz'?2.05:f,...r)}
+  shockAt(m){return m.k==='hz'?2.05:super.shockAt(m)}
   // two of them on you at once is already a good deal: from the saddle he hits a little lighter
   land(t,d,...r){return super.land(t,this.mtd?d*.88:d*.96,...r)}
   // ---- what each saddle move asks of the wind. runs before the common clock so that the two agree
@@ -159,7 +161,7 @@ G.Feng=class extends G.Actor{
       if(x<0){if(u>.52&&!this.lk0){this.lk0=1;this.aimF=Math.atan2(p.x+(p.vx||0)*.12-this.x,p.z+(p.vz||0)*.12-this.z);const L=clamp(Math.min(d+8.5,toRim(this.x,this.z,this.aimF)+.6),8,27);this.dL=L;this.mv={...m,ac:L/18.5+.05};const l=mkLane();l.position.set(this.x+Math.sin(this.aimF)*L*.5,Y0+.06,this.z+Math.cos(this.aimF)*L*.5);l.rotation.y=this.aimF;l.scale.set(2.7,1,L);l.material.uniforms.L.value=L;l.visible=true;l.position.y=Y0+.06}
         if(this.lk0)this.aim=this.aimF;this.steer(this.lk0?this.aimF:ang,u>.6?-2.4:0,4.4);h.dec=9;h.ta=u<.6?3.9:3.2;if(this.lk0&&lane){lane.material.uniforms.k.value=smooth(.52,.66,u)*(.8+.2*Math.sin(G.time*30)*smooth(.8,.95,u));lane.material.uniforms.f.value=smooth(.52,.98,u)}}
       else{this.aim=this.aimF;const T1=this.dL/18.5;if(x<m.ac){h.acc=150;h.tv=18.5;h.ty=this.aimF;const by=(this.dL-8.2)/18.5+.10;if(!this.bnd&&x>by){const f=Math.atan2(C[0]-this.x,C[2]-this.z),q=angDiff(this.aimF,f);this.bnd=Math.abs(q)>.15&&Math.abs(q)<2.6?Math.sign(q):R()<.5?1:-1}if(this.bnd){h.ty=this.aimF+this.bnd*1.35;h.tr=3.4;h.tv=15}h.ta=x<T1*.80?.42:3.0;if(x>T1*.80)h.ak=2.4;this.graze(dt);if(lane)lane.material.uniforms.k.value=Math.max(0,1-x/.35)}else{h.tv=7;h.dec=13;h.ta=3.6;h.ak=2.6;if(lane)lane.visible=false}}}
-    else if(m.rd==='slam'){const tx=p.x,tz=p.z;if(x<0){h.ta=4.2;h.ak=3.2;if(u<.66){const k=1-Math.exp(-5.2*dt);h.tv=0;h.ty=ang;h.tr=3;this.x+=(tx-this.x)*k;this.z+=(tz-this.z)*k;if(d<1)h.ty=h.yaw}else{if(!this.lk0){this.lk0=1;h.tv=0;h.v=0;[this.x,this.z]=inside(this.x,this.z,13.2);G.teleFx(this.x,Y0,this.z,m.shock.r,this.wt-this.t)}h.ty=h.yaw;const f=(this.wt-this.t);if(f<.24){h.ak=30;h.ta=4.2*smooth(0,.24,f)}else h.ta=4.7}}
+    else if(m.rd==='slam'){const tx=p.x,tz=p.z;if(x<0){h.ta=4.2;h.ak=3.2;if(u<.66){const k=1-Math.exp(-5.2*dt);h.tv=0;h.ty=ang;h.tr=3;this.x+=(tx-this.x)*k;this.z+=(tz-this.z)*k;if(d<1)h.ty=h.yaw}else{if(!this.lk0){this.lk0=1;h.tv=0;h.v=0;[this.x,this.z]=inside(this.x,this.z,13.2);this.ringOn(m,this.wt-this.t,Y0)}h.ty=h.yaw;const f=(this.wt-this.t);if(f<.24){h.ak=30;h.ta=4.2*smooth(0,.24,f)}else h.ta=4.7}}
       else if(this.aloft){this.settle();G.dust(this.x,Y0,this.z,24,5,1.2);G.shakeAt(this,.8);G.sfx&&G.sfx.smash&&G.sfx.smash(this)}else{h.tv=0;h.ty=h.yaw}}}
   // wings and claws at the height of a man's chest
   graze(dt){const h=this.ho,m=this.mv,s=Math.sin(h.yaw),c=Math.cos(h.yaw),p=G.P;if(R()<dt*60)G.dust(this.x-s*1.5,Y0,this.z-c*1.5,3,3.4,.8);
@@ -254,7 +256,7 @@ G.MINDS.feng=class{
   tick(dt){const a=this.a,h=a.ho;if(a.dead){if(lane)lane.visible=false;return}
     if(!G.run||!G.run.fight||G.run.boss!==a){still(a);h.tv=0;return}
     if(!this.wk){this.wake(dt);return}
-    this.cd-=dt;const s=see(a);if(a.state==='act'&&a.sh!=null&&a.sh<4){a.shedTick(dt);return}
+    if(a.mtd||a.state==='free')this.cd-=dt;const s=see(a);if(a.state==='act'&&a.sh!=null&&a.sh<4){a.shedTick(dt);return}
     if(s.t.dead){still(a);h.tv=0;this.q.length=0;if(a.aloft&&a.state==='free'){h.ta=3.4;a.steer(s.ang,0,2)}return}
     a.mtd?(a.aloft?this.air(dt,s):this.ground(dt,s)):this.foot(dt,s)}
   // ---- in the saddle, on the floor. this is when he can be reached, so this is most of it
@@ -312,7 +314,7 @@ if(G.VIC)G.VIC.feng={open:(t,x)=>[x.mtd?M0:F0,9],
   if(fin){const y=x.y+(x.mtd?3.2:2.1);G.after(.09,()=>{skyBolt(x.x,x.z,1.05,y-.25);thunder(x,1.2);G.light(x.x,y+1.5,x.z,BLUE,15,.6,2.6);G.shake(.5);G.burst(x.x,y,x.z,30,8,BLUE,{life:.6,size:.15,kind:3});G.crack(x.x,x.y,x.z,3,PALE)})}},
  tick(x,t,H,dt){if(t>H[H.length-1][0]&&R()<dt*60){x.rig.world(1,(R()-.5)*.5,R()*.6,(R()-.5)*.4,V);G.spark(V.x,V.y,V.z,(R()-.5)*3,(R()-.2)*3,(R()-.5)*3,.25,.10,BLUE,3)}}};
 // ---------- where he stands, and what he leaves
-G.BOSSES.feng={id:'feng',ord:3.5,k:'feng',x:-35,y:26,z:-62,yaw:0,c:[-35,-56],sr:12.6,qr:18.4,in:[-26.1,26,-46.6,-2.38],back:[-17,21,-37],curse:'thunder',line:'他喊了太久，回应他的只有雷',word:'三声喊完，没有应',down:'风停了，名字落回地上',rem:[-35,26,-56],lazy:1,view:'ride',cut:[-35,-56,16.3],
-  due:(M,p)=>M.R.boss.mu&&hyp(p.x+35,p.z+56)<52};
-if(!G.winds.some(w=>w.b==='feng'))G.winds.push({b:'feng',x:-24.3,y:26,z:-44.7,a:.76,w:4.4,go:1,c:1});
+G.BOSSES.feng={id:'feng',ord:3.5,k:'feng',x:-44,y:30,z:-92,yaw:0,c:[-44,-86],sr:12.6,qr:18.4,in:[-38.7,30,-74.3,-2.72],back:[-28.5,25.5,-52.5],curse:'thunder',line:'他喊了太久，回应他的只有雷',word:'三声喊完，没有应',down:'风停了，名字落回地上',rem:[-44,30,-86],lazy:1,view:'ride',cut:[-44,-86,16.3],
+  due:(M,p)=>M.R.boss.mu&&hyp(p.x-C[0],p.z-C[2])<57};
+if(!G.winds.some(w=>w.b==='feng')){const{head:H,a}=G.ZHAO_WAY;G.winds.push({b:'feng',x:H[0]-Math.cos(a)*.4,y:H[1],z:H[2]-Math.sin(a)*.4,a:PI/2-a,w:4.4,go:1,c:1})}
 }

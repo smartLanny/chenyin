@@ -14,7 +14,7 @@ G.ext.floors.push(({rect,circ,seg,AREAS})=>{
   AREAS.yi={n:'义庄',fl:12,wall:STONE,pave:0x8a8376,c:0};AREAS.reed={n:'苇桥',fl:4,wall:0x6f6a58,pave:0x7d7058,c:0};
   seg('yi',-4,0,81.4,-4,1,85.2,5);rect('yi',-4,1,92,19,14);seg('yi',-4,1,98.8,-4,.4,106,3);circ('yi',-4,.4,109,3.4);
   // up to the dyers past the washing stage
-  seg('dyers',5.4,1,92,27,1,84,3.2);rect('dyers',29.5,1,81.5,6.5,7);seg('dyers',30,1,78.1,31,3,62.4,3.2);rect('dyers',31,3,58,8,9);seg('dyers',...W0,...W1,3.2);rect('dyers',NICHE.x,NICHE.y,NICHE.z,2.4,2.6,{nd:1});
+  seg('dyers',5.4,1,92,27,1,84,3.2);rect('dyers',29.5,1,81.5,6.5,7);seg('dyers',30,1,78.1,31,3,62.4,3.2);rect('dyers',31,3,58,8,9,{redo:1});seg('dyers',...W0,...W1,3.2);rect('dyers',NICHE.x,NICHE.y,NICHE.z,2.4,2.6,{nd:1});
   // over the reeds to the works
   seg('reed',Q.x,1,Q.z,Q.ex,1,Q.ez,2.3,{nd:1});rect('reed',-36,1,87,5.6,5.6,{nd:1});seg('reed',-36.2,1,84.3,-38.6,1,65.8,2.6,{nd:1});
   for(const r of RAFTS){const[a,b]=on(RAFT[0],r.s*.9),[c,d]=on(RAFT[0],r.s*(RAFT[1]-1));seg('reed',a,1,b,c,1,d,1.1,{nd:1});circ('reed',r.x,1,r.z,1.7,{nd:1})}});
@@ -109,8 +109,8 @@ G.ext.build.push(({k,R,post,candles,rubble,tree,terr})=>{
       const e=-r.s;for(const[x,z]of[[1.55*e,-1.4],[1.55*e,1.4]])k.cyl(x,0,z,.05,.04,2.7,6,WOOD,4,o);k.quad(...(e>0?[[1.6,.2,1.4],[1.6,.2,-1.4],[1.6,2.5,-1.4],[1.6,2.5,1.4]]:[[-1.6,.2,-1.4],[-1.6,.2,1.4],[-1.6,2.5,1.4],[-1.6,2.5,-1.4]]),k.col(0xb9b09a,.04),7);k.rnd(); // One sheet, facing up so that it casts. The spare draw keeps the colour sequence.
       k.quad([-.75+e*.95,2.75,-1.7],[-.75+e*.95,2.75,1.7],[.75+e*.95,2.5,1.7],[.75+e*.95,2.5,-1.7],k.col(REED,.06),7);
       lantern(1.35*e,1.75,1.3,1,0x8fd68a);lantern(1.35*e,1.75,-1.3,.8,0x8fd68a)})}
-  // reeds, thick where the water is shallow
-  const reed=(x,z,n,h)=>{const g=Math.max(-3.4,terr(x,z)-.2);for(let i=0;i<n;i++){const a=R()*TAU,q=R()*.7,b=h*(.65+R()*.5),px=x+Math.cos(a)*q,pz=z+Math.sin(a)*q,l=.15+R()*.4;k.tube([[px,g,pz],[px+Math.cos(a)*l*.3,g+b*.6,pz+Math.sin(a)*l*.3],[px+Math.cos(a)*l,g+b,pz+Math.sin(a)*l]],.028,3,[REED,0x7c8a5e,0xa0925c][i%3],10,{rf:t=>1-t*.7,sway:t=>t*.3});if(i%3===0)k.lathe(px+Math.cos(a)*l,g+b-.05,pz+Math.sin(a)*l,[[.02,0],[.05,.08],[.045,.3],[.01,.38]],5,0x6b4c34,10,{cap:false})}};
+  // reeds, thick where the water is shallow. rooted half a metre down: the bank is coarser than terr() and a few hung over it
+  const reed=(x,z,n,h)=>{const g=Math.max(-3.4,terr(x,z)-.2);for(let i=0;i<n;i++){const a=R()*TAU,q=R()*.7,b=h*(.65+R()*.5),px=x+Math.cos(a)*q,pz=z+Math.sin(a)*q,l=.15+R()*.4;k.tube([[px,g-.5,pz],[px+Math.cos(a)*l*.3,g+b*.6,pz+Math.sin(a)*l*.3],[px+Math.cos(a)*l,g+b,pz+Math.sin(a)*l]],.028,3,[REED,0x7c8a5e,0xa0925c][i%3],10,{rf:t=>1-t*.7,sway:t=>t*.3});if(i%3===0)k.lathe(px+Math.cos(a)*l,g+b-.05,pz+Math.sin(a)*l,[[.02,0],[.05,.08],[.045,.3],[.01,.38]],5,0x6b4c34,10,{cap:false})}};
   for(let i=0;i<34;i++){const t=1.5+R()*18,s=(R()<.5?-1:1)*(t>RAFT[0]?6.4+R()*4:2.4+R()*6.5);if(RAFTS.some(r=>hyp(on(t,s)[0]-r.x,on(t,s)[1]-r.z)<3.1)||Math.abs(t-RAFT[0])<1.5&&Math.abs(s)<5)continue;const[x,z]=on(t,s);if(x>-14.6&&Math.abs(z-92)<8)continue;reed(x,z,7,3.6+R()*1.5)}
   for(let i=0;i<26;i++){const t=R(),s=(R()<.5?-1:1)*(2.4+R()*4),x=lerp(-36.2,-38.4,t)+s,z=lerp(83,69,t);if(z<72&&x>-36)continue;reed(x,z,7,3.6+R()*1.4)}
   // what the bridge has already done to others: reed darts standing in the boards from both sides, a box dragged up as cover and left

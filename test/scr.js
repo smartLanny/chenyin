@@ -1,6 +1,6 @@
 // every page of the interface at a given size. node test/scr.js <out> <w>x<h>[,<w>x<h>] [pages] ; DESK=1 a computer with a mouse, KEY=1 a key was pressed
 const{start}=require('./n');(async()=>{const[out,sz,pg]=process.argv.slice(2);const all='title,select,how,settings,rush,hud,fight,boss,pause,map,bell,pack,curse,moves,talk,dead'.split(',');const want=pg?pg.split(','):all;
-for(const z of sz.split(',')){const[w,h]=z.split('x').map(Number);const r=await start({w,h,desk:!!process.env.DESK});const errs=[];(r.p||r).on('pageerror',e=>errs.push(String(e).slice(0,200)));
+for(const z of sz.split(',')){want.game=0;const[w,h]=z.split('x').map(Number);const r=await start({w,h,desk:!!process.env.DESK});const errs=[];(r.p||r).on('pageerror',e=>errs.push(String(e).slice(0,200)));
  await r.ev(()=>{G.sv.q=2;G.applyQ()});
  const key=async()=>{if(process.env.KEY){await r.p.keyboard.press('ShiftRight');await r.ev(()=>G.desk&&G.desk.test&&G.desk.test())}};await key();const n=[];const sh=async f=>{await r.run(.4);if(f==='boss')await r.ev(()=>{const e=document.getElementById('bossb');e.classList.add('on');e.firstElementChild.textContent='执礼·衡';for(const q of e.querySelectorAll('.bar i'))q.style.transform='scaleX(.7)';e.getAnimations().forEach(a=>a.finish())});await r.shot(out+'_'+w+'_'+f);n.push(out+'_'+w+'_'+f)};
  const clr=()=>r.ev(()=>{const s=document.getElementById('scr');if(G.mode==='game'){G.ui.close()}else{s.classList.remove('on');s.innerHTML=''}});
@@ -10,7 +10,7 @@ for(const z of sz.split(',')){const[w,h]=z.split('x').map(Number);const r=await 
   else if(f==='rush')await r.ev(()=>G.ui.rushMenu());
   else if(f==='how'&&!want.game)await r.ev(()=>G.ui.how(G.ui.title));
   else if(f==='settings'&&!want.game)await r.ev(()=>G.ui.settings(G.ui.title));
-  else{if(!want.game){want.game=1;await r.go(process.env.WHO||'xun',{tut:99,gate:true,bells:{yi:1,quay:1,market:1,hub:1},bell:'hub',boss:{mu:1,hounds:1,heng:1},doors:{lang:1,basket:1},souls:900,inv:['nail','hemp','coin'],curses:['eye'],seen:['ridge','gallery','choir','tower']});await r.run(4)}
+  else{if(!want.game){want.game=1;await r.go(process.env.WHO||'xun',{tut:99,gate:true,bells:{yi:1,quay:1,market:1,hub:1},bell:'hub',boss:{mu:1,hounds:1,heng:1},doors:{lang:1,basket:1},souls:900,inv:['nail','hemp','coin'],curses:['eye'],all:1});await r.run(4)}
    if(f==='hud'){await clr();await r.run(2)}
    if(f==='fight'){await clr();await r.ev(()=>{const p=G.P,m=G.actors.find(a=>a.mon&&!a.boss&&!a.dead&&!a.def.quad);m.x=p.x+Math.sin(p.yaw)*3;m.z=p.z+Math.cos(p.yaw)*3;m.y=p.y;m.barT=9;G.setLock(m);G.ui.item(G.ITEMS.hemp);const h=document.getElementById('hint')});await r.run(.5)}
    if(f==='boss'){await clr();await r.run(.05)}

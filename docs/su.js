@@ -66,7 +66,7 @@ const RM=[
  {id:2,re:4.2,at:.15,wu:1.1,ac:2.3,rc:1.7,d:22,p:44,nm:'走马灯',tp:'它转起来的时候，贴着衣摆反而打不到。转完要晕一会儿'},
  {id:3,re:2,at:.09,wu:1.55,ac:.12,rc:2.2,d:36,p:70,nm:'罩',tp:'它一升上去就看地上的圈，圈不动了再滚开。落下来以后随便打'},
  {id:4,re:4.2,at:.03,wu:.80,ac:.26,rc:.8,d:24,p:42,nm:'穿针',tp:'衣襟上先鼓起一点红，针就从那里出来。往旁边躲'},
- {id:5,re:12,at:.5,wu:.70,ac:3.0,rc:.8,d:18,p:30,nm:'落针',tp:'天上落七根针，两下，两下，三下。一直往一个方向跑就行'},
+ {id:5,re:12,at:.5,wu:.70,ac:3.0,rc:.8,d:18,p:30,nm:'落针',tp:'天上落七根针，两下，两下，三下。绕着小圈跑，别走直线'},
  {id:6,re:3,at:.1,wu:.72,ac:.16,rc:.9,d:22,p:44,nm:'抖',tp:'衣摆往里一收，就要抖开了，退出三步'}];
 G.RMOVES=RM;
 // ---------- needles that are not in anybody's hand
@@ -79,7 +79,7 @@ G.Su=class extends G.Actor{
   get poM(){return this.wr?230:this.def.po}
   reset(x,y,z,yaw){const f=!this.robe;if(f){this.robe=new G.Robe();const mk=()=>{const m=new T.Mesh(G.needleGeo(),G.fadeMat());m.castShadow=true;m.frustumCulled=false;m.visible=false;G.scene.add(m);return m};this.nd=mk();this.sn=mk();npool()}
     super.reset(x,y,z,yaw);this.hpS=this.hpM;this.wr=1;this.hpM=Math.round(1050*(this.hpK||1));this.hp=this.hpM;this.duel=false;this.floor=1;this.r=1.05;this.name='百衣';this.flyP=null;this.th=0;this.thF=0;this.nf=null;this.sh=0;this.shN=0;this.stb=null;this.lkY=2.9;this.hide=1;this.mk=null;
-    const R=this.robe;R.set(x,y,z,yaw);R.cols=[];for(const n of NP)n.on=0,n.m.visible=false;for(let i=0;i<60;i++)R.step(1/60);this.mesh.visible=false;return this}
+    const R=this.robe;R.set(x,y,z,yaw);R.cols=[];for(const n of NP)n.on=0,n.m.visible=false;if(!f)for(let i=0;i<60;i++)R.step(1/60);/* the cloth settles where it is put, not when it is made */this.mesh.visible=false;return this}
   remove(){super.remove();if(this.robe){this.robe.remove();G.scene.remove(this.nd);G.scene.remove(this.sn);this.robe=null}for(const n of NP)n.on=0,n.m.visible=false}
   begin(m,tag){if(!this.wr){super.begin(m,tag);return}this.mv=this.lm=m;this.state='atk';this.t=0;this.did=0;this.vol=0;this.tele=0;this.sp=1;this.wt=m.wu*(this.ai.pace||1);this.atkN=(this.atkN||0)+1;this.hit=new Set();this.tg=G.P;this.sw=0;this.aim=Math.atan2(G.P.x-this.x,G.P.z-this.z);G.sfx&&G.sfx.wind(this,m)}
   strike(o,d,p,x,z,q={}){const dx=o.x-x,dz=o.z-z,l=hyp(dx,dz)||1;return this.land(o,d,p,dx/l,dz/l,null,{dir:[dx/l,0,dz/l],...q})}

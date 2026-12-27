@@ -12,6 +12,7 @@ const beamMk=()=>{if(beam)return;beam=new T.Group();beam.visible=false;G.scene.a
   const fs='varying vec2 v;uniform float k,uT;void main(){float w=abs(v.x-.5)*2.;float a=smoothstep(0.,.03,v.y)*smoothstep(1.,.92,v.y);float c=exp(-w*w*26.),h=exp(-w*w*5.);vec3 q=vec3(2.6,2.2,1.5)*c+vec3(2.4,.5,.16)*h*.8;gl_FragColor=vec4(q*a*k,1.);}',fv='varying vec2 v;uniform float k,uT;void main(){float a=smoothstep(0.,.02,v.x)*smoothstep(1.,.94,v.x);float s=.75+.25*sin(v.x*60.-uT*40.);float g=exp(-v.y*3.4);gl_FragColor=vec4((vec3(2.5,1.9,1.1)*g*g+vec3(1.7,.42,.14)*g)*a*s*k*.8,1.);}';
   const fl=mk(0,fs);fl.rotation.x=-PI/2;fl.removeFromParent();const vt=mk(0,fv);vt.removeFromParent();fl.visible=vt.visible=true;const ry=mk(0,fs.replace('c=exp(-w*w*26.),h=exp(-w*w*5.)','c=exp(-w*w*30.),h=exp(-w*w*6.)').replace('smoothstep(1.,.92,v.y)','(1.-v.y*.7)*smoothstep(1.,.9,v.y)'));ry.removeFromParent();ry.visible=true;beam.ry=ry;beam.add(fl,vt,ry);beam.fl=fl;beam.vt=vt;
   warn=mk(0,'varying vec2 v;uniform float k,uT;void main(){float w=abs(v.x-.5)*2.;float a=smoothstep(0.,.03,v.y)*smoothstep(1.,.8,v.y);gl_FragColor=vec4(vec3(2.4,.45,.16)*a*k*exp(-w*w*8.),1.);}');warn.rotation.x=-PI/2;warn.rotation.order='YXZ'};
+G.hook('warm',w=>{beamMk();w.show(beam);w.show(warn)},'*');
 // how far the light gets before a post, a wall or the edge of a floor stops it
 const reach=(x,y,z,a,L=15)=>{const s=Math.sin(a),c=Math.cos(a);let g=y;for(let d=1;d<L;d+=.3){const px=x+s*d,pz=z+c*d;if(G.solid(px,g+1.2,pz)||d>1.4&&G.blocked(px,pz,g,.02))return d;const q=G.ground(px,pz,g,.8,1.6);if(q!==null)g=q}return L};
 G.eyeWarn=(a,u)=>{beamMk();const L=reach(a.x,a.y,a.z,a.aim);warn.visible=true;warn.position.set(a.x,a.y+.09,a.z);warn.rotation.set(-PI/2,a.aim+PI,0);warn.scale.set(.1+.32*(1-u),L,1);warn.material.uniforms.k.value=.35+1.1*u*u;return L};
@@ -54,7 +55,7 @@ class Heng{
     const near=this.cd<.35?2.1:3.5;if(s.e>near+.5){a.mx=s.ux;a.mz=s.uz}else{const b=s.e<near-1?-.7:0;a.mx=s.uz*this.st*.5+s.ux*b;a.mz=-s.ux*this.st*.5+s.uz*b;if(R()<dt*.35)this.st*=-1}}
 }
 // ---------- 守闸二郎. he is already coming down when you step in; two dogs, one clock between the three of them
-const POSTS=[[19.3,15.5],[29.6,6]];
+const POSTS=[[58.3,16.5],[68.6,7]];
 class Er{
   constructor(a){this.a=a;this.q=[];this.reset()}
   reset(){this.cd=1.4;this.q.length=0;this.open=0;this.grief=0;this.last=-1;this.n=0;this.imp=[];this.a.eyeO=0}
@@ -67,7 +68,7 @@ class Er{
   kinDown(v){if(v.id==='xiao'){this.grief=1;G.ui.toast('哮天倒下了')}}
   // the blade goes into a lamp post and stays there
   landed(m){if(m.k!=='o')return;const a=this.a,L=m.re*a.s+.2,s=Math.sin(a.aim),c=Math.cos(a.aim);for(const[x,z]of POSTS){const dx=x-a.x,dz=z-a.z,f=dx*s+dz*c,l=Math.abs(dx*c-dz*s);if(f>.2&&f<L&&l<.55){const mv=a.mv;a.state='reel';a.t=-.7;a.wedge=1;a.mv=null;a.trail.on=false;this.q.length=0;a.po+=50;a.poT=5;G.burst(x,a.y+1.7,z,26,7,[2.2,1.4,.6],{life:.5,size:.12});G.sfx&&G.sfx.block(a);G.ui.word('卡刀');G.shakeAt(a,.35);if(a.po>=a.poM){a.wedge=0;a.crack()}return}}}
-  tick(dt){const a=this.a;if(a.dead)return;this.cd-=dt;const m=a.mv;
+  tick(dt){const a=this.a;if(a.dead)return;if(a.state==='free')this.cd-=dt;const m=a.mv;
     if(a.state==='atk'&&m.eye){const u=a.t/a.wt;if(u<1){if(u>.22)G.eyeWarn(a,clamp((u-.22)/.78));if(a.vis&&u>.1){a.rig.world(2,0,.13,.15,V);G.spark(V.x,V.y,V.z,0,0,0,.05,.2+.9*u,[2.4,1.1,.4],0)}this.shot=0}else{if(!this.shot){this.shot=1;this.bl=G.eyeFire(a);this.bh=0}const p=G.P,dx=p.x-a.x,dz=p.z-a.z,s=Math.sin(a.aim),c=Math.cos(a.aim),f=dx*s+dz*c,l=Math.abs(dx*c-dz*s);if(!this.bh&&a.t<a.wt+.3&&f>.2&&f<this.bl+.3&&l<.42+p.r&&Math.abs(p.y-a.y)<1.6){this.bh=1;a.land(p,34,54,s,c,null,{proj:1})}}}else if(!(m&&m.eye)&&a.state!=='atk')warn&&(warn.visible=false);
     if(a.state!=='free'){still(a);return}if(!inFight(a)){still(a);a.faceT=a.homeYaw;return}
     const s=see(a),t=s.t;if(t.dead){still(a);return}a.faceT=s.ang;

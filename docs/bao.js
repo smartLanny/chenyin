@@ -2,7 +2,7 @@
 'use strict';
 {
 const T=THREE,SEAT=G.TITAN.SEAT,X0=SEAT[0],Y0=SEAT[1],Z0=SEAT[2],R=Math.random,A0=V3(),A1=V3(),BR=[2.1,1.5,.6],EM=[2.6,1.05,.32],HOT=[2.6,.42,.16],ICE=[.5,1.2,2.4];
-const DN=V3(0,-1,0),CX=0,CZ=-83,RAD=12.6;
+const DN=V3(0,-1,0),CX=0,CZ=-131,RAD=12.6;
 // ---------- marks on the floor that are not circles, walls of sound, and bells that fall
 let fans=null,walls=null,bells=null;
 const mk=()=>{if(fans)return;const sc=G.scene;fans=[];walls=[];bells=[];
@@ -17,6 +17,7 @@ const mk=()=>{if(fans)return;const sc=G.scene;fans=[];walls=[];bells=[];
 const fan=(md,a,life,c)=>{mk();const F=fans.find(f=>!f.on)||fans[0];F.b=md===2;F.on=1;F.t=0;F.l=life;F.c=c;const u=F.m.material.uniforms;u.md.value=md;u.a.value.set(...a);u.c.value.set(...c);u.f.value=0;F.m.position.set(md?CX:X0,Y0+.1,md?CZ:Z0+2);F.m.visible=true;return F};
 const wall=(a,s,c)=>{mk();const W=walls.find(w=>!w.s)||walls[0];W.s=s;W.m.material.uniforms.c.value.set(...c);W.m.position.set(s.x,Y0+.02,s.z);W.m.visible=true};
 let cone=null,cT=0;const puff=(s,c)=>{if(!cone){cone=new T.Mesh(new T.CylinderGeometry(.09,1,1,40,8,true).translate(0,-.5,0),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{c:{value:V3()},k:{value:0},uT:G.U.uT,uN:G.U.uN},vertexShader:'varying vec2 v;varying float e;void main(){v=uv;vec4 p=modelMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelMatrix)*vec3(position.x,0.,position.z));e=abs(dot(n,normalize(cameraPosition-p.xyz)));gl_Position=projectionMatrix*viewMatrix*p;}',fragmentShader:'varying vec2 v;varying float e;uniform vec3 c;uniform float k,uT;uniform sampler2D uN;void main(){float n=texture2D(uN,vec2(v.x*3.,v.y*.5+uT*1.3)).r*.65+texture2D(uN,vec2(v.x*7.,v.y*1.1+uT*2.1)).r*.45;float a=smoothstep(.38,.85,n)*smoothstep(0.,.3,v.y)*smoothstep(1.,.93,v.y)*smoothstep(.05,.8,e);gl_FragColor=vec4(c*a*k,1.);}'}));cone.frustumCulled=false;cone.renderOrder=5;G.scene.add(cone)}cone.s=s;cT=.95;cone.visible=true;cone.material.uniforms.c.value.set(...c)};
+G.hook('warm',w=>{mk();if(!cone){puff({x:0},[1,1,1]);cT=0;cone.visible=false}w.show(fans[0].m);w.show(walls[0].m);w.show(cone);w.skin('bao',m=>{m.alphaToCoverage=true})},'*');
 const dropBell=(a,x,z,T1,D)=>{mk();const b=bells.find(q=>!q.on);if(!b)return;b.on=1;b.t=0;b.T=T1;b.x=x;b.z=z;b.D=D;b.r=R()*6;b.m.visible=true;b.m.material.uniforms.uFade.value=1;G.teleFx(x,Y0,z,1.75,T1)};
 G.clearBao=()=>{if(cone){cone.visible=false;cT=0}if(!fans)return;for(const f of fans){f.on=0;f.m.visible=false}for(const w of walls){w.s=null;w.m.visible=false}for(const b of bells){b.on=0;b.m.visible=false}};
 const tools=(a,dt)=>{if(!fans)return;
@@ -63,7 +64,7 @@ G.Titan=class extends G.Actor{
 const m=(id,nm,tp,wu,ac,rc,d,p,o={})=>Object.assign({k:'titan',id,nm,tp,wu,ac,rc,d,p,st:0,re:0,far:99},o);
 const L=[
  m('tap','点名','五根手指往下一插，圈缩满的那一下弹开，或者往旁边躲。他点两下三下，最后总有一下重的',.86,.1,.55,20,30,{lk:.16}),
- m('palm','覆掌','巴掌落下来以前会停一停。圈缩满再躲，然后去砍那只手',1.12,.12,1.75,33,62,{big:1,lk:.5}),
+ m('palm','覆掌','巴掌落下来以前会停一停。圈缩满再躲，然后去砍那只手。他抬头以后，巴掌落地还会震开一圈',1.12,.12,1.75,33,62,{big:1,lk:.5}),
  m('wipe','抹','袖子贴着地扫过来。朝着手滚过去，或者贴着钟站，他扫不到怀里',1.12,.62,1.5,30,56,{lk:.3}),
  m('wipe2','回抹','扫过去的手还会扫回来，别急着上',.55,.6,1.7,30,56,{}),
  m('knock','额钟','他拿额头撞钟。一圈一圈的声浪，等它到脚边再滚过去。撞完钟还在响，这时候砍钟最疼',1.3,.1,2.5,24,36,{big:1}),
@@ -71,7 +72,7 @@ const L=[
  m('head','探首','头扬起来就是要砸下来。最后一刻往旁边滚，头要过一会儿才抬得起来，那是最软的地方',1.25,.14,2.3,44,74,{big:1}),
  m('slam','摔钟','他把钟举过头顶。落地那一圈躲过去，后面还有两圈',1.75,.14,2.7,30,60,{big:1}),
  m('breath','吹为冬','他先吹一半，再呼另一半。地上哪边亮，就往另一边跑',1.35,1.95,1.1,30,40,{}),
- m('rain','落名','钟从天上掉下来，掉在你站过的地方。一直走，别停',.7,.1,.6,20,24,{lk:.1})];
+ m('rain','落名','钟从天上掉下来，一半掉在脚下，一半掉在你前面。绕着小圈走，别停',.7,.1,.6,20,24,{lk:.1})];
 G.MOVES.bao={L};const ID={};L.forEach((q,i)=>ID[q.id]=i);
 const P1=[['tap','tap','palm'],['palm'],['wipe'],['tap','wipe'],['knock'],['palm','palm']],P2=[['tap','tap','tap','head'],['wipe','wipe2'],['head'],['slam'],['breath'],['rain','tap','tap','palm'],['palm','wipe'],['knock','head'],['rain','breath']];
 const lx=x=>x-X0,lz=z=>z-Z0;
@@ -110,7 +111,7 @@ G.MINDS.bao=class{
       if(t<w-lead){const[x,z]=this.zone(ey.x+(ey.vx||0)*.12,ey.z+(ey.vz||0)*.12);this.tx=x;this.tz=z;this.fx.m.position.x=x;this.fx.m.position.z=z;if(t>w*.5){const H=r.H[i];H.to.x=damp(H.to.x,lx(x)*(tap?1:1.05),9,dt);H.to.z=damp(H.to.z,lz(z)-(tap?1.2:4.2),9,dt)}}
       if(on(w-lead)){const H=r.H[i];H.w=null;H.k=9;H.to.y+=1.3}
       if(on(w-D)){const x=lx(this.tx),z=lz(this.tz);r.H[i].w=null;if(tap)r.go(i,x,4.25,z-.15,D,{d:[0,-1,.06],f:[0,.06,1],c:0,e:EASE.i});else this.flat(i,x,z,D,EASE.i);r.leanT=[tap?.4:.5,x*.035,0];r.lk=16}
-      if(on(w)){r.H[i].k=8;this.dn[i]=tap?.5:M.rc+.3;this.boomAt(this.tx,this.tz,tap?1.7:2.75,tap);if(!p.dead&&hyp(p.x-this.tx,p.z-this.tz)<(tap?1.7:2.75)+p.r*.6)a.strike(p,M.d,M.p,this.tx,this.tz);if(!tap&&this.two&&a.state==='atk')this.wave(this.tx,this.tz,7.5,12,24,10)}}
+      if(on(w)){r.H[i].k=8;this.dn[i]=tap?.5:M.rc+.3;this.boomAt(this.tx,this.tz,tap?1.7:2.75,tap);if(!p.dead&&hyp(p.x-this.tx,p.z-this.tz)<(tap?1.7:2.75)+p.r*.6)a.strike(p,M.d,M.p,a.x,a.z);if(!tap&&this.two&&a.state==='atk')this.wave(this.tx,this.tz,7.5,12,24,10)}}
     else if(id==='wipe'||id==='wipe2'){const i=this.act;if(t<w&&t>w-.3){const k=(t-w+.3)/.3;r.H[i].to.x=Math.sin(this.a0*(1+.06*k))*14.6}
       if(t>=w&&L0<w+M.ac){const u=clamp((t-w)/M.ac),e=u*u*(3-2*u)*.6+u*.4,an=lerp(this.a0,this.a1,e),H=r.H[i];H.w=null;H.k=60;H.to.set(Math.sin(an)*14.6,1.0,2+Math.cos(an)*14.6);H.dt.set(Math.sin(an),-.03,Math.cos(an)).normalize();H.ft.set(this.sw,.25,-.1).normalize();r.leanT=[.46,-this.sw*.35*(u*2-1),0];r.lk=12;r.j=.03;this.dn[i]=0;
         const x=p.x-X0,z=p.z-Z0-2,pr=hyp(x,z),pa=Math.atan2(x,z),h=1.5/Math.max(pr,1),lo=Math.min(this.w0,an)-h,hi=Math.max(this.w0,an)+h;if(!a.hit.has(p)&&!p.dead&&pr>7.6&&pr<19&&pa>lo&&pa<hi){a.hit.add(p);const c=Math.cos(an),s=Math.sin(an);const gx=-this.sw*c+Math.sin(pa)*1.7,gz=this.sw*s+Math.cos(pa)*1.7,gl=hyp(gx,gz);a.land(p,M.d,M.p,gx/gl,gz/gl,null,{dir:[-this.sw*c,0,this.sw*s]})}
@@ -123,7 +124,7 @@ G.MINDS.bao=class{
       if(on(w-.36)){r.no.y+=0;r.head(r.no.x,r.no.y+1.1,r.no.z-1.2,.22,EASE.o)}
       if(on(w-.14)){const x=lx(this.tx),z=lz(this.tz)-2.3;r.leanT=[.34,x*.03,0];r.lk=20;r.hdT=[.04,x*.012,r.side*.12];r.hk=24;r.nw={a:r.no.clone(),b:V3(x-r.nb.x,.9-r.nb.y,z-r.nb.z),t:0,T:.14,e:EASE.i};this.hw=[x,z]}
       if(t>w-.05&&t<w+M.rc-.5&&this.hw&&!r.nw){r.no.set(this.hw[0]-r.nb.x,.9-r.nb.y+.06*Math.sin(t*3),this.hw[1]-r.nb.z)}
-      if(on(w)){this.hdn=M.rc-.35;this.boomAt(this.tx,this.tz,2.9);if(!p.dead&&hyp(p.x-this.tx,p.z-this.tz)<2.9+p.r*.6)a.strike(p,M.d,M.p,this.tx,this.tz-1);G.burst(this.tx,Y0+4.5,this.tz-2,24,5,[2.3,1.1,.3],{life:1,size:.12,up:1,g:4})}
+      if(on(w)){this.hdn=M.rc-.35;this.boomAt(this.tx,this.tz,2.9);if(!p.dead&&hyp(p.x-this.tx,p.z-this.tz)<2.9+p.r*.6)a.strike(p,M.d,M.p,a.x,a.z);G.burst(this.tx,Y0+4.5,this.tz-2,24,5,[2.3,1.1,.3],{life:1,size:.12,up:1,g:4})}
       if(on(w+M.rc-.5)){this.hdn=0;this.hw=null;r.head(0,.7,3.0,.9);r.hdT=[.05,0,0];r.hk=3;r.side=0}}
     else if(id==='slam'){if(on(.42)){for(let i=0;i<2;i++){const H=r.H[i],q=i?-1:1;H.w=null}r.leanT=[-.2,0,0]}
       if(t>.42&&t<w-.14){const u=EASE.io(clamp((t-.42)/(w-.75))),y=6.4*u,z=1.6*u;r.bell[1]=r.bellT[1]=y+(t>w-.4?Math.sin(t*50)*.06:0);r.bell[2]=r.bellT[2]=z;r.bell[3]=r.bellT[3]=-.12*u;for(let i=0;i<2;i++){const H=r.H[i],q=i?-1:1;H.to.set(q*2.95,2.7+y,4.7+z);H.k=40}r.hdT=[-.45,0,0]}

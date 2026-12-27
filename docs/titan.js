@@ -2,7 +2,7 @@
 'use strict';
 {
 const T=THREE,B=G.B,M=G.MAT,MO=G.MONSTERS,V=V3(),V2=V3(),R=Math.random;
-const SEAT=[0,30,-94.4],SX=3.7,SY=5.0,UL=6.3,FL=6.5; // where he sits; shoulder half width, shoulder above the waist, arm bones
+const SEAT=[0,44,-142.4],SX=3.7,SY=5.0,UL=6.3,FL=6.5; // where he sits; shoulder half width, shoulder above the waist, arm bones
 const RED=0x5d2f27,RED2=0x47231e,GOLD=0xb08a45,SKIN=0x9a7745,SKIN2=0x6b5030,WAX=0xcdbf9a,BLACK=0x2a2228,BRZ=0x9a7840;
 const WY=3.4,NY=6.1; // waist, and neck above it
 const S1=(x,y,z,a,b)=>[x,y,z,a,0,0,0,0,b];

@@ -24,11 +24,11 @@ function waveTex(){const N=256,h=new Float32Array(N*N),Q=RNG(4177);
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=(j*N+i)*4;d[k]=clamp(.5+(g(i+1,j)-g(i-1,j))/sg/7)*255;d[k+1]=clamp(.5+(g(i,j+1)-g(i,j-1))/sg/7)*255;d[k+2]=clamp(.5+g(i,j)/hs/7)*255;let e=0;for(let q=-7;q<=7;q++)e+=hash2((i+q+N)%N,j*3+1)*(8-Math.abs(q))/64;d[k+3]=clamp(.5+(e-.5)*2.6)*255}
   const t=new T.DataTexture(d,N,N,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t}
 // ---- where the finished city meets a level: every triangle that passes through it leaves a short line, and the piles are found among them
-const field=(k,Y,[x0,x1,z0,z1],px,{pool=[],lamps=1}={})=>{
+const field=(k,Y,[x0,x1,z0,z1],px,{pool=[],lamps=1,under}={})=>{
   const W=Math.ceil((x1-x0)/px),H=Math.ceil((z1-z0)/px),n=W*H,S=[],P=[0,0,0,0];
   for(const b of k.ch.values()){const p=b.p,c=b.c,ix=b.ix.view?b.ix.view():b.ix;for(let i=0;i<ix.length;i+=3){const A=ix[i]*3,B=ix[i+1]*3,C=ix[i+2]*3,a=p[A+1]-Y,e=p[B+1]-Y,f=p[C+1]-Y;if(a>0&&e>0&&f>0||a<=0&&e<=0&&f<=0)continue;const m=(c[ix[i]*4+3]-4)/16+.5|0;if(m===10||m===7)continue;const N=ix[i]*4;
       let q=0;for(let g=0;g<3;g++){const U=g?g>1?C:B:A,V=g?g>1?A:C:B,u=g?g>1?f:e:a,v=g?g>1?a:f:e;if(u>0!==v>0&&q<4){const t=u/(u-v);P[q++]=p[U]+(p[V]-p[U])*t;P[q++]=p[U+2]+(p[V+2]-p[U+2])*t}}
-      if(q===4&&Math.max(P[0],P[2])>x0&&Math.min(P[0],P[2])<x1&&Math.max(P[1],P[3])>z0&&Math.min(P[1],P[3])<z1)S.push(P[0],P[1],P[2],P[3],b.nr[N],b.nr[N+2])}}
+      if(q===4&&Math.max(P[0],P[2])>x0&&Math.min(P[0],P[2])<x1&&Math.max(P[1],P[3])>z0&&Math.min(P[1],P[3])<z1&&!(under&&under((P[0]+P[2])/2,(P[1]+P[3])/2)))S.push(P[0],P[1],P[2],P[3],b.nr[N],b.nr[N+2])}}
   const ps=piles(k,S,Y),own=ps.own;
   // the nearest point of a waterline, exact close by, handed on from cell to cell further out
   const nx=new Float32Array(n).fill(1e6),nz=new Float32Array(n).fill(1e6),sn=new Float32Array(n).fill(1e-9),D=new Float32Array(n).fill(1e9),R=Math.ceil(.8/px);
@@ -153,7 +153,7 @@ void main(){vec2 x=w.xz;vec3 e=uCam-w;float D=length(e),ndv=clamp(e.y/D,0.,1.);v
   col+=lm*(.25+.75*fr);
   float dp=clamp(in_,0.,3.),al=smoothstep(0.,.05,in_)*mix(.50,.90,max(smoothstep(0.,1.5,dp),fr));
   // the edge: a bright thread on the water's side, wet stone on the other
-  float aw=fwidth(in_)*.7+.004,th=1.-smoothstep(.010,.022+aw,abs(in_-.035-.02*sin(uT*.8+x.x*1.7+x.y)));th=max(th*(1.-uDeep),(1.-smoothstep(.02,.05+D*.002,abs(wall-.07-.03*sin(uT*.8+x.x+x.y*1.3)))));
+  float aw=fwidth(in_)*.7+.004,th=1.-smoothstep(.010,.022+aw,abs(in_-.035-.02*sin(uT*.8+x.x*1.7+x.y)));th=max(th*(1.-uDeep),(1.-smoothstep(.010,.026+D*.0015,abs(wall-.045-.02*sin(uT*.8+x.x+x.y*1.3)))));
   float vis=smoothstep(-.35,.25,s*2.+n.g-.45);col=mix(col,uFogC*1.35+uSunC*.05,th*.55*vis);col+=uFogC*rp*.55*smoothstep(-.2,.3,s);
   float wet=(1.-smoothstep(-.05,-.60,in_))*.50;col=mix(vec3(0.),col,al/max(al,1e-3)*step(0.,in_));al=max(al,wet*(1.-al)+al);
   /* round somebody's feet */ if(abs(uPl.y-w.y)<.4){float q=length(x-uPl.xz),ph=fract(uT*.55),an=atan(x.y-uPl.z,x.x-uPl.x);col+=uFogC*(1.-smoothstep(.006,.022,abs(q-.22-ph*.55+s*.06)))*(1.-ph)*(1.-ph)*.7*step(0.,in_)*smoothstep(-.1,.7,sin(an*2.+uT*.4)+sin(an*3.-1.)*.6);}
@@ -186,9 +186,10 @@ G.initWater=function(sc){const U=G.U;
   // the canal's own pieces; they hang on the city and go when it goes
   const dU={...U,uDF:{value:nil},uDR:{value:new T.Vector4(0,0,1,1)},uLm:{value:Array.from({length:NLA},()=>new T.Vector4(0,-99,0,0))},uLn:{value:Array.from({length:NLA},()=>V3())},uWV:{value:new T.Vector4(.02,.05,1,0)}};
   const wetMat=deep=>new T.ShaderMaterial({uniforms:{...dU,uDeep:{value:deep}},vertexShader:flat,fragmentShader:DITCH,transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor});
+  G.hook('warm',w=>{const m=wetMat(0);m.side=T.DoubleSide;w.show(new T.Mesh(new T.PlaneGeometry(),m))},'*');
   let canal=null,dl=[];const cn=G.canal=new T.Group();cn.renderOrder=1;sc.add(cn);
   const dig=k=>{for(const m of[...cn.children]){cn.remove(m);m.geometry.dispose();m.material.dispose()}dl=[];canal=null;if(dU.uDF.value!==nil){dU.uDF.value.dispose();dU.uDF.value=nil}const fl=G.floors.filter(f=>f.area==='canal'&&f.y<-5&&(f.t!=='s'||f.y1<-5&&f.y0<-5));if(!fl.length)return;
-    const Y=-6.62,o=field(k,Y,[-36,31,50,92],.125,{lamps:0});for(let j=0;j<o.H;j++)for(let i=0;i<o.W;i++){const q=(j*o.W+i)*4,x=o.x0+(i+.5)*o.px,z=o.z0+(j+.5)*o.px;o.d[q+1]=clamp((o.d[q]/255*2.4-.36)/4)*255;o.d[q]=clamp(.5+wade(x,z)/4)*255}o.t.needsUpdate=true;dU.uDF.value=o.t;dU.uDR.value.set(...o.r);canal=o;
+    const Y=-6.62,cf=G.floors.filter(f=>f.area==='canal'),o=field(k,Y,[-36,31,50,92],.125,{lamps:0,/* the sides of one slab under the top of the next are no shore */under:(x,z)=>cf.some(f=>G.inF(f,x,z,-.3)&&G.yF(f,x,z)>Y)});for(let j=0;j<o.H;j++)for(let i=0;i<o.W;i++){const q=(j*o.W+i)*4,x=o.x0+(i+.5)*o.px,z=o.z0+(j+.5)*o.px;o.d[q+1]=clamp((o.d[q]/255*2.4-.36)/4)*255;o.d[q]=clamp(.5+wade(x,z)/4)*255}o.t.needsUpdate=true;dU.uDF.value=o.t;dU.uDR.value.set(...o.r);canal=o;
     const put=(geo,y,deep)=>{const m=new T.Mesh(geo,wetMat(deep));m.position.y=y;m.renderOrder=1;cn.add(m)},quad=P=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(P.flat()),3));g.setIndex([0,1,2,0,2,3]);return g};
     put(quad([[-36,0,92],[31,0,92],[31,0,50],[-36,0,50]]),Y,1);
     for(const f of fl){const a=.034+(f.i%9)*.004;if(f.t==='r')put(quad([[f.x-f.hw,0,f.z+f.hd],[f.x+f.hw,0,f.z+f.hd],[f.x+f.hw,0,f.z-f.hd],[f.x-f.hw,0,f.z-f.hd]]),f.y+a,0);else if(f.t==='c')put(new T.CircleGeometry(f.r,40).rotateX(-PI/2).translate(f.x,0,f.z),f.y+a,0);else{const rise=f.y1-f.y0,n=Math.abs(rise)<.3?1:Math.max(2,Math.round(Math.abs(rise)/.21)),L=f.l/n,W=f.w;for(let i=0;i<n;i++){const p=(t,s)=>[f.x0+f.dx*t+f.dz*s,0,f.z0+f.dz*t-f.dx*s];put(quad([p(L*i,-W),p(L*i,W),p(L*(i+1),W),p(L*(i+1),-W)]),(n>1?f.y0+rise*(i+.5)/n:f.y0)+a+.012,0)}}}

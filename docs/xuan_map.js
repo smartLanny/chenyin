@@ -165,7 +165,7 @@ function build({k,R,F,AREAS,terr}){
   // ------------------------------------------------------------------ 悬棺壁
   {const P=F.filter(f=>f.area==='plank');P.filter(f=>f.t==='s').forEach((f,i)=>way(f,{sd:5+i,gap:i===2?4:0}));deck(by('plank',23,7),{open:['w']});deck(by('plank',9,1),{open:['w','e']});
    // one that came down before you got here, and the ropes it came down from
-   {const q=RNG(23);for(let j=0;j<11;j++)k.at(21.2+q()*2.6,16.03+.025*(j%4),7.6+q()*1.7,q()*6,()=>k.box(0,0,0,.18+q()*.3,.06,.5+q()*1.1,[0x4a3530,0x5a4133,0x33251f][j%3],4,{vox:false,j:.1}));k.at(23.4,16.02,8.4,.7,()=>k.box(0,0,0,.2,.02,1.0,0xd8cfba,7,o));for(const d of[-.6,.6])k.tube([[22.2+d,23,7.2],[22.2+d,20.6+d,7.25],[22.28+d,19.7+d,7.3]],.03,4,0xa89a78,4);k.tube([[20.6,23,7.2],[24,23.1,7.1]],.11,6,OLD,4);k.tube([[24,23.1,7.1],[24.6,23,2.2]],.11,6,OLD,4)}
+   {const q=RNG(23);for(let j=0;j<11;j++)k.at(21.2+q()*2.6,16.03+.025*(j%4),7.6+q()*1.7,q()*6,()=>k.box(0,0,0,.18+q()*.3,.06,.5+q()*1.1,[0x4a3530,0x5a4133,0x33251f][j%3],4,{vox:false,j:.1}));k.at(23.4,16.02,8.4,.7,()=>k.box(0,0,0,.2,.02,1.0,0xd8cfba,7,o));for(const d of[-.6,.6])k.tube([[22.2+d,23,7.2],[22.2+d,20.6+d,7.25],[22.28+d,19.7+d,7.3]],.03,4,0xa89a78,4);k.tube([[20.6,23,7.2],[24,23.1,7.1]],.11,6,OLD,4);k.tube([[24,23.1,7.1],[25,22.95,-1.7]],.11,6,OLD,4)}
    lamp(25.4,16,5.4,2.2);lamp(11.2,20,-1,2.6);flag(25.6,16,9.2,3.4,.9);
    way(sg('inn',-10,-7),{sd:9});
    // the rest house: a roof, four posts, a bench, and boxes stood on end against the back
@@ -202,7 +202,7 @@ function build({k,R,F,AREAS,terr}){
 
   // ------------------------------------------------------------------ 望阕台: from here you see where you came from
   {k.at(-26,30,-25,0,()=>{for(const b of[-1,1]){k.box(0,-1,b*1.5,.34,5.4,.34,OAK,4,o);G.addOb(-26,30,-25+b*1.5,.3,4)}k.box(0,4.2,0,.4,.36,4.2,OAK,4,o);k.at(0,4.9,0,0,()=>{const L=[];for(let i=0;i<=16;i++){const a=i/16*TAU;L.push([Math.cos(a)*.62,Math.sin(a)*.62,0])}k.tube(L,.08,5,IRON2,6)})});
-   const far=[-60,24,-20];k.tube([[-26,35.4,-25],[-40,32,-23.6],[-60,31,-21.6],[-84,33,-19]],.07,5,IRON,6);k.tube([[-26,34.2,-25],[-40,30.8,-23.6],[-60,29.8,-21.6],[-84,32,-19]],.05,5,IRON,6);lamp(-20,30,-28,2.2);flag(-19.8,30,-21.8,3.6,.3);
+   const far=[-60,24,-20];/* through the wheel of the seat, where it waits and all the way it rides */k.tube([[-26,35.4,-25],[-38.1,33.92,-25],[-57,33.12,-23.2],[-84,35,-20.6]],.07,5,IRON,6);k.tube([[-26,34.2,-25],[-40,30.8,-23.6],[-60,29.8,-21.6],[-84,32,-19]],.05,5,IRON,6);lamp(-20,30,-28,2.2);flag(-19.8,30,-21.8,3.6,.3);
    // 阕城 itself, small, with its lights on: terraces, the stair up the middle, and the bell over all of it
    const q=RNG(91),X=-128,Z0=-17,far2=c=>hex(c);k.sub=60;for(let t=0;t<6;t++){const y=2+t*8.2,w=46-t*6.4,x=X-t*5;k.box(x,-14,Z0,9,y+14,w*2,[0x4c5c66,0x52616a,0x586870][t%3],3,{vox:false,tp:.97});for(let i=0;i<9-t;i++){const z=Z0-w+5+(i+.25+q()*.5)*(w*2-10)/(9-t);if(Math.abs(z-Z0)<4&&t<5)continue;const h=3+q()*3.4,d=4.4+q()*3.4;k.box(x+2,y,z,4.4,h,d,0x3e4a54,1,o);k.at(x+2,y+h,z,PI/2,()=>hip(0,0,0,d,4,{rise:2.2,out:1,lift:1,vox:0,c:0x34424e}));for(let u=0;u<2+q()*2;u++)k.box(x+4.3,y+.8+q()*(h-2),z-d/2+.8+q()*(d-1.6),.1,.8,.7,GLOW,8,o)}k.box(x+4.6,y-8,Z0,1.4,8.2,3,0x76808a,1,{vox:false,tp:.8})}
    k.lathe(X-30,60,Z0,[[0,17],[2.4,17],[5.6,15.4],[7.6,11],[8.4,4],[10,0]],14,0x66727a,6,{cap:false});for(const s of[-1,1])k.box(X-30,44,Z0+s*12,2.4,36,2.4,0x4c5c66,4,{vox:false,tp:.9});k.box(X-30,79,Z0,2.6,2.6,31,0x4c5c66,4,o);k.sub=1.7}

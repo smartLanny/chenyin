@@ -10,7 +10,7 @@ const { start } = require('./n');
   const see = q => r.ev(q => { const e = document.querySelector('#scr ' + q); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; }, q);
   const tap = q => r.ev(q => document.querySelector('#scr ' + q).click(), q), R = f => r.ev(f);
   const cells = () => R(() => [...document.querySelectorAll('.sv7 button')].map(b => b.className.split(' ')[0]).join(' '));
-  const peak = async () => { await R(() => { const M = G.run; for (const q in M.bs) if (q !== 'bell') { M.bs[q].a.remove(); for (const c of M.bs[q].kin) c.remove(); delete M.bs[q]; } G.P.reset(0, 30, -86, PI); }); await r.run(.5); await R(() => G.run.ctx.f()); await r.run(1.4); };
+  const peak = async () => { await R(() => { const M = G.run; for (const q in M.bs) if (q !== 'bell') { M.bs[q].a.remove(); for (const c of M.bs[q].kin) c.remove(); delete M.bs[q]; } G.P.reset(0, 44, -134, PI); }); await r.run(.5); await R(() => G.run.ctx.f()); await r.run(1.4); };
 
   // 归钟
   await go(); await bell(); ok('什么都没遇到，不出现七格', await cells(), ''); await R(() => G.ui.close());
@@ -34,12 +34,12 @@ const { start } = require('./n');
 
   // 演一遍
   await go({ boss: BOSS, curses: ALL, curse: 'eye', guide: { s: { met: 1, three: 1, seven: 1 } } }); await peak(); await r.shot('sv_pick'); ok('七样都背过，能选', await R(() => document.querySelector('[data-e=chu]').className), '');
-  await tap('[data-e=chu]'); ok('演起来了', await R(() => !!G.cine())); await r.run(50, 15); await r.shot('sv_end');
+  await tap('[data-e=chu]'); ok('演起来了', await R(() => !!G.cine())); await r.run(30.5, 15); ok('望全城的时候，七盏灯都在画面里', await R(() => G.seven.LIST.filter(q => { const [x, y, z] = G.BOSSES[q[1]].rem, v = V3(x, Math.max(y, 0) + 3, z).project(G.cam || G.camera); return Math.abs(v.x) > .93 || Math.abs(v.y) > .86; }).map(q => q[1])), []); await r.shot('sv_city'); await r.run(19.5, 15); await r.shot('sv_end');
   ok('演完，记下来，身上放下，背过的还在', await R(() => [!!G.cine(), G.run.R.ended, G.sv.ends.chu, G.run.R.curse, G.run.R.curses.length]), [false, 'chu', 1, null, 7]);
   ok('结局页没有名字', await R(() => { const t = document.querySelector('#scr').innerText; return [t.includes('出殡'), t.includes('城空了'), /寻，/.test(t), !!document.querySelector('.nn')]; }), [true, true, false, true]);
-  await tap('[data-s]'); await r.run(1); ok('留在山顶，人还站得住', await R(() => [G.mode, G.P.state, +G.P.y.toFixed(1), G.P.posK, G.U.uFogY.value, !!G.folkAt('lao')]), ['game', 'free', 30, null, -1.4, false]);
+  await tap('[data-s]'); await r.run(1); ok('留在山顶，人还站得住', await R(() => [G.mode, G.P.state, +G.P.y.toFixed(1), G.P.posK, G.U.uFogY.value, !!G.folkAt('lao')]), ['game', 'free', 44, null, -1.4, false]);
   await R(() => G.closing('chu')); await r.run(41, 15); await R(() => G.filmEnd()); ok('坐船的时候跳过，也收拾干净', await R(() => [G.P.walkThru, G.P.posK, G.U.uFogY.value, G.folks.find(f => f.id === 'lao').when(G.run)]), [0, null, -1.4, true]);
-  await R(() => { G.ui.close(); G.closing('chu'); }); await r.run(47.6, 15); ok('船开远了，不会当成到了空冢，也不掉血', await R(() => [Object.keys(G.run.bs), G.run.p.hp > G.run.p.hpM - 1]), [['bell'], true]); await R(() => { G.run.save(); G.ui.title(); }); await r.run(.5); ok('坐船的时候回标题，老船工还在岸上，不会停在水里', await R(() => [G.folks.find(f => f.id === 'lao').when({}), JSON.parse(localStorage.getItem('chenyin.save.v2')).road.xun.at.y]), [true, 30]);
+  await R(() => { G.ui.close(); G.closing('chu'); }); await r.run(47.6, 15); ok('船开远了，不会当成到了空冢，也不掉血', await R(() => [Object.keys(G.run.bs), G.run.p.hp > G.run.p.hpM - 1]), [['bell'], true]); await R(() => { G.run.save(); G.ui.title(); }); await r.run(.5); ok('坐船的时候回标题，老船工还在岸上，不会停在水里', await R(() => [G.folks.find(f => f.id === 'lao').when({}), JSON.parse(localStorage.getItem('chenyin.save.v2')).road.xun.at.y]), [true, 44]);
   await R(() => G.ui.start('xun')); await r.run(1); await R(() => { G.readInput = () => { }; G.ui.endPage('chu'); });
   await tap('[data-n]'); await r.run(1); ok('再走一轮，从头数', await R(() => [G.run.R.cyc, G.run.R.curses.length, G.run.R.guide.s]), [1, 0, { met: 1 }]);
   ok('墙上的人有了脸', await R(() => G.seven.seen()));

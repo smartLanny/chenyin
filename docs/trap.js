@@ -37,7 +37,7 @@ class Cross extends G.MonBrain{
   notice(){} // these two do not call for help and do not leave their post
   tick(dt){const a=this.a,p=G.P;if(a.dead||a.state!=='free')return;a.mx=a.mz=0;const d=p?hyp(p.x-a.x,p.z-a.z):99;if(!this.zone(p)&&!(d<3.2&&!dead(p))){a.faceT=a.homeYaw;this.on=0;this.cd=.6;if(a.hp<a.hpM&&G.time-(a.lastT||0)>8)a.hp=a.hpM;return}
     if(!this.on){this.on=1;G.sfx&&G.sfx.aggro(a);this.cd=a.o_s>0?.35:1.25}this.tg=p;a.faceT=Math.atan2(p.x-a.x,p.z-a.z);this.cd-=dt;
-    if(this.cd<0){if(d<2.6+a.r){a.begin(a.M.L[1],'L');this.cd=1.5}else{a.begin(a.M.L[0],'L');this.cd=1.86}}}
+    if(this.cd<0){if(d<2.6+a.r){a.begin(a.M.L[1],'L');this.cd=1.5}else{a.begin(this.m0||(this.m0={...a.M.L[0],tp:'他们朝你要去的地方吹。箭一出管就滚，离得远也可以往回走'}),'L');this.cd=1.86}}}
 }
 G.FOES.filter(f=>f[5]&&f[5].ph==='cross').forEach((f,i)=>{const r=G.RAFTS[i];f[1]=r.x;f[2]=r.y;f[3]=r.z;f[4]=Math.atan2(-34-r.x,88-r.z)});
 TR.onReed=p=>p.x<-18.4&&p.x>-35.4&&p.z>85.4&&p.z<100&&Math.abs(p.y-1)<1.2;
@@ -64,5 +64,5 @@ G.hook('prop',M=>{const m=CF.m;if(!m)return;m.visible=!!M&&!M.rush&&!CF.gone&&hy
 // the yard of 守闸二郎 stands open until he moves. then the wind shuts both ways, so that a step back never ends the fight by mistake
 G.hook('tick',M=>{if(M.rush)return;const on=!!(M.fight&&M.B&&M.B.id==='hounds');for(const w of G.winds)if(w.b==='hounds'&&w.on!==on)G.windOn(w,on)});
 // the veil at the head of the stair to 招魂台, hung only if somebody waits behind it
-if(G.BOSSES.feng&&!G.winds.some(w=>w.b==='feng'))G.winds.push({b:'feng',x:-24.3,y:26,z:-44.7,a:.76,w:4.4,go:1});
+if(G.BOSSES.feng&&!G.winds.some(w=>w.b==='feng')){const{head:H,a}=G.ZHAO_WAY;G.winds.push({b:'feng',x:H[0]-Math.cos(a)*.4,y:H[1],z:H[2]-Math.sin(a)*.4,a:PI/2-a,w:4.4,go:1})}
 }
