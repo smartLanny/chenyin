@@ -108,7 +108,7 @@ G.buildProps=()=>{const sc=G.scene,W=()=>G.fadeMat();
     for(const w of G.winds){const m=new T.Mesh(sheet(w.w),mat());m.position.set(w.x,w.y,w.z);m.rotation.y=w.a;m.renderOrder=4;m.material.uniforms.w.value=w.w;m.material.uniforms.d.value=w.go?0:1;m.material.uniforms.pc.value=w.c?1:0;sc.add(m);w.m=m;w.k=1;w.on=true;w.obs=[];const n=Math.ceil(w.w/.8);for(let i=0;i<=n;i++){const o=(i/n-.5)*w.w;w.obs.push(G.addOb(w.x+Math.cos(w.a)*o,w.y,w.z-Math.sin(w.a)*o,.42,5));w.obs[i].bar=1}}}
   // A city switch disposes these meshes. Keep the old smoke and lid ticks in the same random sequence.
   for(const {m} of G.chests)if(!m.parent&&m.geometry)m.geometry=m.material=m.customDepthMaterial=null;
-  props.loot=lootOf().map(l=>{const g=G.ground(l.x,l.z,l.y,1,1);l.y=g===null?l.y:g;return l});G.buildChests(lootOf());G.emit('props',sc)};
+  props.loot=lootOf().map(l=>{const g=G.ground(l.x,l.z,l.y,1,1);l.y=g===null?l.y:g;return l});G.buildChests(lootOf());for(const q of G.movers||[])q.w&&q.w.dispose();G.movers=[];/* see taa.js */G.emit('props',sc)};
 const setObs=(o,on,r)=>{for(const q of o)q.r=on?r:-9};
 G.windOn=(w,on)=>{w.on=on;setObs(w.obs,on,.42)};
 // ---- the journey itself

@@ -104,8 +104,8 @@ G.ext.build.push(({k,rubble})=>{const r0=k.rnd,R=k.rnd=RNG(6143),ob=G.addOb,DYE=
   const line=(A,B,L)=>{const at=t=>[lerp(A[0],B[0],t),lerp(A[1],B[1],t)-Math.sin(t*PI)*.34,lerp(A[2],B[2],t)],a=Math.atan2(-(B[2]-A[2]),B[0]-A[0]);k.tube(Array.from({length:13},(_,i)=>at(i/12)),.035,4,0x5a4a3c,4);for(const[t,w,h,c]of L){const[x,y,z]=at(t);cloth(x,y-.02,z,w,h,DYE[c],a)}};
   const pole=(x,y,z,h)=>{k.cyl(x,y,z,.1,.07,h,8,WOOD,4,o);k.box(x,y,z,.36,.3,.36,DARK,1,o)};
   // the first from the bell-founder's wall right across the way out, the second further in, where the lane bends up to the vats
-  pole(13.3,1.6,50.5,6.5);line([13.3,8.1,39.8],[13.3,8.0,50.5],[[.13,1.35,3.3,0],[.28,1.3,3.9,1],[.44,1.35,3.1,3],[.60,1.3,3.6,2],[.76,1.35,2.9,1]]);
-  pole(19.5,1.2,46.3,7);line([18.3,8.3,39.6],[19.5,8.1,46.3],[[.24,1.3,3.4,2],[.47,1.35,2.9,0],[.70,1.3,3.5,4]]);
+  pole(13.3,5.9,39.72,2.2);pole(13.3,1.6,50.5,6.5);line([13.3,8.1,39.8],[13.3,8.0,50.5],[[.13,1.35,3.3,0],[.28,1.3,1.5,1],[.44,1.35,1.3,3],[.60,1.3,1.6,2],[.76,1.35,2.9,1]]);
+  pole(17.5,5.9,39.3,2.4);pole(19.5,1.2,46.3,7);line([17.5,8.3,39.3],[19.5,8.1,46.3],[[.24,1.3,3.4,2],[.47,1.35,2.3,0],[.70,1.3,2.2,4]]);
   // it drips on whoever carries it home, and has for three hundred years: the trail runs out over the square
   const blot=(x,y,z,r,c,m=9)=>{const n=9,a0=R()*TAU,e=.55+R()*.4,p=i=>{const a=i/n*TAU+a0,q=r*(.72+.28*Math.sin(i*2.4+a0*3));return[x+Math.cos(a)*q,y,z+Math.sin(a)*q*e]},cc=k.col(c,.1);for(let i=0;i<n;i++)k.quad([x,y,z],[x,y,z],p(i+1),p(i),cc,m)};
   for(let i=0;i<30;i++){const t=i/29,x=lerp(20.4,3.4,t)+(R()-.5)*.7,z=lerp(42.4,45.4,t*t)+(R()-.5)*(1.5-t*.6);blot(x,2.045,z,(.07+R()*.19)*(1.15-t*.6),DYE[[0,2,0,4,3][(i*3+(R()*2|0))%5]])}
