@@ -50,7 +50,8 @@ const last={};const lim=(k,g)=>{const n=ac?ac.currentTime:0;if(n-(last[k]||-9)<g
 const TONE=new Proxy({xun:74,shi:50,jiang:81,zhu:67,du:71,husk:62,piper:69,drum:45,hound:57,mu:38,yan:69,guard:64,heng:48,er:40,xiao:60,zhi:66,bearer:50,duel:45,titan:33,bao:33},{get:(t,k)=>t[k]??52});
 S.step=(a,k)=>{const q=at(a,12);if(!q||lim('st',.1))return;noise(q.t,.05+.05*k,.05,500+Math.random()*300,1.2,{pan:q.p});noise(q.t,.02,.03,2600,1)};
 S.wind=(a,m)=>{const q=at(a);if(!q)return;const h=a.s*(m.d>25?1.4:1);noise(q.t+m.wu*(a.mon?.86:.6),q.v*(a.mon?.16:.14)*Math.min(1.6,h),.16+.06*h,900/h,1.1,{f2:2600/h,a:.05,pan:q.p,wet:.12})};
-S.tele=a=>{const q=at(a);if(!q||lim('te',.07))return;fork(TONE[a.id]+24,q.t,.055*q.v,.5,{bus:sfx,pan:q.p,wet:.3})};
+// three kinds of blow, three notes: one, two together, and a low one that is out of tune with itself
+S.tele=(a,g=0)=>{const q=at(a);if(!q||lim('te',.07))return;const n=TONE[a.id]+24;if(g>1){fork(n-13,q.t,.085*q.v,.6,{bus:sfx,pan:q.p,wet:.35});fork(n-19,q.t,.085*q.v,.6,{bus:sfx,pan:q.p,wet:.35});return}fork(n,q.t,.055*q.v,.5,{bus:sfx,pan:q.p,wet:.3});if(g)fork(n-5,q.t+.05,.07*q.v,.6,{bus:sfx,pan:q.p,wet:.3})};
 S.hit=(a,d,p)=>{const q=at(a);if(!q||lim('hi',.03))return;const v=q.v*clamp(.35+d*.014,.35,.9);noise(q.t,v*.55,.07,1500,.7,{pan:q.p,wet:.1});noise(q.t,v*.35,.12,360,.8,{pan:q.p});drum(q.t,v*.5,p>28?52:74,.16,{bus:sfx,pan:q.p,wet:.1});const b=a.lastBy;if(b&&!b.mon)fork(TONE[b.id]+[0,3,5,7,10][Math.random()*5|0],q.t,v*.1,.7,{bus:sfx,pan:q.p,wet:.45})};
 S.block=a=>{const q=at(a);if(!q||lim('bl',.05))return;drum(q.t,.4*q.v,120,.2,{bus:sfx,pan:q.p});fork(88,q.t,.1*q.v,.3,{bus:sfx,pan:q.p})};
 S.roll=(a,h)=>{const q=at(a,16);if(!q)return;noise(q.t,.17*q.v,.26,h?420:620,.8,{f2:h?900:1500,a:.05,pan:q.p});if(h)for(let i=0;i<4;i++)noise(q.t+.06+i*.07+Math.random()*.03,.07*q.v,.05,2600+Math.random()*1400,4,{pan:q.p,wet:.1})};

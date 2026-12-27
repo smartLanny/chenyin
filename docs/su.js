@@ -60,14 +60,15 @@ MV.su={L:[
  mv('z3',.92,.13,1.0,31,60,1.5,{lun:.8,arc:3.2,big:1,shock:{r:3.4,d:14,p:32,sp:12}}),
  mv('z1',.15,.13,.8,28,46,2.7,{lun:4.2,far:8})]};
 [['直缝','她左手指着的地方，就是针要去的地方。往旁边让半步'],['挑','从下往上的一针，接在别的招后面。别急着上'],['回针','她往后退一步，不是怕你，是要扎回来'],['平缝','针有一人长，往后退躲不开。往前滚，或者弹开'],['回缝','平着扫过去，还要扫回来'],['七针','先两下，再两下，最后三下。中间会停一停'],['七针','先两下，再两下，最后三下。中间会停一停'],['收线','针飞出去还要收回来，两次都会扎到人'],['钉','针举过头顶就退开，扎下去会震开一圈'],['停针','她把针立在眼前不动的时候，别碰她']].forEach(([n,t],i)=>{MV.su.L[i].nm=n;MV.su.L[i].tp=t});
+// gd: what can be done about it, see blow.js. a sleeve is an arm. all of it turning is more than an arm, and the whole weight of it coming down or shaken out is nothing to put a blade against
 const RM=[
  {id:0,re:4.4,at:.24,wu:1.0,ac:.46,rc:1.0,d:26,p:46,nm:'拂袖',tp:'哪边的袖口发红，就从哪边扫过来。贴近衣摆，或者迎着袖子滚过去'},
  {id:0,re:4.4,at:.13,ret:1,wu:.44,ac:.44,rc:1.15,d:26,p:46,nm:'返袖',tp:'扫过去还会扫回来'},
- {id:2,re:4.2,at:.15,wu:1.1,ac:2.3,rc:1.7,d:22,p:44,nm:'走马灯',tp:'它转起来的时候，贴着衣摆反而打不到。转完要晕一会儿'},
- {id:3,re:2,at:.09,wu:1.55,ac:.12,rc:2.2,d:36,p:70,nm:'罩',tp:'它一升上去就看地上的圈，圈不动了再滚开。落下来以后随便打'},
+ {id:2,re:4.2,at:.15,wu:1.1,ac:2.3,rc:1.7,d:22,p:44,gd:1,nm:'走马灯',tp:'它转起来的时候，贴着衣摆反而打不到。转完要晕一会儿'},
+ {id:3,re:2,at:.09,wu:1.55,ac:.12,rc:2.2,d:36,p:70,gd:2,nm:'罩',tp:'它一升上去就看地上的圈，圈不动了再滚开。落下来以后随便打'},
  {id:4,re:4.2,at:.03,wu:.80,ac:.26,rc:.8,d:24,p:42,nm:'穿针',tp:'衣襟上先鼓起一点红，针就从那里出来。往旁边躲'},
  {id:5,re:12,at:.5,wu:.70,ac:3.0,rc:.8,d:18,p:30,nm:'落针',tp:'天上落七根针，两下，两下，三下。绕着小圈跑，别走直线'},
- {id:6,re:3,at:.1,wu:.72,ac:.16,rc:.9,d:22,p:44,nm:'抖',tp:'衣摆往里一收，就要抖开了，退出三步'}];
+ {id:6,re:3,at:.1,wu:.72,ac:.16,rc:.9,d:22,p:44,gd:2,nm:'抖',tp:'衣摆往里一收，就要抖开了，退出三步'}];
 G.RMOVES=RM;
 // ---------- needles that are not in anybody's hand
 let NP=null;const npool=()=>{if(!NP){NP=Array.from({length:8},()=>{const m=new T.Mesh(G.needleGeo(),G.fadeMat());m.castShadow=true;m.frustumCulled=false;m.visible=false;G.scene.add(m);return{m,on:0,t:0,x:0,y:0,z:0}})}return NP};
@@ -101,13 +102,13 @@ G.Su=class extends G.Actor{
     const kd=Math.exp(-6*dt);if(Math.abs(this.kx)+Math.abs(this.kz)>.05){G.walk(this,this.kx*dt,this.kz*dt,this.r);this.kx*=kd;this.kz*=kd}
     if(S==='shed'){this.shed(dt);return}
     if(this.hp<=1.001&&!this.ex&&(S!=='broken'||this.t>.5)){this.shed0();return}
-    R.wind=1;R.grav=12.5;R.bell=1;let H=HB,rl=0,pf=26,kH=60,cH=13;R.hot(0,this.h0=damp(this.h0||0,0,9,dt));for(const i of[1,2])R.hot(i,this['g'+i]=damp(this['g'+i]||0,0,9,dt));
+    R.wind=1;R.grav=12.5;R.bell=1;let H=HB,rl=0,pf=26,kH=60,cH=13;this.h0=damp(this.h0||0,0,9,dt);R.hot(0,S==='atk'&&G.grade(m)===2?-this.h0:this.h0);for(const i of[1,2])R.hot(i,this['g'+i]=damp(this['g'+i]||0,0,9,dt));
     const c=[H,rl,pf,kH,cH];if(S==='free'){this.sd=0;ai&&this.drift(dt)}else if(S==='atk')this.play(m,this.t,dt,c);else if(S==='reel'){c[1]=.22*Math.sin(this.t*7)*Math.exp(-this.t*2);c[0]=HB+.2;if(this.t>1.15)this.state='free'}
     else if(S==='broken'){const s=this.fs;c[0]=2.95;c[1]=-s*.74;c[2]=5;c[3]=95;c[4]=9;R.wind=.5;if(this.t>.28&&this.t-dt<=.28){R.end(s,V);G.dust(V.x,this.y,V.z,10,2.4,.8);G.shakeAt(this,.4);G.sfx&&G.sfx.thump(this,1)}if(this.t>this.brk){this.state='free';this.ex=false;this.xb=null;R.held.fill(1);this.po=0;this.ai.cd=.5;G.sfx&&G.sfx.twang&&G.sfx.twang(this,1)}}
     [R.HT,R.rT,R.pf,R.kH,R.cH]=c;R.x=this.x;R.z=this.z;R.fy=this.y;R.yaw=this.yaw}
   drift(dt){const v=hyp(this.mx,this.mz);this.vx=damp(this.vx||0,this.mx*1.7,3,dt);this.vz=damp(this.vz||0,this.mz*1.7,3,dt);if(hyp(this.vx,this.vz)>.03)G.walk(this,this.vx*dt,this.vz*dt,this.r);if(this.faceT!=null)this.yaw=YAW(this.yaw,this.faceT,1.7,dt)}
   play(m,t,dt,c){const p=G.P,a=this,B=this.robe,w=this.wt,x=t-w,on=q=>t>=q&&t-dt<q,near=q=>q>0&&!p.dead&&p.state!=='leap',th=Math.atan2(p.x-this.x,p.z-this.z);
-    if(!this.tele&&t>w-.34&&m.id!==5){this.tele=1;const s=m.id===0?this.sd:0;B.end(s*1.0,V);if(m.id===4)V.set(this.x+Math.sin(this.aim)*2,this.y+1.4,this.z+Math.cos(this.aim)*2);if(m.id!==3)G.spark(V.x,V.y-(m.id===0?1.4:0),V.z,0,0,0,.28,2.4,HOTC,0);G.sfx&&G.sfx.tele(this)}
+    if(!this.tele&&t>w-.34&&m.id!==5){this.tele=1;const s=m.id===0?this.sd:0;B.end(s*1.0,V);if(m.id===4)V.set(this.x+Math.sin(this.aim)*2,this.y+1.4,this.z+Math.cos(this.aim)*2);if(m.id===0)V.y-=1.4;if(m.id===3)V.set(this.x,this.y+.3,this.z);this.glint(V,m,1.8);G.sfx&&G.sfx.tele(this,G.grade(m))}
     if(m.id===0){ // one end of the pole goes down, and the whole of it comes round
       if(!this.sw){this.sw=1;if(!m.ret||!this.sd)this.sd=angDiff(this.yaw,th)>=0?1:-1;if(!m.ret&&R()<.5)this.sd*=-1;this.y0=th;const s=this.sd;this.sa=m.ret?this.yaw:th+s*.62;this.sb=m.ret?this.yaw+s*3.0:th-s*2.35;this.pa=null}
       const s=this.sd,u=clamp(x/m.ac),g=s>0?1:2;this['g'+g]=x<m.ac?Math.max(this['g'+g],smooth(.15,.8,t/w)):this['g'+g];
@@ -125,7 +126,7 @@ G.Su=class extends G.Actor{
     else if(m.id===3){ // pulled up out of sight; what is left of it is a ring on the floor
       const lk=w-.36;if(on(.01)||!this.sw){this.sw=1;this.mk=null;G.sfx&&G.sfx.leap(this);for(const q of B.all)q.puff(-9)}
       if(x<0){c[0]=t<.22?4.9:13.5;c[3]=t<.22?90:26;c[4]=t<.22?16:9;c[2]=-10;this.up_=B.H>7.4?1:0;if(t>.42&&t<lk){const k=1-Math.exp(-(t-.42)*9*dt*4);const nx=lerp(this.x,p.x,k),nz=lerp(this.z,p.z,k);G.walk(this,nx-this.x,nz-this.z,.6)}
-        if(t>.5&&!this.mk){this.mk=G.teleFx(this.x,this.y,this.z,2.7,w-.5+.05)}if(this.mk&&t<lk+dt)this.mk.m.position.set(this.x,this.y+.08,this.z)}
+        if(t>.5&&!this.mk){this.mk=G.teleFx(this.x,this.y,this.z,2.7,w-.5+.05,[1.6,.34,2.5])}if(this.mk&&t<lk+dt)this.mk.m.position.set(this.x,this.y+.08,this.z)}
       else{this.up_=0;c[0]=1.55;c[3]=x<.6?520:60;c[4]=x<.6?34:14;c[2]=x<.35?60:14;B.wind=.4;if(on(w)){this.mk=null;B.H=Math.min(B.H,7.5);B.Hv=-40}
         if(on(w+.09)){for(const q of B.all)q.puff(7);G.dust(this.x,this.y,this.z,22,5,1);G.ringFx(this.x,this.y,this.z,.5,3.4,.5,HOTC,.5);G.shakeAt(this,.65);G.sfx&&G.sfx.boom(this,5);if(near(1)&&hyp(p.x-this.x,p.z-this.z)<2.55+p.r&&Math.abs(p.y-this.y)<1.6)this.strike(p,m.d,m.p,this.x,this.z,{shock:0})}
         if(x>m.rc-.55){c[0]=HB;c[3]=40;c[4]=11}}}

@@ -54,7 +54,7 @@ void main(){
   vec3 p=position, n=aN.xyz; vP=position;
   #ifdef SKIN
     vec4 a=vec4(0.),b=vec4(0.),c=vec4(0.); int i0=int(aB.x+.5),i1=int(aB.y+.5); bone(i0,1.-aB.z,a,b,c); bone(i1,aB.z,a,b,c);
-    vTl=uTelM>7.?(i0==2?.1:i0>14?.5:(i0==5||i0==8)?.3:0.):uTelM>1.5?((uTelM!=3.&&uTelM!=5.&&(i0==5||i0==9||i0==11)||uTelM>2.5&&uTelM<4.5&&(i0==8||i0==10||i0==12)||uTelM==5.&&(i0==2||i0==17||i0==19))?.34:0.):uTelM<.5?(i0==15?1.:(i0==8||i0==5)?.6:(i0==7||i0==4)?.24:0.):((i0==2||i0==16)?.85:(i0==1)?.15:0.);
+    vTl=uTelM>7.?(uTelM>63.?(float(i0)>=floor(uTelM/64.)-1.&&float(i0)<=mod(uTelM,64.)?.6:0.):i0==2?.1:i0>14?.5:(i0==5||i0==8)?.3:0.):uTelM>1.5?((uTelM!=3.&&uTelM!=5.&&(i0==5||i0==9||i0==11)||uTelM>2.5&&uTelM<4.5&&(i0==8||i0==10||i0==12)||uTelM==5.&&(i0==2||i0==17||i0==19))?.34:0.):uTelM<.5?(i0==15?1.:(i0==8||i0==5)?.6:(i0==7||i0==4)?.24:0.):((i0==2||i0==16)?.85:(i0==1)?.15:0.);
     vec4 q=vec4(p,1.); p=vec3(dot(a,q),dot(b,q),dot(c,q)); n=vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));
     #ifdef SWAY
     p.xz+=vec2(sin(uT*2.1+p.y*3.),cos(uT*1.7+p.y*2.))*aL.a*.07;
@@ -259,7 +259,7 @@ ${G.ragCut}
         float d1=min(SEG(c,a0,b0),SEG(c,b0,c0)),d2=SEG(c,a1,b1); float in2=step(d2,.15)*step(.15,d1); float dd=in2>.5?d2:d1; float cb=1.-smoothstep(.148,.156+FW,dd); vec3 cl=vec3(.026,.026,.042)*(.7+.6*t1.r); cl=mix(cl,vec3(.52,.48,.40),(1.-smoothstep(.007,.014+FW,abs(dd-.118)))*.85); alb=mix(alb,cl,cb); alb*=1.-.6*(1.-smoothstep(.0,.035+FW,abs(dd-.17)))*(1.-cb);
         // the throat of it is empty
         float nk=1.-smoothstep(.0,.05,max(abs(c.x)-.40*(1.-c.y/1.12),c.y-1.05)); alb*=1.-.93*nk*(1.-cb); }
-      emi+=vec3(2.5,.44,.15)*uHot*(st*1.35+seam*.16+smoothstep(uQ.x*.45,uQ.x,qp.y)*(.045+.55*gl0*hb)); emi+=vec3(1.5,1.2,.85)*uFl*(.05+.30*seam); }
+      emi+=(uHot<0.?vec3(1.5,.32,2.4):vec3(2.5,.44,.15))*abs(uHot)*(st*1.35+seam*.16+smoothstep(uQ.x*.45,uQ.x,qp.y)*(.045+.55*gl0*hb)); emi+=vec3(1.5,1.2,.85)*uFl*(.05+.30*seam); }
     #endif
     // drapery in iron-wire line: long folds that gather toward the waist
     #ifdef SKIN
