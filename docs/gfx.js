@@ -310,7 +310,32 @@ ${G.ragCut}
     h=t1.r*.008;
     #endif
   }
-  else if(m<8.5){ float fl=.86+.14*sin(uT*2.3+P.x*3.+P.z*5.)*sin(uT*3.1+P.y); emi=alb*(alb.r>alb.b*1.5?5.:.62)*uGlow*fl; alb*=.2; }
+  else if(m<8.5){
+    float fl=.86+.14*sin(uT*2.3+P.x*3.+P.z*5.)*sin(uT*3.1+P.y);
+    emi=alb*(alb.r>alb.b*1.5?5.:.62)*uGlow*fl; alb*=.2;
+    #if !defined(SKIN)&&!defined(CAPE)
+    if(vC.a*255.>133.){
+      float y=(vC.a*255.-134.)/7.,h=abs(y-.5),u=N.x/max(.01,length(N.xz));
+      // cos(8a): eight bamboo ribs, equally spaced on a curved shade.
+      u=2.*u*u-1.;u=2.*u*u-1.;u=2.*u*u-1.;
+      float rim=smoothstep(.74,.99,u),tie=1.-smoothstep(.004,.016+FW,abs(h-.34));
+      float bar=abs(h-.298);
+      // Reed-print petals. Lose the inner lines before they are a pixel across.
+      float ax=sqrt(max(0.,(u+1.)*.5)),ay=h*4.3;
+      float arm=max(ax,ay),waist=min(ax,ay);
+      float outer=abs(arm+waist*.62-.66);
+      float flower=1.-smoothstep(.10,.185+FW*3.,abs(arm-.24)+waist*.96);
+      float stamp=max(1.-smoothstep(.012,.072+FW*3.,outer),flower);
+      stamp=max(.77*stamp,1.-smoothstep(.001,.008+FW,bar));
+      float center=(1.-smoothstep(.02,.46,h))*(.36+.64*smoothstep(.02,.96,dot(N,V)));
+      float edge=1.-.90*max(max(rim,tie),stamp*(1.-smoothstep(.003,.014,FW)));
+      float light=(.07+.39*center)*edge*(.57+.64*t2.r+.22*t3.g);
+      float paper=1.-smoothstep(.012,.043,min(FW,D*.00185));
+      emi*=mix(vec3(1.),(alb.r>alb.b*1.5?vec3(1.,.71,.55):vec3(2.6,2.9,3.1))*light,paper);
+      alb*=mix(1.,light,paper);
+    }
+    #endif
+  }
   else if(m<9.5){ float ck=smoothstep(.485,.5,t2.r)-smoothstep(.5,.515,t2.r); alb*=.72+t1.r*.5; alb*=1.-ck*.6*lin; alb*=1.-.25*smoothstep(.55,.62,t3.r); spec=.12; gl=30.; }
   #if defined(CLOTH)&&!defined(WORN)&&!defined(QUILT)
   else if(m>9.5&&m<11.5){ // a wheel of pine needles (10), a tuft of grass (11): drawn on six flat triangles. red and green tell where on the wheel, blue how much light the tuft keeps
@@ -450,7 +475,10 @@ ${G.ragCut}
   // alpha above 1 carries what the line pass needs: facing, pigment, depth; it fades with the haze. it stays close above 1, so that a pixel
   // with even one sample of a see-through wall in it always resolves to less than 1, and gets no line
   #ifndef SKIN
-  if(uCut>.8&&vW.y>uPl.y+1.05&&dot(emi,vec3(1.))>LIT) col*=mix(.035,1.,smoothstep(5.5,11.5,D)); // a lit pane right at the lens would be the brightest thing in the picture
+  if(uCut>.8&&vW.y>uPl.y+1.05&&dot(emi,vec3(1.))>LIT) {
+    // Lit windows would otherwise flood the foreground. Paper shades retain a small pool of light.
+    col*=(m>7.5&&m<8.5&&vC.a*255.>133.)?mix(.23,1.,smoothstep(1.,6.2,D)):mix(.035,1.,smoothstep(5.5,11.5,D));
+  }
   #endif
   if(cov>.99){ float vis=(1.-df*.9)*clamp(1.-hq*1.16,0.,1.)*(1.-step(LIT,dot(emi,vec3(1.)))); 
   float kd=(.62+.7*t1.r)*clamp(.52+.2*dot(N0,vec3(.9,.3,-.55))+.42*(dot(vC.rgb,vec3(.6,.3,.1))-.4)-.05*log2(D*.1),.08,1.2);

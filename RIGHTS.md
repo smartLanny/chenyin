@@ -26,6 +26,7 @@
 | 其余人物的身体和脸（`docs/body.js`、`docs/faces.js`） | 身体和头由 MakeHuman 的 CC0 基础网格混合而来，见 [THIRD_PARTY.md](THIRD_PARTY.md)。脸先用 OpenAI Codex 按本项目的设定画成设定图，再由脚本贴到模型上 |
 | 其余模型、衣服、场景、贴图、图标 | 由程序生成，原代码由 Claude Code 编写。人物造型、衣料、手部和动作由 OpenAI Codex 在本项目中以程序修整 |
 | 载入画面的雾海、城楼、钟与渡船 | 由 OpenAI Codex 为本项目编写矢量图案和动画 |
+| 两城的纸灯与四瓣花纹 | 由 OpenAI Codex 为本项目编写造型和着色程序，沿用项目已有的调色 |
 | 音效（`sfx/`） | 用 OpenAI Codex 的声音功能生成，再裁切、叠加和调音量。没有采样别人的作品 |
 | 音乐和其余声音 | 由 `docs/audio.js` 实时合成 |
 
