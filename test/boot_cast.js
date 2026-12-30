@@ -5,7 +5,7 @@ const {open}=require('./lib'),assert=require('node:assert/strict');
   const r=await open(undefined,{warm:true,hasTouch:true,isMobile:true,init:fallback?()=>{
     const Native=window.Worker;
     window.Worker=class extends Native{
-      constructor(url,...a){if(String(url).includes('world.js'))throw Error('No city worker');super(url,...a)}
+      constructor(url,...a){if(String(url).includes('#city'))throw Error('No city worker');super(url,...a)}
     }
   }:undefined});
   try{

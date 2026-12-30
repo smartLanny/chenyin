@@ -55,6 +55,8 @@ npm start     # http://localhost:8123/chenyin/
 npm test      # 静态检查，加上用手机尺寸打开一次
 ```
 
+运行 `npm run offline` 生成 `tmp/沉音-离线版.html`。用支持 WebGL 2 的浏览器打开这一个文件即可游玩。离线版和网页版各自存档，移动文件前请保留原件。
+
 ## 许可
 
 代码 [MIT](LICENSE)。美术、角色形象、音效和文字不在其内，见 [RIGHTS.md](RIGHTS.md)。three.js 和字体见 [THIRD_PARTY.md](THIRD_PARTY.md)。代码和素材有 AI 参与制作。

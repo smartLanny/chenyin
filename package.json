@@ -5,6 +5,7 @@
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "start": "node test/serve.js",
+    "offline": "node tools/offline.js",
     "check": "node tools/check.js",
     "smoke": "node test/smoke.js",
     "test": "npm run check && npm run smoke"
