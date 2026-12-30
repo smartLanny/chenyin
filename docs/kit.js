@@ -16,6 +16,7 @@ class Buf{constructor(cap=4096){this.n=0;this.cap=cap;this.p=new Float32Array(th
   static cityCapacity(n){return n<16384?n*2:Math.ceil(n*4/3)}
   grow(){this.cap=this.ix instanceof Faces?Buf.cityCapacity(this.cap):this.cap*2;for(const[k,C,m]of[['p',Float32Array,3],['nr',Int8Array,4],['c',Uint8Array,4],['l',Uint8Array,4]]){const a=new C(this.cap*m);a.set(this[k]);this[k]=a}}
   v(x,y,z,nx,ny,nz,r,g,b,m,s){if(this.n>=this.cap)this.grow();const i=this.n++;this.p[i*3]=x;this.p[i*3+1]=y;this.p[i*3+2]=z;this.nr[i*4]=nx*127;this.nr[i*4+1]=ny*127;this.nr[i*4+2]=nz*127;this.nr[i*4+3]=127;
+    if(typeof m==='object'&&m){s=m.grain;m=4.5}
     this.c[i*4]=clamp(r)*255;this.c[i*4+1]=clamp(g)*255;this.c[i*4+2]=clamp(b)*255;this.c[i*4+3]=m*16+4;this.l[i*4+3]=clamp(s)*255;return i}
   geo(){const g=new T.BufferGeometry(),n=this.n;const attr=(a,s,norm=false)=>new T.BufferAttribute(this.packed?a:a.slice(0,n*s),s,norm);
     g.setAttribute('position',attr(this.p,3));g.setAttribute('aN',attr(this.nr,4,true));g.setAttribute('aC',attr(this.c,4,true));g.setAttribute('aL',attr(this.l,4,true));
@@ -87,6 +88,8 @@ class Kit{
   P(x,y,z){const c=Math.cos(this.ry),s=Math.sin(this.ry);return[this.o[0]+x*c+z*s,this.o[1]+y,this.o[2]-x*s+z*c]}
   D(x,y,z){const c=Math.cos(this.ry),s=Math.sin(this.ry);return[x*c+z*s,y,-x*s+z*c]}
   col(c,j=.08){const h=typeof c==='number'?hex(c):c;const k=1+(this.rnd()-.5)*2*j;return[h[0]*k,h[1]*k,h[2]*k]}
+  // Rigid boards store their grain in the unused sway byte. Zero runs along local x.
+  plank(turn=0){const t=(this.ry+turn)/PI;return {grain:Math.round((t-Math.floor(t))*255)/255}}
   // quad grid from corner o along u,v (local space); normal = u x v
   face(o,u,v,col,mat,{sub=this.sub,sway,two,c2}={}){
     const O=this.P(...o),U=this.D(...u),W=this.D(...v);let nx=U[1]*W[2]-U[2]*W[1],ny=U[2]*W[0]-U[0]*W[2],nz=U[0]*W[1]-U[1]*W[0];const l=hyp(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;

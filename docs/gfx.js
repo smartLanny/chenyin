@@ -60,12 +60,17 @@ void main(){
     p.xz+=vec2(sin(uT*2.1+p.y*3.),cos(uT*1.7+p.y*2.))*aL.a*.07;
     #endif
   #else
-    float s=aL.a; if(s>0.){ float ph=p.x*.7+p.z*.9; p.z+=s*uWind*(sin(uT*1.5+ph+p.y*.8)*.22+sin(uT*3.7+ph*2.+p.y*1.7)*.07); p.x+=s*uWind*sin(uT*1.1+ph)*.12; }
+    bool plank=abs(aC.a*255.-76.)<.5; float s=aL.a; if(s>0.&&!plank){ float ph=p.x*.7+p.z*.9; p.z+=s*uWind*(sin(uT*1.5+ph+p.y*.8)*.22+sin(uT*3.7+ph*2.+p.y*1.7)*.07); p.x+=s*uWind*sin(uT*1.1+ph)*.12; }
   #endif
   vec4 worldPosition=modelMatrix*vec4(p,1.); vec3 transformedNormal=normalize(normalMatrix*n);
   vW=worldPosition.xyz; vNr=normalize(mat3(modelMatrix)*n); vC=aC; vL=vec4(aL.rgb*aL.rgb*4.,aN.w); vM=floor(aC.a*255./16.+.1);
   #ifndef SKIN
   vP=vW;
+  if(plank){
+    // Material 4.5 carries the grain in model space, so a boat can turn under it.
+    float a=aL.a*3.14159265; vec2 d=vec2(cos(a),-sin(a)); float u=dot(position.xz,d);
+    vP=abs(n.y)>.6?vec3(dot(position.xz,vec2(-d.y,d.x)),position.y,u):vec3(position.y,u,position.y);
+  }
   #else
   vH=aL.rgb; vL.rgb=vec3(0.);
   #endif
