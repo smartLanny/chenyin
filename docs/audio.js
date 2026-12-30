@@ -103,6 +103,11 @@ S.clap=(a,n=3)=>{const q=at(a,30);if(!q)return;for(const[i,t]of[0,.34,.5].slice(
 S.gong=a=>{const q=at(a,70);if(!q)return;for(const[f,v,d,at0]of[[1,.2,4.2,.01],[1.52,.12,3.6,.03],[2.13,.1,3.2,.07],[2.74,.08,2.6,.1],[3.91,.05,2,.14],[5.3,.035,1.4,.16]]){const g=ac.createGain();env(g,q.t,at0,v*q.v,d);const o=osc('sine',118*f*1.025,q.t,d+.2,g);o.frequency.exponentialRampToValueAtTime(118*f,q.t+.5);send(g,sfx,.6,q.p)}noise(q.t,.24*q.v,.5,1900,.6,{f2:500,a:.02,pan:q.p,wet:.5});drum(q.t,.5*q.v,84,.3,{bus:sfx,pan:q.p,wet:.3})};
 S.splash=a=>{const q=at(a,40);if(!q)return;drum(q.t,.8*q.v,44,.4,{bus:sfx,pan:q.p,wet:.4});noise(q.t,.7*q.v,.7,900,.5,{f2:240,a:.02,pan:q.p,wet:.4});for(let i=0;i<8;i++)noise(q.t+.15+i*.07+Math.random()*.05,.12*q.v,.08,1400+Math.random()*1800,3,{pan:q.p,wet:.3})};
 S.wood=(a,k=1)=>{const q=at(a,30);if(!q)return;drum(q.t,.7*q.v*k,92,.16,{bus:sfx,pan:q.p,wet:.3,nf:420});noise(q.t,.34*q.v*k,.07,360,1.4,{pan:q.p,wet:.2});noise(q.t+.03,.12*q.v*k,.16,1500,1,{pan:q.p,f2:500})};
+S.clay=a=>{const q=at(a,16);if(!q||lim('clay',.085))return;
+  const {t,v,p:pan}=q;
+  noise(t,.29*v,.055,620,1.5,{pan,wet:.18});noise(t+.012,.24*v,.12,2580,2.3,{pan,f2:1330,wet:.23});
+  for(const [k,g] of [[.08,3200],[.145,1840],[.205,2570]])noise(t+k,.07*v,.045,g,9,{pan,wet:.14})
+};
 S.slide=(a,d=1.6)=>{const q=at(a,40);if(!q)return;noise(q.t,.42*q.v,d,220,.8,{f2:760,a:d*.5,pan:q.p,wet:.2});for(let i=0;i<14;i++){const u=1-Math.pow(1-i/14,1.7);drum(q.t+d*u,.24*q.v,120+i*3,.06,{bus:sfx,pan:q.p,nf:700})}};
 S.tinkle=(a,k=1)=>{const q=at(a,40);if(!q)return;for(const[t,v]of[[0,1],[.46,.55],[.86,.3]])for(const[m,w]of[[98,.075],[105,.03],[110,.018]])fork(m,q.t+t,w*v*k*q.v,2.6,{bus:sfx,pan:q.p,wet:.8})};
 S.knock=a=>{const q=at(a,36);if(!q)return;drum(q.t,.9*q.v,64,.34,{bus:sfx,pan:q.p,wet:.45});noise(q.t,.4*q.v,.05,900,1.1,{pan:q.p,wet:.3});for(let i=0;i<5;i++)fork(86+[0,3,5,10,7][i],q.t+.05+i*.035+Math.random()*.02,.035*q.v,.6,{bus:sfx,pan:q.p,wet:.4})};

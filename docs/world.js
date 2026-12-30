@@ -289,7 +289,11 @@ G.buildWorld=function(data){const k=G.kit=new G.Kit(),R=()=>k.rnd();G.anim=[];un
   const barrel=(x,y,z,s=.45)=>{k.lathe(x,y,z,[[s*.8,0],[s,s*.9],[s*.8,s*2]],12,WOOD,4);k.lathe(x,y+s*.45,z,[[s*.96,0],[s*.98,.09]],12,0x3b3f4a,6,{cap:false});k.lathe(x,y+s*1.4,z,[[s*.95,0],[s*.93,.09]],12,0x3b3f4a,6,{cap:false});G.addOb(x,y,z,s,1)};
   const tree=(x,y,z,h,R2)=>{const r3=RNG(Math.round(x*7+z*13+900));const br=(p,d,l,r,n)=>{const q=[p[0]+d[0]*l,p[1]+d[1]*l,p[2]+d[2]*l];const m=[(p[0]+q[0])/2+(R2()-.5)*l*.22,(p[1]+q[1])/2,(p[2]+q[2])/2+(R2()-.5)*l*.22];k.tube([p,m,q],r,n>2?8:5,0x6b625f,11,{rf:n?t=>1-.42*t:t=>1-.74*t});if(!n)for(let i=0;i<2;i++){const a=r3()*TAU,s=i?.75:.22,v=[d[0]+Math.cos(a)*s,d[1]+.12,d[2]+Math.sin(a)*s],e=hyp(...v),L=l*(.55+r3()*.45),u=v.map(w=>w/e*L);k.tube([q,[q[0]+u[0]*.5,q[1]+u[1]*.5+(r3()-.4)*L*.14,q[2]+u[2]*.5],[q[0]+u[0],q[1]+u[1]-(r3()-.3)*L*.16,q[2]+u[2]]],r*.3,3,0x6b625f,11,{rf:t=>1-.9*t})}if(n>0){const c=n>2?3:2+(R2()<.45);for(let i=0;i<c;i++){const a=R2()*TAU,s=.45+R2()*.45;const v=[d[0]+Math.cos(a)*s,d[1]*.8+.12,d[2]+Math.sin(a)*s],e=hyp(...v);br(q,v.map(w=>w/e),l*(.62+R2()*.2),r*.58,n-1)}}};br([x,y-.2,z],[.08,1,.05],h*.36,h*.055,4);for(let i=0;i<5;i++){const a=i/5*TAU+R2();k.tube([[x,y+.35,z],[x+Math.cos(a)*.5,y+.08,z+Math.sin(a)*.5],[x+Math.cos(a)*1.1,y-.15,z+Math.sin(a)*1.1]],h*.03,5,0x6b625f,11,{rf:t=>1-.7*t})}G.addOb(x,y,z,.45)};
   const rubble=(x,y,z,n,s,c)=>{for(let i=0;i<n;i++){const a=R()*TAU,d=Math.sqrt(R())*s;const q=.15+R()*.35;k.at(x+Math.cos(a)*d,y-.05,z+Math.sin(a)*d,R()*3,()=>k.box(0,0,0,q*1.6,q,q*1.1,c,1,{vox:false,tp:.85}))}};
-  const pots=(x,y,z)=>{for(let i=0;i<3;i++){const s=.2+R()*.14,a=R()*TAU;k.lathe(x+Math.cos(a)*.4,y,z+Math.sin(a)*.4,[[s*.55,0],[s,s*.9],[s*.85,s*1.7],[s*.45,s*2],[s*.6,s*2.25]],9,[0x8a5a48,0x5f7f86,0xa89272][i],9,{cap:false})}};
+  // Keep the original three random samples per pot, including the glaze.
+  const pots=(x,y,z)=>{let base;for(let i=0;i<3;i++){
+    const r=.2+R()*.14,a=i?base+i*TAU/3+(R()-.5)*.14:(base=R()*TAU);
+    k.jar(x+Math.cos(a)*.45,y,z+Math.sin(a)*.45,r,[0x8a5a48,0x5f7f86,0xa89272][i])
+  }};
   // ----- 雾堤 quay
   {const bx=-4,bz=76;post(-8.6,0,72.6);post(.5,0,72.2);post(-6.3,0,67);post(-7.2,0,60.8,2.7);
     // moored skiff

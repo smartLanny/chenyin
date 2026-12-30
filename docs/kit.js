@@ -168,6 +168,37 @@ class Kit{
     const nv=Math.max(1,Math.min(24,Math.ceil(Math.max(hyp(...v),hyp(...w))/this.sub))),nu=Math.max(1,Math.min(16,Math.ceil(hyp(...u)/this.sub)));const b=this.buf((P[0][0]+P[2][0])/2,(P[0][2]+P[2][2])/2,mat===7),s=b.n;
     for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const t=j/nv,q=i/nu;const g=k=>lerp(lerp(P[0][k],P[1][k],q),lerp(P[3][k],P[2][k],q),t);b.v(g(0),g(1),g(2),n[0],n[1],n[2],c[0],c[1],c[2],mat,sway?sway(q,t):0)}
     for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=s+j*(nu+1)+i;b.ix.push(a,a+1,a+nu+2,a,a+nu+2,a+nu+1)}}
+  // Underglaze and a lighter band around the shoulder. The same curved pieces
+  // come apart in play, so lamp light and ambient shade are baked only once.
+  jar(x,y,z,r,c){
+    [x,y,z]=this.P(x,y,z);
+    const color=this.col(c),L=[[.51,0],[.56,.11],[.93,.6],[1,1.04],[.86,1.44],[.79,1.54],[.72,1.6],[.41,1.78],[.4,1.97],[.54,2.01],[.54,2.12],[.4,2.14],[.31,2.03],[.29,1.78],[.04,1.59]];
+    let b=this.ch.get('jars');
+    if(!b){b=new Buf(4096);b.layered={pots:[]};this.ch.set('jars',b)}
+    const j={x,y,z,r,first:b.ix.length,ends:[]};b.layered.pots.push(j);
+    const norm=L.map(([s,t],i)=>{
+      const p=L[Math.max(0,i-1)],q=L[Math.min(L.length-1,i+1)],dr=q[0]-p[0],dh=q[1]-p[1],d=hyp(dr,dh);
+      return [dh/d,-dr/d]
+    });
+    for(let w=0;w<6;w++){
+      const split=3+(w%2);
+      for(const [lo,hi]of[[0,split],[split,L.length-1]]){
+        for(let i=lo;i<=hi;i++){
+          const [s,t]=L[i],[n,ny]=norm[i];
+          const k=i<2?.65:i===5||i===10?.48:i>11?.45:i===7?.69:1;
+          const g=i===5||i===10?.44:0;
+          for(let u=0;u<3;u++){
+            const a=(w*2+u)*TAU/12,dx=Math.cos(a),dz=Math.sin(a);
+            const m=b.v(x+dx*r*s,y+r*t,z+dz*r*s,n*dx,ny,n*dz,
+              color[0]*k+g,color[1]*k+g*.8,color[2]*k+g*.5,9,0);
+            if(i>lo&&u)b.ix.push(m-4,m,m-3,m-4,m-1,m)
+          }
+        }
+        j.ends.push(b.n)
+      }
+    }
+    j.last=b.ix.length
+  }
   // surface of revolution; prof=[[r,y],...] bottom to top
   lathe(x,y,z,prof,seg,c,mat,{cap=true,a0=0,a1=TAU,vox=false,smooth=true,j,sy=1}={}){c=this.col(c,j);const C=this.P(x,y,z),b=this.buf(C[0],C[2]);const s=b.n,m=prof.length;const flat=!smooth;
     if(flat){for(let i=0;i<m-1;i++){const[r0,y0]=prof[i],[r1,y1]=prof[i+1];for(let k=0;k<seg;k++){const t0=a0+(a1-a0)*k/seg-this.ry,t1=a0+(a1-a0)*(k+1)/seg-this.ry,q=(t0+t1)/2,dl=hyp(r1-r0,y1-y0)||1,ny=(r0-r1)/dl,nr=(y1-y0)/dl,n=[Math.cos(q)*nr,ny,Math.sin(q)*nr];const v0=b.v(C[0]+Math.cos(t0)*r0,C[1]+y0,C[2]+Math.sin(t0)*r0,...n,...c,mat,0);b.v(C[0]+Math.cos(t1)*r0,C[1]+y0,C[2]+Math.sin(t1)*r0,...n,...c,mat,0);b.v(C[0]+Math.cos(t1)*r1,C[1]+y1,C[2]+Math.sin(t1)*r1,...n,...c,mat,0);b.v(C[0]+Math.cos(t0)*r1,C[1]+y1,C[2]+Math.sin(t0)*r1,...n,...c,mat,0);b.ix.push(v0,v0+2,v0+1,v0,v0+3,v0+2)}}}
@@ -274,7 +305,7 @@ class Kit{
     for(const [id,two,n,m,layered] of chunks){const end=a+n,b=Object.create(Buf.prototype);b.n=n;b.two=two;b.layered=layered;b.packed=true;
       b.p=p.subarray(a*3,end*3);b.nr=nr.subarray(a*4,end*4);b.c=c.subarray(a*4,end*4);b.l=l.subarray(a*4,end*4);b.ix=ix.subarray(j,j+m);
       this.ch.set(id,b);a=end;j+=m}}
-  meshes(){const m=G.wMat=G.worldMat(),c=G.cMat=G.clothMat(),out=[],dir=V3(...G.NIGHTS[0].dir).normalize();for(const b of this.ch.values()){if(!b.n)continue;const me=new T.Mesh(b.geo(),b.two?c:m);me.castShadow=me.receiveShadow=true;me.matrixAutoUpdate=false;if(b.layered)me.userData.layered=b.layered;out.push(me)}this.ch.clear();const all=batches(out);for(const me of all)sunIndex(me,dir);return all}
+  meshes(){const m=G.wMat=G.worldMat(),c=G.cMat=G.clothMat(),out=[],dir=V3(...G.NIGHTS[0].dir).normalize();for(const b of this.ch.values()){if(!b.n)continue;const me=new T.Mesh(b.geo(),b.two?c:m);me.castShadow=me.receiveShadow=true;me.matrixAutoUpdate=false;if(b.layered)me.userData.layered=b.layered;out.push(me)}this.ch.clear();const all=batches(out);for(const me of all)if(!me.userData.layered?.pots)sunIndex(me,dir);return all}
 }
 G.Kit=Kit;
 }

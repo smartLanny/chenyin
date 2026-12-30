@@ -96,7 +96,7 @@ S.dress=(k,R,{rubble,candles,tree})=>{const O={vox:false},Y=S.rampY,CLAY=0x9c846
     if(q>1){k.box(0,b+1.14*s,.5*s,.13*s,.62*s,.05*s,c,m,O);k.vbox(0,0,0,.9,q,.9)}k.sub=1.7});
   // bronze stem, three dishes, wicks in the top one
   const stand=(x,y,z,h=1.25)=>{k.lathe(x,y,z,[[.26,0],[.27,.04],[.12,.1],[.05,.2],[.04,h*.45],[.075,h*.48],[.04,h*.52],[.035,h-.06],[.09,h-.03]],10,BRZ,6,{});k.lathe(x,y+h-.04,z,[[.05,0],[.24,.05],[.28,.12],[.25,.1],[.05,.07]],12,BRZ,6,{cap:false});for(let i=0;i<3;i++){const a=i*TAU/3+x,X=x+Math.cos(a)*.3,Z=z+Math.sin(a)*.3;k.tube([[x,y+h*.5,z],[x+Math.cos(a)*.2,y+h*.5,z+Math.sin(a)*.2],[X,y+h*.62,Z]],.018,5,BRZ,6,O);k.lathe(X,y+h*.62,Z,[[.03,0],[.1,.04],[.115,.07]],8,BRZ,6,{});k.lathe(X,y+h*.62+.05,Z,[[.02,0],[.032,.05],[.002,.15]],6,0xe08a38,8,{cap:false,j:0})}candles(x,y+h+.02,z,4,.16);G.addOb(x,y,z,.3)};
-  const jar=(x,y,z,s=1,c=CLAY)=>k.lathe(x,y,z,[[.13,0],[.24,.12],[.29,.3],[.24,.46],[.12,.54],[.11,.6],[.15,.63],[.1,.62],[.08,.5]].map(([a,b])=>[a*s,b*s]),14,c,11,{cap:false});
+  const jar=(x,y,z,s=1,c=CLAY)=>k.jar(x,y,z,s*.29,c);
   const bolt=(x,y,z,a,n)=>k.at(x,y,z,a,()=>{for(let i=0;i<n;i++)k.box((R()-.5)*.05,i*.15,(R()-.5)*.04,.34,.14,.86,[0x6d7a72,0x8a7a58,0x5d5a66][(i+n)%3],7,O)});
   const table=(x,y,z,a,w=1.5)=>k.at(x,y,z,a,()=>{k.box(0,.36,0,w,.07,.62,0x4a3429,4,O);for(const s of[1,-1])for(const e of[1,-1])k.box(s*(w/2-.1),0,e*.22,.07,.37,.07,0x3d2c26,4,O);for(let i=0;i<4;i++)k.lathe((i-1.5)*w*.21,.43,(R()-.5)*.2,[[.05,0],[.04,.03],[.1,.08],[.115,.12],[.09,.08],[.01,.05]],10,i%2?0xa9a088:BRZ,i%2?13:6,{cap:false});G.addOb(...k.P(-w*.25,0,0),.4);G.addOb(...k.P(w*.25,0,0),.4)});
   // his room: what they thought he would want
