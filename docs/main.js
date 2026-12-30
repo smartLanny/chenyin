@@ -184,7 +184,7 @@ function demoTick(dt){const a=stA;if(!a)return;if(dmT<=0){if(a.guardK<.01&&a.sta
 const demoSeq=id=>{const M=G.MOVES[id],l=M.L.map(m=>[m,'L']);return id==='du'?[l[0],l[1],[M.K[0],'K'],[M.alt.L[1],'L'],[M.alt.K[0],'K']]:[l[0],l[1],[M.K[1],'K'],['H2']]};
 const wipe=()=>{G.emit('leave',G.run);clearStage();G.cineOff();while(G.actors.length)G.actors[0].remove();G.run=null;G.P=null;G.clearActions();G.navClear();G.clearHaz()};
 G.setMode=m=>{G.mode=m;G.paused=false;G.menuCam=false;G.ui.hud(m==='game');mt=m==='title'?mt:0;slowT=0;U.uGlow.value=1;if(m==='title'||m==='select'){wipe();U.uFogY.value=-1.4;G.applyNight(G.NIGHTS[0]);if(m==='title'){if(G.sv.ends)G.setDawn(1,1);else U.uFogK.value=.0026}for(const w of G.winds)w.m.visible=false;G.audio.section('title');G.focus=m==='title'?V3(0,8,30):G.stg}};
-G.startRun=(id,rush)=>{wipe();G.mode='game';G.menuCam=false;sh=0;hot=0;intro=0;mk=0;placeT=0;vw=[...(innerWidth>innerHeight?VIEWL:VIEW).go];G.run=new G.Run(id,rush);G.bootLooks.clear();G.focus=G.P;G.ui.hud(true);G.snapCam();G.audio.section('hunt')};
+G.startRun=(id,rush)=>{wipe();G.mode='game';G.menuCam=false;slowT=0;sh=0;hot=0;intro=0;mk=0;placeT=0;vw=[...(innerWidth>innerHeight?VIEWL:VIEW).go];G.run=new G.Run(id,rush);G.bootLooks.clear();G.focus=G.P;G.ui.hud(true);G.snapCam();G.audio.section('hunt')};
 // ---- simulation step
 // AI can add or remove actors mid-tick. Keep a stable turn order.
 const order=[];let nearT=0;
