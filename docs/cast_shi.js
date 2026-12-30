@@ -25,8 +25,16 @@ if(!G.PleatCape){const WA=new THREE.Vector3(),WB=new THREE.Vector3(),WC=new THRE
   // dropped here, and the cloth is drawn towards the way it hangs, harder near the shoulders, so a blow does not throw it over his helmet
   hold(dt,fresh){const{C,R,p,o,r}=this,sp=Math.min(1,hyp(this.vx||0,this.vz||0)/5),up=WA.set(0,1,0).applyQuaternion(r.q[1]).y,K=(r.ride?0:1)*smooth(.35,.85,up)*(1-.86*sp);
     for(let j=1;j<R;j++){const v=j/(R-1),k=fresh?1:1-Math.exp(-dt*lerp(22,6,v)*K);for(let i=0;i<C;i++){const a=(j*C+i)*3;this.want(i,j,WC);const w=[WC.x,WC.y,WC.z],kk=Math.max(k,(1-Math.exp(-dt*18))*smooth(.15,.5,(p[a+1]-w[1])/r.s)*smooth(.3,.7,up));for(let n=0;n<3;n++){const e=(w[n]-p[a+n])*kk;p[a+n]+=e;o[a+n]=fresh?p[a+n]:o[a+n]+e}}}
-    // elbow and upper arm stay on their own side of the cloth, also with the hammer on his shoulder
-    const S=r.s,sx=Math.sin(r.yaw),cx=Math.cos(r.yaw);if(!r.ride)for(const b of[4,7]){r.world(b,0,0,0,WA);r.world(b-1,0,0,0,WB);for(const f of[0,.45]){WC.copy(WA).lerp(WB,f);const D=(f?.160:.172)*S,M=.235*S;for(let j=1;j<7;j++)for(let i=0;i<C;i++){const a=(j*C+i)*3,x=(p[a]-WC.x)*cx-(p[a+2]-WC.z)*sx,z=(p[a]-WC.x)*sx+(p[a+2]-WC.z)*cx,y=(p[a+1]-WC.y)*.7,q=1-(x*x+y*y)/(M*M);if(q<=0)continue;const g=z+D*Math.sqrt(q);if(g>0&&g<.45*S){const e=g*.9;p[a]-=sx*e;p[a+2]-=cx*e;o[a]-=sx*e;o[a+2]-=cx*e}}}}
+    // On a shoulder cape use the chest direction through the whole swing. Hood tails keep their two original samples.
+    if(!r.ride){const S=r.s,shoulder=this.b===1;
+      if(shoulder){r.world(1,0,0,1,WA);r.world(1,0,0,0,WB);WA.sub(WB).setY(0).normalize()}
+      const sx=shoulder?WA.x:Math.sin(r.yaw),cx=shoulder?WA.z:Math.cos(r.yaw),end=C*3*Math.min(7,R);
+      for(const b of[4,7]){r.world(b-1,0,0,0,WA);r.world(b,0,0,0,WB);
+        for(let n=0;n<(shoulder?4:2);n++){if(n===3)r.world(b+1,0,0,0,WC);else WC.copy(WA).lerp(WB,shoulder?n*.5:1-n*.45);
+          const D=(shoulder?n===3?.125:n===0?.184:.207:n?.160:.172)*S,M=(shoulder?n===3?.165:.242:.235)*S;
+          for(let a=C*3;a<end;a+=3){const dx=p[a]-WC.x,dz=p[a+2]-WC.z,x=dx*cx-dz*sx,y=(p[a+1]-WC.y)*(shoulder?.82:.7),q=1-(x*x+y*y)/(M*M);if(q<=0)continue;
+            const z=dx*sx+dz*cx,g=z+D*Math.sqrt(q);
+            if(g>0&&(shoulder?z<.23*S:g<.45*S)){const e=g*(shoulder?.95:.9);p[a]-=sx*e;p[a+2]-=cx*e;o[a]-=sx*e;o[a+2]-=cx*e}}}}}
     if(!r.ride&&G.cloth)G.cloth.keepOut(this,this.off+.026)}
   step(dt){const fresh=!this.init;if(this.rp&&hyp(this.vx||0,this.vz||0)<.3)this.vx=this.vz=0;super.step(dt);if(!this.rp)return;this.hold(dt,fresh);const{C,R,N,K,cu,rv,p}=this,fx=Math.sin(this.r.yaw),fz=Math.cos(this.r.yaw),P=this.rp.array,A=this.rn.array,na=this.na.array,s=this.r.s;
     for(let j=0;j<K;j++){const v=rv[j][0],j0=Math.min(R-2,v|0),f=v-j0,am=this.pl*s*(.25+.75*smooth(0,.9,v/(R-1)));for(let i=0;i<N;i++){const u=cu[i][0],i0=Math.min(C-2,u|0),e=u-i0,a=j0*C+i0,w0=(1-e)*(1-f),w1=e*(1-f),w2=(1-e)*f,w3=e*f,k=(j*N+i)*3,W=-(this.wave(u/(C-1))+.8)*am,x=Math.abs(u/(C-1)*2-1),g=this.wr*s*x*x*(.35+.65*Math.min(1,v/(R-1)*1.6));for(let m=0;m<3;m++)P[k+m]=p[a*3+m]*w0+p[a*3+3+m]*w1+p[(a+C)*3+m]*w2+p[(a+C)*3+3+m]*w3+(na[a*4+m]*w0+na[a*4+4+m]*w1+na[(a+C)*4+m]*w2+na[(a+C)*4+4+m]*w3)*W;P[k]+=fx*g;P[k+2]+=fz*g}}
@@ -49,8 +57,8 @@ const lace=(h,S,a0,a1,n,y,e,bone,o={})=>{const P=[],g=Math.max(4,n>>1);for(let i
 const bead=(h,P,w,c,bone,o={})=>h.lock(P,()=>w,{c,mat:M.metal,uv:()=>[.7,0,1],d:.8,m:4,n:P.length-1,bone,...o});
 // the hammer keeps its shape; its iron loses the polish and most of the blue
 {const w0=W.clapper;W.clapper=(s,g)=>{const b=s.k.single,n=b.n,r=w0(s,g);dull(b,n,150);for(let i=n;i<b.n;i++)if((b.c[i*4+3]>>4)===M.metal&&b.c[i*4+2]>b.c[i*4]){const m=(b.c[i*4]+b.c[i*4+1]+b.c[i*4+2])/3*1.15;b.c[i*4]=m*1.03;b.c[i*4+1]=m;b.c[i*4+2]=m*.94}return r}}
-F.shi.dim=G.bodyDim('shi',H);
-F.shi.cape=[{w:.54,h:1.095,cols:9,rows:10,flare:1.6,top:[0,.350,-.140],arc:.55,rag:0,hang:1,bz:[.135,.06],off:.032,pleat:.022,np:9,wrap:.20,hem:.80,zd:-.25,trim:PAL.shi.trim}];
+F.shi.dim=G.bodyDim('shi',H,{swingElbow:[-2.2,.74,-.88]});
+F.shi.cape=[{w:.54,h:1.095,cols:9,rows:10,flare:1.6,top:[0,.350,-.140],arc:.31,rag:0,hang:1,bz:[.135,.06],off:.032,pleat:.022,np:9,wrap:.115,hem:.80,zd:-.25,trim:PAL.shi.trim}];
 F.shi.mk=function(s,p){const h=G.hum(s),P=h.o,c=P.c,L=h.L,sy=c[3][1],ey=c[4][1],hy=c[5][1],f=G.FACES.shi.s,sk=(f[0]<<16)+(f[1]<<8)+f[2],bell=!p.hd,own=p.bd!==0,/* the plain travelling coat leaves his plates at home */cc=col(p.coat),ci=col(p.in),pl=p.plate,TR=p.trim,Y=s.d.hip+s.d.wst;
   // ---- skin. what the bell hides is left out
   const ln=h.hairline({peak:.002,up:.004});
