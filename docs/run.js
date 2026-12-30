@@ -54,10 +54,9 @@ const LOOT=[
 // each city has its own: G.CAST[id]={foes,loot}. G.city says which of them stands
 const CAST=G.CAST=Object.assign(G.CAST||{},{que:{foes:FOES,loot:LOOT}}),foesOf=()=>(CAST[G.city]||CAST.que).foes,lootOf=()=>(CAST[G.city]||CAST.que).loot;
 // ---- who carries what for the whole city. x y z where they stand, c the middle of the place, in: where a night of fights sets you down
-G.WATCH=['入夜','一更','二更','二更半','三更','四更','五更','鸡叫','天亮前'];
 // how much life the great ones have. chosen once, changed whenever
 G.DIFF=[{n:'简单',d:'一半',k:.5},{n:'中等',d:'三分之二',k:2/3},{n:'最难',d:'全部',k:1}];G.diff=()=>{const d=G.sv.diff;return d===0||d===2?d:1};G.bossHp=()=>G.DIFF[G.diff()].k;
-G.setDiff=d=>{const k0=G.bossHp();G.sv.diff=d;const k=G.bossHp()/k0,M=G.run;G.save();if(k===1||!M||G.mode!=='game')return;if(M.rush)M.rush.df=Math.min(M.rush.df,d);for(const i in M.bs){const B=M.bs[i];for(const a of new Set([B.a,...B.kin])){if(!a||a.dead)continue;a.hpK=(a.hpK||1)*k;a.hpM=Math.max(1,Math.round(a.hpM*k));a.hp=clamp(a.hp*k,1,a.hpM);if(a.hpS)a.hpS=Math.round(a.hpS*k);if(a.floor>1)a.floor*=k}}};
+G.setDiff=d=>{const k0=G.bossHp();G.sv.diff=d;const k=G.bossHp()/k0,M=G.run;if(M&&M.rush)M.rush.setDiff(d);G.save();if(k===1||!M||G.mode!=='game')return;for(const i in M.bs){const B=M.bs[i];for(const a of new Set([B.a,...B.kin])){if(!a||a.dead)continue;a.hpK=(a.hpK||1)*k;a.hpM=Math.max(1,Math.round(a.hpM*k));a.hp=clamp(a.hp*k,1,a.hpM);if(a.hpS)a.hpS=Math.round(a.hpS*k);if(a.floor>1)a.floor*=k}}};
 G.BOSSES={
  hounds:{ord:0,k:'er',x:62,y:9,z:10.2,yaw:0,c:[63.6,11.6],cut:[63.6,11.6,8.8,0],in:[62,9,17.4,PI],back:[62,6.4,20.6],curse:'eye',line:'灯没人点，狗没人喂',word:'他睁开了额上的眼',down:'神像碎了',rem:[62,9,13.6],sr:6.3,qr:13,open:1,view:'yard',
   kin:[['xiao',59.5,12.2],['zhi',64.5,12]]},
@@ -111,6 +110,9 @@ const setObs=(o,on,r)=>{for(const q of o)q.r=on?r:-9};
 G.windOn=(w,on)=>{w.on=on;setObs(w.obs,on,.42)};
 // ---- the journey itself
 const setMany=(o,b)=>{for(const d of G.doors){const on=b(d);d.k=on?1:0;setObs(d.obs,!on,.5)}};
+// A borrowed kit and an empty road. Neither trials nor their checkpoints own the traveller's gear.
+G.trialRoad=(eq,lv,curse)=>({lv:{...lv},souls:0,eq:{...eq},inv:[],got:{},bell:'quay',bells:{quay:1},gate:true,boss:{},curse:curse||null,curses:[],sealed:[],drop:null,deaths:0,time:0,cyc:0,tut:99,kills:0,doors:{},fv:5});
+
 class Run{
   constructor(id,rush){this.id=id;this.rush=rush||null;const R=this.R=rush?rush.R:G.road(id);if(!R.doors)R.doors={};/* he left on ground that has moved: the summit went back and up, anywhere else he wakes at his bell */if(R.fv!==5){const q=R.at;if(q&&G.wasFloor(q.x,q.z,q.y))R.at=R.boss.bell&&q.z<-64?{...q,y:q.y+14,z:q.z-48}:null;R.fv=5;R.down=[]}
     // what was dropped where there is no road any more lies at the nearest place that can still be walked to
@@ -154,7 +156,7 @@ class Run{
   curseK(o,q){const c=this.R.curse,p=this.p;let k=1;if(c==='rite'&&p.rite>0&&!q.shock){k*=1.3;p.rite=0}return k}
   onHit(by,o,d,q){if(this.R.curse==='hunger'){by.hp=Math.min(by.hpM,by.hp+d*(q.exec?.0:q.shock?.03:.065)+(q.exec===2?by.hpM*.15:0));this.hitT=0}if(q.exec===2&&this.sheet.xh)by.hp=Math.min(by.hpM,by.hp+by.hpM*this.sheet.xh);if(!by.lock&&G.sv.auto&&!q.shock&&!q.echo&&o.hp>0&&!(this.noLock>0))G.setLock(o,1)}
   onDeath(v,by){const R=this.R;if(G.ask('fall',this,v,by))return;
-    if(v===this.p){R.deaths++;const m=by&&by.lm,D=this.fight&&this.B&&this.B.D;this.deadT=0;this.ctx=null;G.setLock(null);G.audio.section('off');if(this.rush){this.rush.by={n:by?by.name:'寂雾',m:m&&m.nm,tp:m&&m.tp};G.ui.dead(by,0,m);return}
+    if(v===this.p){R.deaths++;const m=by&&by.lm,D=this.fight&&this.B&&this.B.D;this.deadT=0;this.ctx=null;G.setLock(null);G.audio.section('off');if(this.rush){this.rush.fell(by,m);G.ui.dead(by,0,m);return}
       const at=D&&D.open&&D.back?{x:D.back[0],y:D.back[1],z:D.back[2]}:v.safe||v,dl=this.sheet.doll,n=dl?0:Math.round(R.souls*(1-(this.sheet.keep||0)));if(n>0)R.drop={x:at.x,y:at.y,z:at.z,n};else if(!dl)R.drop=null;R.souls-=n;if(dl)this.burnDoll();R.at=null;R.wake=Math.min(v.res,50);R.down=[];this.save();G.ui.dead(by,dl?-1:n,m);return}
     const B=this.bossOf(v);if(B){this.bossDown(B);return}
     if(v.lord){v.lord.ai.kinDown&&v.lord.ai.kinDown(v);if(G.P.lock===v)G.setLock(v.lord.dead?null:v.lord,1);return}
@@ -166,11 +168,11 @@ class Run{
   // the paper man with his name on it goes instead
   burnDoll(){const R=this.R,p=this.p;if(R.more>0)R.more--;else{R.inv=R.inv.filter(i=>i!=='doll');for(const k of['ring','ring2'])if(R.eq[k]==='doll')R.eq[k]=null;this.refit()}G.after(.35,()=>{for(let i=0;i<40;i++)G.spark(p.x+(Math.random()-.5)*.7,p.y+.2+Math.random()*.9,p.z+(Math.random()-.5)*.7,(Math.random()-.5)*.6,.8+Math.random()*1.6,(Math.random()-.5)*.6,.9+Math.random()*.8,.1+Math.random()*.16,i%3?[2.2,1.1,.35]:[.5,.45,.4],i%3?0:1,{dr:.4,a:.8});G.light(p.x,p.y+.8,p.z,[2.2,1.1,.4],7,1.4,1.4)})}
   bossDown(B){const R=this.R,v=B.a,D=B.D;this.fight=false;G.shots.length=G.shocks.length=0;G.slow(.2,1.3);G.setLock(null);G.audio.section('result');G.sfx&&G.sfx.bossDie();for(const k of B.kin)if(!k.dead)k.lieDown&&k.lieDown();this.after=2.4;this.fell=B;if(D.k==='bao'){this.after=0;G.after(1.15,()=>G.endFall(this,B))}
-    if(this.rush){this.save();return}
+    if(this.rush){this.rush.won?.();this.save();return}
     R.boss[B.id]=1;R.bt=R.bt||{};R.bt[B.id]=R.bt[B.id]||Math.round(R.time+this.time);if(B.id==='mu'){R.bossT=R.bossT||R.bt.mu;R.bossD=R.bossD??R.deaths}for(let i=0;i<30;i++)G.dropNote(v.x+(Math.random()-.5)*3,v.y,v.z+(Math.random()-.5)*3,Math.max(1,Math.round(v.def.notes*(1+R.cyc*.35)/30)));
     if(D.curse&&!this.settled(D.curse))this.remAt={c:D.curse,x:v.x,y:v.y,z:v.z};G.emit('down',this,B.id);this.save()}
   enrage(a){G.ringFx(a.x,a.y,a.z,1,13,1,a.glow,2);G.shakeAt(a,.55);G.sfx&&G.sfx.rage(a);G.ui.toast(a.D?a.D.word:'')}
-  startBoss(id){const B=this.bs[id];if(this.fight||!B||B.a.dead)return;if(!this.rush)(this.R.sb||(this.R.sb={}))[id]=1;this.B=B;this.boss=B.a;this.fight=true;B.a.ai.start?B.a.ai.start():B.a.ai.cd=1.5;G.audio.section('boss');G.sfx&&G.sfx.rage(B.a);G.ui.banner(this.rush&&!this.rush.only?G.WATCH[Math.min(this.rush.i,8)]:'',B.D.n||B.a.name,this.rush?B.D.line:this.R.cyc?'第 '+(this.R.cyc+1)+' 轮':B.D.line);B.a.ai.intro?B.a.ai.intro():G.introCam(B.a)}
+  startBoss(id){const B=this.bs[id];if(this.fight||!B||B.a.dead)return;if(!this.rush)(this.R.sb||(this.R.sb={}))[id]=1;this.B=B;this.boss=B.a;this.fight=true;B.a.ai.start?B.a.ai.start():B.a.ai.cd=1.5;G.audio.section('boss');G.sfx&&G.sfx.rage(B.a);G.ui.banner(this.rush&&!this.rush.only?this.rush.label():'',B.D.n||B.a.name,this.rush?B.D.line:this.R.cyc?'第 '+(this.R.cyc+1)+' 轮':B.D.line);B.a.ai.intro?B.a.ai.intro():G.introCam(B.a)}
   // a great one who is not fighting yet, or one of his. nobody whittles him down from the doorway
   idleBoss(a){if(!a.boss&&!a.lord)return null;for(const k in this.bs){const B=this.bs[k];if(B.a===a||B.kin.includes(a)||a.lord===B.a)return this.fight&&this.B===B?null:B}return null}
   // struck before it began: with nothing between them he comes, otherwise it slides off and he only looks up

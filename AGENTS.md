@@ -98,7 +98,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 抱钟人的双手 | `bao_hand`（六组近景，`PLAY=1` 实战镜头，横屏另加 `WIDE=1`） |
 | 人物的衣服和头 | `hem2 h husk`（长裙走路和前两刀），`side jiang s -1 0`（主角横着跑），`head shan h`（路人的头） |
 | 物品放在哪、贾的铺子 | `shop`（每件都要有地方拿，看 `tmp/shop.jpg`） |
-| 小约定：狗会倒地、弹开计数、船钥匙的提示、连战九场、细柱子绕得过去 | `small`、`dog`、`tow qian t` |
+| 小约定：狗会倒地、弹开计数、船钥匙的提示、连战十二场、细柱子绕得过去 | `small`、`dog`、`tow qian t` |
 | 难度、退出、动作有没有单帧跳 | `diff`、`quit`、`heft` |
 | 某个头目的动作 | `bmv heng heng 0,1,2`，逐帧拼成 `tmp/bmv.jpg` |
 | 落点的红圈、出招时往前走多远 | `ring`（每一招都量，圈和震开的地方差多少），只量一个写 `ring mu` |
@@ -130,6 +130,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 处决当圹 | `dang_exec`（五个人各从五个位置接近，检查整场处决中的头颈和舌头） |
 | 步态、落脚与动作衔接 | `motion`、`boot_turn`、`boot_stride`、`footing`、`footfalls xun,shi,jiang,du,zhu`、`jiang_cut` |
 | 烛的贴身反击 | `zhu_close`。改手臂之前用 `TRACE=save` 留下握点、杖路和测距，之后用 `TRACE=load` 逐步对照 |
+| 十二场连战 | `rush_route`（老记录和跨城）、`night_touch`（小屏滑动）、`night_save`（暂停、三选一和刷新）、`rush`、`rush_bell` |
 | 三角形数量 | `perf` |
 
 `fb` 是电脑模拟的玩家打头目：`node test/fb.js <头目> <角色> <水平 0 到 1> <等级> <场数>`。头目代号：`hounds` 二郎，`mu` 穆，`heng` 衡，`shades` 五影，`xiao` 骁，`feng` 皋，`robe` 百衣，`bell` 抱钟人，`bandit` 掘冢客·伍。悬关的五丁·末用 `node test/xuan_boss.js ding xun .7 9 3`，悬棺匠·楔把 `ding` 换成 `xie`。同一套设定每次的胜负会有出入，看几场的平均。
