@@ -156,7 +156,7 @@ G.clearActions=()=>{
 };
 const wipe=()=>{clearStage();G.cineOff();while(G.actors.length)G.actors[0].remove();G.run=null;G.P=null;G.clearActions();G.navClear();G.clearHaz()};
 G.setMode=m=>{G.mode=m;G.paused=false;G.menuCam=false;G.ui.hud(m==='game');mt=m==='title'?mt:0;slowT=0;U.uGlow.value=1;if(m==='title'||m==='select'){wipe();U.uFogY.value=-1.4;G.applyNight(G.NIGHTS[0]);if(m==='title'){if(G.sv.ends)G.setDawn(1,1);else U.uFogK.value=.0026}for(const w of G.winds)w.m.visible=false;G.audio.section('title');G.focus=m==='title'?V3(0,8,30):G.stg}};
-G.startRun=(id,rush)=>{wipe();G.mode='game';G.menuCam=false;sh=0;hot=0;intro=0;mk=0;placeT=0;vw=[...(innerWidth>innerHeight?VIEWL:VIEW).go];G.run=new G.Run(id,rush);G.focus=G.P;G.ui.hud(true);G.snapCam();G.audio.section('hunt')};
+G.startRun=(id,rush)=>{wipe();G.mode='game';G.menuCam=false;sh=0;hot=0;intro=0;mk=0;placeT=0;vw=[...(innerWidth>innerHeight?VIEWL:VIEW).go];G.run=new G.Run(id,rush);G.bootLooks.clear();G.focus=G.P;G.ui.hud(true);G.snapCam();G.audio.section('hunt')};
 // ---- simulation step
 // AI can add or remove actors mid-tick. Keep a stable turn order.
 const order=[];let nearT=0;
@@ -219,6 +219,7 @@ async function boot(){
   const city=G.prepareCity&&G.prepareCity(progress);
   try{G.initGfx(cv)}catch(e){failure('这个浏览器打不开 WebGL，换 Safari 或 Chrome 试试');console.error(e);return}
   if(G.cityCulling)G.cityCulling();
+  G.warmBodies(city);
   G.audio.vm=G.sv.vm;G.audio.vs=G.sv.vs;await pr(.08);if(!await city){G.buildWorld();await pr(.45);const b=G.kit.bake();let q=0;while(q<1){const t=performance.now();while(q<1&&performance.now()-t<40)q=b.step();await pr(.45+q*.35)}}
   for(const m of G.kit.meshes())G.scene.add(m);G.kit=null;await pr(.84);G.initFx();buildDyn();G.buildNav();await pr(.92);
   G.applyQ();addEventListener('resize',G.resize);addEventListener('orientationchange',()=>setTimeout(G.resize,250));addEventListener('pagehide',()=>{if(G.mode==='game'&&G.run)G.run.save()});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G.mode==='game'&&G.run)G.run.save();if(G.mode==='game'&&!G.paused)G.ui.pause();G.audio.suspend()}else G.audio.resume()});
