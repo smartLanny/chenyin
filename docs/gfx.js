@@ -643,6 +643,82 @@ G.initGfx=function(canvas){
   gl_FragColor=vec4(mix(col,fadeC,fade),1.);}`,fu);
   const pass=(m,to)=>{q.material=m;r.setRenderTarget(to);r.render(qs,qc)};
   if(G.initTaa)G.initTaa(r,rt,pass,pm,complete);const taa=G.taa;
+  // Shade the small patch between a boot and the surface we actually saw, after
+  // resolving depth. Preserve the alpha bit that tells temporal AA about a wall.
+  const contact=(()=>{
+    const N=8,feet=new T.InstancedBufferGeometry(),box=new T.BoxGeometry(2,2,2);
+    feet.setIndex(box.index);feet.setAttribute('position',box.attributes.position);
+    const slots=()=>({value:Array.from({length:N},()=>new T.Vector4())});
+    const u={heel:slots(),toe:slots(),inv:{value:new T.Matrix4()},land:{value:null}};
+    const mat=new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,side:T.BackSide,
+      transparent:true,blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.OneMinusSrcAlphaFactor,
+      blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
+      vertexShader:`uniform vec4 heel[${N}],toe[${N}];flat varying vec4 begin,end;
+      void main(){
+        vec4 a=heel[gl_InstanceID],b=toe[gl_InstanceID];
+        vec3 p=(a.xyz+b.xyz)*.5-vec3(0.,.077,0.)*a.w;
+        p+=position*(.5*abs(a.xyz-b.xyz)+vec3(.235,.18,.235)*a.w);
+        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+        begin=vec4(a.xyz-cameraPosition,a.w);end=vec4(b.xyz-a.xyz,b.w);
+      }`,fragmentShader:`uniform highp sampler2D land;uniform mat4 inv;flat varying vec4 begin,end;
+      void main(){
+        float z=texelFetch(land,ivec2(gl_FragCoord.xy),0).r;
+        vec2 v=gl_FragCoord.xy/vec2(textureSize(land,0));
+        vec4 h=inv*vec4(v*2.-1.,z*2.-1.,1.);
+        vec3 p=h.xyz/h.w-begin.xyz,n=cross(dFdx(p),dFdy(p));
+        float floorN=smoothstep(.28,.84,n.y*inversesqrt(dot(n,n)+1e-16));
+        float f=clamp(dot(p.xz,end.xz)/max(1e-5,dot(end.xz,end.xz)),0.,1.);
+        vec3 q=(p-f*end.xyz)/begin.w;
+        float gap=smoothstep(-.075,-.005,-q.y)*(1.-smoothstep(.018,.192,-q.y));
+        float t=dot(q.xz,q.xz),core=max(0.,1.-t*74.),rim=max(0.,1.-t*21.);
+        gl_FragColor=vec4(0.,0.,0.,end.w*floorN*gap*(.30*core*core+.115*rim*rim));
+      }`});
+    const shadow=new T.Mesh(feet,mat),scene=new T.Scene(),fr=new T.Frustum(),sphere=new T.Sphere(),vp=new T.Matrix4();
+    shadow.frustumCulled=false;scene.add(shadow);feet.instanceCount=1;
+    // The regular effect batch has a sun and MSAA. This draw has neither, so
+    // prepare its actual program and blend state on the resolved ink target.
+    G.hook('warm',()=>{
+      if(!taa.ok||!rt.main.depthTexture)return;
+      G.later(()=>{
+        const prev=r.getRenderTarget();
+        u.land.value=rt.main.depthTexture;
+        try{r.setRenderTarget(rt.ink);r.render(scene,G.cam)}
+        finally{r.setRenderTarget(prev);u.land.value=null}
+      })
+    },'*');
+    const front=V3(),back=V3();
+    // The plain preset deliberately skips the depth resolve.
+    return ()=>{
+      const cast=G.mode==='select',cam=G.cam;
+      if(!taa.on||!rt.main.depthTexture||!cast&&!G.P)return;
+      let n=0;
+      for(const a of G.actors){
+        const rig=a.rig;
+        if(!a.mesh.visible||!rig.hm?.H||!a.isP&&!a.boss&&!cast||rig.ride||rig.wx==null||a.state==='blink'||a.gone)continue;
+        const s=rig.s,k=clamp(rig.hm.H/1.76,.8,1.35),size=k*s;
+        const d=cam.position.distanceToSquared(sphere.center.set(a.x,a.y,a.z))/(size*size);
+        const vis=(a.walkThru?1:1-smooth(0,.23,a.air||0))*(1-smooth(49,144,d))*(1-smooth(.03,.88,a.own.uDis.value))*smooth(-.19,.08,a.y-U.uFogY.value);
+        if(!vis||G.canal?.visible&&G.city==='que'&&a.y< -5.8)continue;
+        if(!n)fr.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+        for(let b=11;b<=14;b+=3){
+          const q=rig.q[b],down=1-smooth(.23,.56,q.x*q.x+q.z*q.z);
+          if(!down)continue;
+          rig.world(b,0,-rig.d.ank,-.023*k,back);rig.world(b,0,-rig.d.ank,.147*k,front);
+          if(Math.min(back.y,front.y)-a.y>size*.21&&a.fl?.t!=='s')continue;
+          sphere.center.copy(front).lerp(back,.5);sphere.radius=.49*size;
+          if(!fr.intersectsSphere(sphere))continue;
+          u.heel.value[n].set(back.x,back.y,back.z,size);
+          u.toe.value[n++].set(front.x,front.y,front.z,vis*down)
+        }
+        if(n>N-2)break
+      }
+      if(!n)return;
+      u.inv.value.copy(taa.u.iVP.value);
+      const clear=r.autoClear;
+      feet.instanceCount=n;u.land.value=rt.main.depthTexture;r.autoClear=false;
+      try{r.render(scene,cam)}finally{r.autoClear=clear;u.land.value=null}
+    }
+  })();
   // dpr: size the scene is drawn at; full: size of the canvas, reached by gathering frames
   G.setSize=function(w,h,dpr,full){const W=w*dpr|0,H=h*dpr|0;if(!taa.on||!full||full<dpr)full=dpr;if(r.domElement.width!==(w*full|0)||r.domElement.height!==(h*full|0))r.setSize(w*full|0,h*full|0,false);rt.main.setSize(W,H);taa.size(W,H,w*full|0,h*full|0);let a=W,b=H;for(const x of rt.b){a=Math.max(2,a>>1);b=Math.max(2,b>>1);x.setSize(a,b)}G.cam.aspect=w/h;fin.uniforms.asp.value=w/h;G.W=W;G.H=H};
   const H0=()=>rt.main.height;
@@ -670,7 +746,7 @@ G.initGfx=function(canvas){
     startCull();shadowTarget();if(!G.cityCulling||!G.fitSkins)sc.traverseVisible(skinBounds);taa.begin(G.cam);r.setRenderTarget(rt.main);r.render(sc,G.cam);releaseMS();taa.end(G.cam);const au=r.shadowMap.autoUpdate;r.shadowMap.autoUpdate=false;
     let src=rt.main;rt.b.forEach((x,i)=>{down.uniforms.t.value=src.texture;down.uniforms.px.value.set(1/src.width,1/src.height);down.uniforms.th.value=i?0:.95;pass(down,x);src=x});
     r.autoClear=false;for(let i=4;i>0;i--){up.uniforms.t.value=rt.b[i].texture;up.uniforms.px.value.set(1/rt.b[i].width,1/rt.b[i].height);up.uniforms.k.value=.8;pass(up,rt.b[i-1])}r.autoClear=true;
-    fin.uniforms.t.value=rt.main.texture;fin.uniforms.px.value.set(Math.max(1,H0()/1500)/rt.main.width,Math.max(1,H0()/1500)/rt.main.height);fin.uniforms.b.value=rt.b[0].texture;pass(fin,rt.ink);const pic=taa.go();fu.i.value=pic;fu.ip.value.set(1/pic.image.width,1/pic.image.height);fu.sh.value=taa.on?taa.sharp:0;
+    fin.uniforms.t.value=rt.main.texture;fin.uniforms.px.value.set(Math.max(1,H0()/1500)/rt.main.width,Math.max(1,H0()/1500)/rt.main.height);fin.uniforms.b.value=rt.b[0].texture;pass(fin,rt.ink);contact();const pic=taa.go();fu.i.value=pic;fu.ip.value.set(1/pic.image.width,1/pic.image.height);fu.sh.value=taa.on?taa.sharp:0;
     fu.stride.value=G.mode==='game'&&G.P?.state==='free'&&!G.talking&&!G.cine()?smooth(.5,3,G.P.mvd||0):0;
     pass(out,null);r.shadowMap.autoUpdate=au;
   };
