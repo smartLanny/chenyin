@@ -1,6 +1,6 @@
 // [PIC=1 WIDE=1] node test/road_close.js — real lines and the triangle budget for each model.
 const {start}=require('./n'),assert=require('node:assert/strict');
-const budget={shang:25979,lao:21950,zhuz:21980,gao:13520};
+const budget={shang:25979,lao:21950,zhuz:21980,jia:21980,gao:13520};
 (async()=>{
   const wide=!!process.env.WIDE,r=await start(wide?{w:844,h:390}:{}),images=[],errors=[],prefix='road_close'+(wide?'_w':'');
   r.p.on('pageerror',e=>errors.push(e.message));
@@ -26,7 +26,7 @@ const budget={shang:25979,lao:21950,zhuz:21980,gao:13520};
       assert.ok(n>0&&n<=budget[id]*1.15&&valid,id+' vertices or triangle count '+n);
       console.log(id,n,'triangles',Math.round(100*n/budget[id])+'%')
     }
-    const lines=[['lao',0,'上岸啦'],['zh',0,'小声点'],['sh',1,'真亮啊'],['zh',2,'就差这一个早上']];
+    const lines=[['ji',0,'客官留步'],['lao',0,'上岸啦'],['zh',0,'小声点'],['sh',1,'真亮啊'],['zh',2,'就差这一个早上']];
     for(const [id,step,line] of lines){
       await r.ev(([id,step])=>{
         G.sayEnd();const M=G.run,p=M.p;
