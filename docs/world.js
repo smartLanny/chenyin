@@ -173,7 +173,7 @@ const terr=G.terrain=!Q?C.terr({F,samp,inF,yF}):(x,z,old)=>{let h=1e9,wy=0,ws=0,
 const cap=(x,z,hw,hd,S=samp)=>{let h=1e9;for(const s of S){const dx=Math.abs(s[0]-x)-hw-.8;if(dx>0)continue;const dz=(z-hd)-s[2];if(dz>-.3){const c=s[1]+Math.max(0,dz)*.74-.2;if(c<h)h=c}}return h};
 
 G.buildWorld=function(data){const k=G.kit=new G.Kit(),R=()=>k.rnd();G.anim=[];unOb();let late=0;
-  const post=(x,y,z,h=2.7,c=GLOW,ob=1)=>{k.box(x,y,z,.42,.35,.42,DK,1,{vox:false});k.cyl(x,y+.3,z,.075,.055,h-.3,8,0x343947,6,{vox:false});k.tube([[x,y+h-.1,z],[x+.05,y+h+.22,z],[x+.32,y+h+.3,z],[x+.5,y+h+.08,z]],.04,6,0x343947,6);k.lathe(x+.5,y+h-.55,z,[[.05,.0],[.17,.08],[.2,.4],[.03,.58]],8,c,8,{cap:false,j:0});k.lathe(x+.5,y+h-.1,z,[[.25,0],[.03,.2]],8,0x343947,6,{cap:false});k.lamp(x+.5,y+h-.35,z+.1,c,1.7,8.5);if(ob)G.addOb(x,y,z,.2)};
+  const post=(x,y,z,h=2.7,c=GLOW,ob=1)=>{k.box(x,y,z,.42,.35,.42,DK,1,{vox:false});k.cyl(x,y+.3,z,.075,.055,h-.3,8,0x343947,6,{vox:false});k.tube([[x,y+h-.1,z],[x+.05,y+h+.22,z],[x+.32,y+h+.3,z],[x+.5,y+h+.08,z]],.04,6,0x343947,6);k.paperLamp(x+.5,y+h-.55,z,c,1,true);k.lamp(x+.5,y+h-.35,z+.1,c,1.7,8.5);if(ob)G.addOb(x,y,z,.2)};
   if(data){k.unpack(data);G.VX.d=data.grid;G.houses=data.houses;G.TOMB.kl=data.tomb;G.post=post;for(const o of data.obs)G.addOb(o.x,o.y,o.z,o.r,o.h);return}
   if(Q){index=neighborhood(samp,0,2,30,16);index1=neighborhood(samp1,0,2,30,16)}
   // ----- floors: top, skirt, curbs

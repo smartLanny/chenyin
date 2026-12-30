@@ -156,6 +156,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 纤夫、背棺人、鼓甲和五丁 | `road_armor` |
 | 离屏衣料 | `cloth_frame`，两个视角都看不到时才停 |
 | 远处的路人 | `arrival` 和五段 `warm`，可加 `EMPTY=1` 检查水面 |
+| 两城纸灯 | `lamps`，`AA=0` 和 `Q=2` 关抗锯齿并切流畅档 |
 | 三角形数量 | `perf` |
 
 `fb` 是电脑模拟的玩家打头目：`node test/fb.js <头目> <角色> <水平 0 到 1> <等级> <场数>`。头目代号：`hounds` 二郎，`mu` 穆，`heng` 衡，`shades` 五影，`xiao` 骁，`feng` 皋，`robe` 百衣，`bell` 抱钟人，`bandit` 掘冢客·伍。悬关的五丁·末用 `node test/xuan_boss.js ding xun .7 9 3`，悬棺匠·楔把 `ding` 换成 `xie`。同一套设定每次的胜负会有出入，看几场的平均。

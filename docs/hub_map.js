@@ -40,7 +40,7 @@ G.ext.build.push(({k,R,post,candles,rubble,tree,terr})=>{
     k.tube([-1,-.5,0,.5,1].map(e=>[0,h+1.26+lift(e)*.5,e*(D+.05)]),.11,7,0x39435a,5,o);for(const s of[-1,1])for(let i=0;i<=Math.round(d/.42);i++){const e=i/Math.round(d/.42)*2-1;k.lathe(s*W,h+.2+lift(e)*1.2,e*D,[[.001,-.03],[.07,-.03],[.07,.03],[.001,.03]],8,0x39435a,5,{j:0})}
     for(const e of[-1,1])k.quad([-W*.72,h+.42,e*(d/2-.1)],[W*.72,h+.42,e*(d/2-.1)],[0,h+1.18,e*(d/2-.1)],[0,h+1.18,e*(d/2-.1)],k.col(0xa79c86,.03),0);
     k.vbox(0,h+.3,0,w+.6,.6,d+.6)});
-  const lantern=(x,y,z,s=1,c=PAPER)=>{k.lathe(x,y,z,[[.07*s,0],[.17*s,.05*s],[.2*s,.2*s],[.17*s,.36*s],[.07*s,.41*s]],10,c,8,{cap:false,j:0});for(const h of[-.02,.39])k.lathe(x,y+h*s,z,[[.085*s,0],[.085*s,.05*s]],10,INK,4,{j:0});k.lamp(x,y+.2*s,z,c===PAPER?0xffc070:c,1.15*s,6.5)};
+  const lantern=(x,y,z,s=1,c=PAPER)=>{k.paperLamp(x,y,z,c,s);k.lamp(x,y+.2*s,z,c===PAPER?0xffc070:c,1.15*s,6.5)};
   const strip=(x,y,z,w,h,a,c=PALE)=>k.at(x,y,z,a,()=>{const cc=k.col(c,.05);k.sub=.4;k.face([-w/2,-h,0],[w,0,0],[0,h,0],cc,7,{sway:(u,v)=>(1-v)*.9,c2:cc.map(q=>q*.86)});k.sub=1.7});
   const banner=(x,y,z,w,h)=>{const cc=k.col(PALE,.04),n=5;k.sub=.4;for(let i=0;i<n;i++){const l=h*[.93,1,.86,.97,.8][i],u0=i/n,sw=(u,v)=>(1-v)*.9,fold=[.05,-.04,.06,-.05,.03];const X=q=>x+(q-.5)*w*(1),zf=j=>z+(fold[(j+5)%5]);k.quad([X(u0),y-l,zf(i)+.05],[X(u0+1/n),y-l*(i%2?.95:1.03),zf(i+1)+.05],[X(u0+1/n),y,z],[X(u0),y,z],cc.map(v=>v*(i%2?.86:1)),7,(q,t)=>(1-t)*.9)}
     // what is left of a line of brushwork

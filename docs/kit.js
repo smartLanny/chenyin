@@ -213,6 +213,35 @@ class Kit{
     const n=Math.max(2,Math.min(10,Math.ceil((h-foot)/4)));const p=[];for(let i=0;i<=n;i++)p.push([r,foot+(h-foot)*i/n]);this.lathe(x,y,z,p,seg,c,mat,{cap:false,j:0});this.lathe(x,y+h-r*.24,z,[[r*1.05,0],[r*1.05,r*.24],[r*.82,r*.24],[r*.8,-r*.5]],seg,c.map(v=>v*.92),mat,{cap:false,j:0});this.lathe(x,y+h-r*.6,z,[[r*.8,0]],seg,[.02,.03,.04],0,{j:0});
     const dk=c.map(v=>v*.1);this.box(x,y+y1,z+r*.86,m*.95,r*.55,r*.3,dk,0,{vox:false});this.quad([x-m*.55,y+y1+r*.5,z+r*1.02],[x+m*.55,y+y1+r*.5,z+r*1.02],[x+m*.02,y+y1+r*3.2,z+r*1.015],[x-m*.02,y+y1+r*3.2,z+r*1.015],c.map(v=>v*1.12),mat);this.box(x,y+y1-r*.16,z+r*.9,m*1.1,r*.16,r*.34,c.map(v=>v*1.1),mat,{vox:false});
     if(vox)this.vbox(x,y,z,r*1.7,h,r*1.7);return this}
+  // A paper shade with a metal lip, a foot and a tassel. Keep the old shade/fixture dye draws
+  // in order: they share the street's random sequence. The lamp itself is baked separately.
+  paperLamp(x,y,z,c,s=1,post=false){
+    const C=this.P(x,y,z),b=this.buf(C[0],C[2]),paper=this.col(c,0);
+    const ink=post?this.col(0x343947):this.col(0x2a2422,0),foot=post?ink:this.col(0x2a2422,0);
+    const gold=hex(0xd6a351),silk=hex(c===0x8fd0ff?0x638692:0x984728);
+    // Each row gives radius, height, dye, material and wind weight. Bytes 134–141
+    // in aC.a stay in material 8 and give the distance up the paper for the two bindings.
+    const turn=(n,rows)=>{
+      for(let i=0;i<rows.length;i++){
+        const [r,h,col,m=6,w=0]=rows[i],p=rows[Math.max(i-1,0)],q=rows[Math.min(i+1,rows.length-1)];
+        const dr=q[0]-p[0],dy=q[1]-p[1],l=hyp(dr,dy)||1,start=b.n;
+        for(let j=0;j<n;j++){
+          const a=TAU*j/n-this.ry,u=Math.cos(a),v=Math.sin(a);
+          b.v(C[0]+s*u*r,C[1]+s*h,C[2]+s*v*r,u*dy/l,-dr/l,v*dy/l,...col,m,w);
+          if(i){const k=start+j,d=start+(j+1)%n;b.ix.push(k-n,d,d-n,k-n,k,d)}
+        }
+      }
+    };
+    const h=post?.466:.41;
+    const ring=(r,t)=>[r,h*t/7,paper,8+(2+t)/16];
+    turn(8,[ring(.083,0),ring(post?.185:.171,1),ring(post?.20:.214,3),ring(post?.194:.171,6),ring(.084,7)]);
+    turn(8,post?[[.056,h-.024,ink],[.236,h-.042,ink],[.25,h-.026,gold],[.139,h+.012,ink],[.018,h+.186,ink]]:
+      [[.101,h-.014,gold],[.101,h+.006,ink],[.014,h+.046,ink]]);
+    turn(6,[[.01,-.056,foot],[.09,-.026,gold],[.114,-.015,foot],[.114,.011,foot]]);
+    // The large lights on the river rest on blocks.
+    if(s<2)turn(4,[[.009,-.311,silk,7,.13],[.04,-.3,silk,7,.13],[.014,-.142,silk,7,.035],
+      [.033,-.111,gold,7,.02],[.009,-.087,silk,7,.01],[.007,-.044,gold,7]]);
+  }
   lamp(x,y,z,c=0xffb060,i=1,r=9){const p=this.P(x,y,z);this.lamps.push({x:p[0],y:p[1],z:p[2],r,c:lin(c).map(v=>v*i)})}
   bake(dir=G.NIGHTS[0].dir){ // per-vertex AO + lamps
     const dirs=[];for(let i=0;i<13;i++){const y=1-(i+.5)/13*.93,r=Math.sqrt(1-y*y),t=i*2.39996;dirs.push([Math.cos(t)*r,y,Math.sin(t)*r])}
