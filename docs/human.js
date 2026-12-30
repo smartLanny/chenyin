@@ -236,7 +236,10 @@ const S=V3(),W=V3(),F=V3(),Zt=V3(),X=V3(),Y=V3(),Z=V3(),P=V3(),Bl=V3(),qa=new Q(
 G.humArm=(r,b,sd,t,bl)=>{const d=r.d,q1=r.q[1],h=r.hm,s0=r.pos[b].set(sd*d.shw,d.sh-.18,d.shz||0).applyQuaternion(q1).add(r.pos[1]);
   // the shoulder blade follows a raised or far-reaching arm
   S.copy(t).sub(s0);const l=S.length()||1;S.divideScalar(l).applyQuaternion(qa.copy(q1).conjugate());const up=smooth(-.35,.95,S.y),fw=smooth(-.1,1,S.z)*smooth(.3,.62,l),H=h.H;P.set(-sd*(.008*up+.007*fw),.030*up,.014*fw-.004*up).multiplyScalar(H/1.9*1.25).applyQuaternion(q1);s0.add(P);
-  let pole=V3P.set(sd*.40,-.70,-.7).applyQuaternion(q1);const fx=h.fist[0]*sd,fy=h.fist[1],fz=h.fist[2];
+  // At full wind-up guide the hammer elbow outside the collar, keeping the grip fixed.
+  let pole=V3P.set(sd*.40,-.70,-.7);
+  if(sd<0&&d.swingElbow)pole.lerp(P.set(...d.swingElbow),smooth(-.24,-1.1,r.cur.c[1]));
+  pole.applyQuaternion(q1);const fx=h.fist[0]*sd,fy=h.fist[1],fz=h.fist[2];
   if(!bl){r.two(b,s0,W.copy(t),d.ul,d.fl,pole,-1);r.q[b+2].copy(r.q[b+1]);return}
   Bl.copy(bl).normalize();const w=F.copy(t).sub(s0).normalize();W.copy(t).addScaledVector(w,fy);
   // the elbow swings out or in until the wrist can lie easy on the haft

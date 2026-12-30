@@ -86,7 +86,7 @@ F.du.mk=function(s,p){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,f=G.FACES.du.s,sk
     const at=(a,l)=>{const u=clamp(l)*nT,i=Math.min(nT-1,Math.floor(u)),f0=u-i,g=(j,k)=>T[clamp(j,0,nT)][k],cu=k=>{const a0=g(i-1,k),b=g(i,k),d=g(i+1,k),e=g(i+2,k);return i?.5*(2*b+(d-a0)*f0+(2*a0-5*b+4*d-e)*f0*f0+(3*b-a0-3*d+e)*f0*f0*f0):lerp(b,d,f0)},x=Math.cos(a),z=Math.sin(a),F0=z>0,k=Math.pow(Math.abs(z),F0?1.15:1.6),X=cu(1),Z=Math.abs(cu(F0?3:5)),y=lerp(cu(0),cu(F0?2:4),k)-/* longer behind the arm */.075*(F0?0:bump(Math.abs(x),.72,.30))*smooth(.62,1,l),r=1/Math.pow(Math.pow(Math.abs(x)/X,F0?2.3:2.7)+Math.pow(Math.abs(z)/Z,F0?2.3:2.7),F0?1/2.3:1/2.7);return[x*r,y+(l>1?(1-l)*.55:0),.010+z*r]};
     const out=(a,l)=>{const p=at(a,l),q=at(a,Math.min(1,l+.03)),q0=at(a,Math.max(0,Math.min(1,l+.03)-.06)),d=nz([q[0]-q0[0],q[1]-q0[1],q[2]-q0[2]]),r=[Math.cos(a),0,Math.sin(a)],k=r[0]*d[0]+r[2]*d[2];return{p,d,n:nz([r[0]-d[0]*k,-d[1]*k+.001,r[2]-d[2]*k])}},S=(a,l,e)=>{const o=out(a,l);return[0,1,2].map(i=>o.p[i]+o.n[i]*e)};
     // half the opening in front, as an angle
-    const gap=l=>lerp(.10,.60,smooth(0,.26,l))-.06*smooth(.3,.55,l)+.34*smooth(.72,1,l),wt=q=>{const x=Math.abs(q[0]),/* the last rows hang from the ones above, not from the arm */k=.86*smooth(.09,.26,x)*smooth(1.72,1.60,q[1])*lerp(.55,1,smooth(1.14,1.46,q[1]));return[B.ch,q[0]>0?B.uL:B.uR,k]};
+    const gap=l=>lerp(.10,.60,smooth(0,.26,l))-.06*smooth(.3,.55,l)+.34*smooth(.72,1,l),wt=q=>{const x=Math.abs(q[0]),/* the outer rows follow the elbows all the way down */k=.88*smooth(.087,.245,x)*smooth(1.72,1.59,q[1])*lerp(.65,1,smooth(1.14,1.46,q[1]));return[B.ch,q[0]>0?B.uL:B.uR,k]};
     const c1=col(p.cape),c2=col(p.cape2),R=RNG(7);
     // what lies under: dark, closed, seen from inside too
     h.grid(26,6,(u,v)=>{const g=gap(v)+.03,a=PI2+g+u*(TAU-2*g);return S(a,v*.965,-.006)},{flip:true,c:(u,v)=>mul(c2,.62),cb:mul(c2,.5),mat:11,th:.006,ao:.7,bone:wt});
@@ -97,6 +97,12 @@ F.du.mk=function(s,p){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,f=G.FACES.du.s,sk
       const w=(t?.0082:.0078)*(k?1:1.9),n=Math.round(len/(w*(k?2.28:1.65)));let j=0;for(let i=0;i<n;i++){const z=clamp((i+.5+(R()-.5)*.7)/n)*len;while(j<N-1&&ring[j+1].l<z)j++;const a=lerp(ring[j].a,ring[j+1].a,(z-ring[j].l)/(ring[j+1].l-ring[j].l||1)),v=.74+R()*.42,cc=mixc(c1,c2,R()*.38).map((x,m)=>x*v*(k?1.03:.82));
         // near the front edge the upper ends come together at the knot
         straw(a,l0+(k?.02:0),l1+(R()-.5)*(k?.078:.050)-(k?.018:-.012),w*(.80+R()*.45),k?.008:.002,(k?.024:.014)+R()*.010,cc,(R()-.5)*.05,k?[0,.5,1]:[0,.5,1],R()*.85,k?2:1)}}
+    // Under the loose rows, a short sheaf goes round the elbow. It stays there when the arm swings out of the opening.
+    for(const sd of[-1,1]){const A=sd>0?B.uL:B.uR,el=c[4],at=(u,v,e)=>{const a=lerp(-1.42,1.63,u),r=.096+e;
+        return[sd*(el[0]+r*Math.sin(a)*(.74+.33*v)),el[1]+.168*(1-v)**3-r*Math.cos(a)-.026*v,el[2]+lerp(-.123,.088,v)+.018*Math.sin(a*3)*v]};
+      h.grid(12,5,(u,v)=>at(u,v*.92,0),{flip:sd>0,c:(u,v)=>mul(c2,.62+.26*v),bone:A,mat:11});
+      for(let i=0;i<22;i++){const u=(i+.5)/22,j=(R()-.5)*.065,hh=.90+.23*R(),color=mixc(c1,c2,.03+.7*R());
+        h.grid(2,4,(x,v)=>at(u+(x-.5)*(.064+.015*v)+j*v,v*hh,.004+(x===.5?.0045:0)+.009*v),{flip:sd>0,c:(x,v)=>mul(color,(x===.5?.98:.72)*(.62+.53*v)),bone:A,mat:M.hair,uv:(x,v)=>[u+x*.10,v*.5]})}}
     // one more row inside the front edges: with an arm raised one sees straw there and not a hole
     for(const q of[1,-1])for(let i=0;i<13;i++){const l=lerp(.30,.98,(i+.5)/13),a=PI2-q*(gap(l)-.02+.10*R());straw(a,Math.max(0,l-.26),l+.05*R(),.0150,-.012,-.004,mul(mixc(c1,c2,.35+.3*R()),.86),(R()-.5)*.05,[0,.5,1],R()*.85,1)}
     // rope round the neck, its knot and two hanging ends

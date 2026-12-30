@@ -112,6 +112,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 连战、结局 | `rush`、`rush_bell`、`ending pick xun e` |
 | 诅咒、归钟那一页、「出殡」 | `seven`（会自己判断对错，截图在 `tmp/sv_*.jpg`，`WIDE=1` 换横屏），`ending chu xun e 0 3 16` |
 | 衣料计算和脸部取样 | `weave`、`drape`、`backmap`、`face_query` |
+| 披风、蓑衣和宽袖 | `cloth shi,du,zhu cloth run,L0`（四个方向各十二帧。`ANG=140,40,-140,-40` 看斜面）、`sleeve`（四档帧率下宽袖从肩到肘的宽度和折弯） |
 | 三角形数量 | `perf` |
 
 `fb` 是电脑模拟的玩家打头目：`node test/fb.js <头目> <角色> <水平 0 到 1> <等级> <场数>`。头目代号：`hounds` 二郎，`mu` 穆，`heng` 衡，`shades` 五影，`xiao` 骁，`feng` 皋，`robe` 百衣，`bell` 抱钟人，`bandit` 掘冢客·伍。悬关的五丁·末用 `node test/xuan_boss.js ding xun .7 9 3`，悬棺匠·楔把 `ding` 换成 `xie`。同一套设定每次的胜负会有出入，看几场的平均。
