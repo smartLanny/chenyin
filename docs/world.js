@@ -355,15 +355,15 @@ if(worker){
     for(const v of arrays(a)){const n=v.byteLength>>2,p=new Uint32Array(v.buffer,0,n);for(let i=0;i<n;i++)h=Math.imul(h^p[i],16777619);
       const tail=new Uint8Array(v.buffer,n*4);for(const b of tail)h=Math.imul(h^b,16777619)}
     return h}
-  const prepare=async({key:own,bytes})=>{
+  const prepare=async({key:own,bytes,dir})=>{
     const text=Promise.all(['util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','pair_map.js','xuan_map.js','world.js','roadset.js','lock.js'].map(f=>fetch(at(f)).then(r=>r.text())));
-    const {db,data}=await cache();let a,writing=false,h=2166136261;for(const s of await text)for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);const key=own+'-'+(h>>>0);
+    const {db,data}=await cache();let a,writing=false,h=2166136261;for(const s of await text)for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);const key=own+'-'+(h>>>0)+'-'+dir;
     try{if(data&&data.key===key&&data.grid.byteLength===bytes&&data.check===check(data))a=data}catch{}
     if(!a){
       // A hit needs no second copy of Three or the map scripts.
       const recipe=install();G.KEYS={};G.ICOND={};importScripts(at('roadset.js'),at('lock.js'));postMessage(.1);
       if(own!==recipe()){if(db)db.close();postMessage(null);return}
-      G.buildWorld();postMessage(.45);const b=G.kit.bake();let q=0,last=0;
+      G.buildWorld();postMessage(.45);const b=G.kit.bake(dir);let q=0,last=0;
       while(q<1){q=b.step();if(q-last>.08){last=q;postMessage(.45+q*.35)}}
       a=G.kit.pack();a.grid=G.VX.d;a.obs=G.obs;a.houses=G.houses;a.tomb=G.TOMB.kl;G.kit.ch.clear();
       if(db)try{a.key=key;a.check=check(a);const tx=db.transaction('city','readwrite');
@@ -379,7 +379,7 @@ G.prepareCity=progress=>new Promise(resolve=>{
     if(data)try{G.buildWorld(data);resolve(true);return}catch{}resolve(false)};
   try{const src=G.src||(n=>n);w=new Worker(src('world.js')+'#'+encodeURIComponent(['three.js','util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','pair_map.js','xuan_map.js','world.js','roadset.js','lock.js'].map(src).join(',')));w.onerror=e=>{e.preventDefault();finish()};w.onmessageerror=()=>finish();
     w.onmessage=({data})=>{if(typeof data==='number'){wait(20000);progress(data)}else finish(data)};
-    wait(4000);w.postMessage({key:recipe(),bytes:G.VX.d.byteLength})}catch{finish()}});
+    wait(4000);w.postMessage({key:recipe(),bytes:G.VX.d.byteLength,dir:G.NIGHTS[0].dir})}catch{finish()}});
 }
 // tuning pillar meshes are dynamic; built in actors
 }

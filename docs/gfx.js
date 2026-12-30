@@ -44,7 +44,11 @@ attribute vec4 aN; attribute vec4 aC; attribute vec4 aL;
 attribute vec3 aT; varying vec3 vT;
 #endif
 varying vec3 vW,vP,vNr; centroid varying vec4 vC; centroid varying vec4 vL; varying float vM;
+#if !defined(SKIN)&&!defined(CAPE)
+varying float vShade;
+#endif
 uniform float uT,uWind;
+uniform float uSunK;
 #ifdef SKIN
 uniform float uTelM; varying float vTl; varying vec3 vH;
 attribute vec3 aB; uniform vec4 uB[NB*3];
@@ -66,6 +70,11 @@ void main(){
   vW=worldPosition.xyz; vNr=normalize(mat3(modelMatrix)*n); vC=aC; vL=vec4(aL.rgb*aL.rgb*4.,aN.w); vM=floor(aC.a*255./16.+.1);
   #ifndef SKIN
   vP=vW;
+  #ifndef CAPE
+  // The baked direction only holds at night. Retire it as the sun moves.
+  vShade=step(aN.w,-.01)*max(0.,.91-uSunK*1.82);
+  vL.a=abs(aN.w);
+  #endif
   if(plank){
     // Material 4.5 carries the grain in model space, so a boat can turn under it.
     float a=aL.a*3.14159265; vec2 d=vec2(cos(a),-sin(a)); float u=dot(position.xz,d);
@@ -97,6 +106,9 @@ uniform float uFade;
 uniform sampler2D uN; uniform float uT,uFogY,uFogK,uCut,uGlow,uPipe,uLow; uniform vec3 uSunC,uSky,uGnd,uFogC,uFogD,uPl,uCam; uniform vec4 uTg,uAr;
 uniform vec4 uLP[${NL}]; uniform vec3 uLC[${NL}];
 varying vec3 vW,vP,vNr; centroid varying vec4 vC; centroid varying vec4 vL; varying float vM;
+#if !defined(SKIN)&&!defined(CAPE)
+varying float vShade;
+#endif
 #ifdef SKIN
 uniform vec4 uFlash; uniform vec3 uRim; uniform float uDis,uTone,uTel,uPeel,uInk,uRip,uLit,uNear; uniform vec3 uTelC; varying float vTl; varying vec3 vH; uniform sampler2D uFace; uniform vec4 uFr;
 #endif
@@ -352,7 +364,12 @@ ${G.ragCut}
   litFace=litFace&&(uTa.z<=0.||nl>=0.);
   #endif
   if(litFace){ sh=uTa.z>0.?shad(directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,vDirectionalShadowCoord[0],abs(dot(N0,L))):getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,1.,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);
-    vec2 se=abs(vDirectionalShadowCoord[0].xy/vDirectionalShadowCoord[0].w-.5); sh=mix(sh,1.,smoothstep(.43,.495,max(se.x,se.y))); /* the map ends somewhere out there: shadows thin out before it, or its edge cuts them off with a ruler and runs over the hill as you walk */ }
+    vec2 se=abs(vDirectionalShadowCoord[0].xy/vDirectionalShadowCoord[0].w-.5);float edge=max(se.x,se.y),sunFar=1.;
+    #if !defined(SKIN)&&!defined(CAPE)
+    // Crossfade at the near map edge, then let the far shadows disappear into fog.
+    sunFar-=vShade*clamp(3.-1.94*edge,0.,1.);
+    #endif
+    sh=mix(sh,sunFar,smoothstep(.43,.495,edge)); /* the map ends somewhere out there: shadows thin out before it, or its edge cuts them off with a ruler and runs over the hill as you walk */ }
   #endif
   vec4 dr=texture2D(uN,vW.xz*.0135+vec2(uT*.005,-uT*.0034)); sh*=mix(mix(.42,.70,wear),1.,smoothstep(.18,.62,dr.g*.6+dr.r*.4));
   // light is laid on in two washes with a dry, ragged edge
