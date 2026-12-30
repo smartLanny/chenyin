@@ -57,7 +57,10 @@ class Actor{
   get poM(){return this.def.po||40}
   // ---- intents
   // a press is kept until the body can answer it: longest for the one that saves your life
-  want(a,o){const S=this.state;this.buf={a,o,mx:this.mx,mz:this.mz};const m=this.mv;this.bT=a==='dodge'?.72:a!=='attack'?.32:S==='atk'&&m?clamp(this.wt+(m.ac+m.rc*.3)/this.sp-this.t+.08,.32,.8):S==='evade'?.52:.32}
+  want(a,o){const S=this.state;
+    // A new parry press cannot complete the previous one's hold.
+    if(a==='skill'&&S==='parry')this.pkd=1;
+    this.buf={a,o,mx:this.mx,mz:this.mz};const m=this.mv;this.bT=a==='dodge'?.72:a!=='attack'?.32:S==='atk'&&m?clamp(this.wt+(m.ac+m.rc*.3)/this.sp-this.t+.08,.32,.8):S==='evade'?.52:.32}
   spend(n){if(this.stam<=0)return false;this.stam-=n;this.stD=.6;return true}
   canCancel(kind){const S=this.state;if(S==='free'||S==='guard')return true;if(S==='charge')return kind!=='atk';const m=this.mv;
     if(S==='atk'&&m){const T0=this.wt+m.ac/this.sp;if(kind==='atk')return this.t>T0+m.rc*.3/this.sp;return this.t>T0+m.rc*.12/this.sp||this.t<(this.tag==='H'||this.tag==='H2'?Math.max(.2,this.wt*.4):this.wt*.4)&&this.t<this.wt*.9&&!m.jump&&!m.rings}
@@ -70,7 +73,7 @@ class Actor{
     else if(S==='charge'){const H=HEFT[(this.cgL?this.M.H2:this.M.H).k]||NOHEFT,e=clamp(this.cg/this.M.cf)*(BULK[this.fid]||1)*1.15;a=H[0]*e;b=H[2]*e;c=H[4]*e;k=14}
     const V=R.wv||(R.wv=[0,0,0],R.wl=R.wd=R.wf=0,R.wv),n=Math.min(6,Math.ceil(dt*k/.45)),h=Math.min(dt,.1)/n;/* a mass on a spring, so that it starts and stops like one */for(let i=0;i<n;i++){V[0]+=((a-R.wl)*k*k-2*z*k*V[0])*h;V[1]+=((b-R.wd)*k*k-2*z*k*V[1])*h;V[2]+=((c-R.wf)*k*k-2*z*k*V[2])*h;R.wl+=V[0]*h;R.wd+=V[1]*h;R.wf+=V[2]*h}if(!a&&Math.abs(R.wl)+Math.abs(R.wd)+Math.abs(R.wf)<.002&&Math.abs(V[0])<.01)R.wl=R.wd=R.wf=V[0]=V[1]=V[2]=0}
   phase(v=0){const m=this.mv,t=this.t+v,ac=m.ac/this.sp,rc=m.rc/this.sp;return t<this.wt?[0,t/this.wt]:t<this.wt+ac?[1,(t-this.wt)/ac]:[2,(t-this.wt-ac)/rc]}
-  begin(m,tag){this.mv=this.lm=m;this.tag=tag;this.state='atk';if(this.mon)this.tint(m);this.ap=this.mon?0:G.apOf(this.id,tag,m);this.tkI=0;this.kR=0;if(!LT[tag])this.ln=0;this.t=0;this.hit=new Set();this.gapM=new Map();this.vol=0;this.did=0;this.tele=0;this.sp=this.b.atk;this.late=!!m.hold&&Math.random()<.4;this.wt=m.wu/this.sp*(this.late?1+m.hold:1);this.vl=Math.min((m.vl??(this.mon?VLM:VL)[m.k]??.04)*(this.mon?1:G.BASE[this.id].vk||1)/this.sp,this.wt*.6);this.atkN=(this.atkN||0)+1;this.sj=null;if(m.morph){this.morph(m.morph>0?1:0);this.mph=1;G.sfx&&G.sfx.morph(this,m.morph>0)}const far=m.far||(m.proj?13:m.jump?m.jump+2:6);const lk=this.lock&&!this.lock.dead&&hyp(this.lock.x-this.x,this.lock.z-this.z)<Math.max(far,9)?this.lock:null;const tg=lk||this.pick(far);this.tg=tg;
+  begin(m,tag){this.mv=this.lm=m;this.tag=tag;this.state='atk';if(this.mon)this.tint(m);this.ap=this.mon?0:G.apOf(this.id,tag,m);this.tkI=0;this.kR=0;this.swung=false;if(!LT[tag])this.ln=0;this.t=0;this.hit=new Set();this.gapM=new Map();this.vol=0;this.did=0;this.tele=0;this.sp=this.b.atk;this.late=!!m.hold&&Math.random()<.4;this.wt=m.wu/this.sp*(this.late?1+m.hold:1);this.vl=Math.min((m.vl??(this.mon?VLM:VL)[m.k]??.04)*(this.mon?1:G.BASE[this.id].vk||1)/this.sp,this.wt*.6);this.atkN=(this.atkN||0)+1;this.sj=null;if(m.morph){this.morph(m.morph>0?1:0);this.mph=1;G.sfx&&G.sfx.morph(this,m.morph>0)}const far=m.far||(m.proj?13:m.jump?m.jump+2:6);const lk=this.lock&&!this.lock.dead&&hyp(this.lock.x-this.x,this.lock.z-this.z)<Math.max(far,9)?this.lock:null;const tg=lk||this.pick(far);this.tg=tg;
     if(tg)this.aim=Math.atan2(tg.x-this.x,tg.z-this.z);else if(hyp(this.mx,this.mz)>.2)this.aim=Math.atan2(this.mx,this.mz);else this.aim=this.yaw;
     this.trail.m.material.uniforms.c.value.set(...hue(this,this.glow).map(v=>v*(this.isP?.5:.34)));
     let L=m.lun||0;if(tg&&L>0){const d=hyp(tg.x-this.x,tg.z-this.z)-tg.r-this.r-.5*this.s;L=m.lun>6&&this.mon?clamp(d+2.5,3,L):m.thru?clamp(d+tg.r*2+2.2,3,L):clamp(d,0,L+(this.isP?.4:0))}/* what comes at you covers seven tenths of what its table says: the fights were weighed on shorter steps */this.lun=this.mon&&L<=6?L*.7:L;
@@ -101,7 +104,7 @@ class Actor{
   skill(){const k=this.id;
     if(k==='du')return G.gunUp(this);
     if(k==='shi'){if(!this.canCancel('dodge'))return false;if(this.stam<=0)return false;this.gOk=G.time-(this.gEnd??-9)>.35;this.stam-=5;this.stD=Math.max(this.stD,.25);this.state='guard';this.t=0;G.sfx&&G.sfx.raise(this);return true}
-    if(k==='xun'){if(!this.canCancel('dodge')||!this.spend(12))return false;const t=this.lock||this.pick(5);if(t)this.yaw=Math.atan2(t.x-this.x,t.z-this.z);this.state='parry';this.t=0;G.sfx&&G.sfx.dodge(this);return true}
+    if(k==='xun'){if(!this.canCancel('dodge')||!this.spend(12))return false;const t=this.lock||this.pick(5);if(t)this.yaw=Math.atan2(t.x-this.x,t.z-this.z);this.state='parry';this.t=0;this.pkd=0;G.sfx&&G.sfx.dodge(this);return true}
     if(k==='zhu'){if(!this.canCancel('dodge')||!this.spend(12))return false;const t=this.lock||this.pick(6);if(t)this.yaw=Math.atan2(t.x-this.x,t.z-this.z);this.state='ward';this.t=0;G.wardFx(this);G.sfx&&G.sfx.ward(this);return true}
     if(k==='jiang'){if(!this.canCancel('atk')&&this.state!=='charge'||!this.spend(this.M.S.st))return false;let m=this.M.S;if(this.tier>0)m={...m,far:15,proj:{...m.proj,ttl:.47}};this.begin(m,'S');return true}
     return false}
@@ -119,7 +122,7 @@ class Actor{
     this.back=!st;this.da=st?Math.atan2(this.mx,this.mz):this.yaw+PI;this.ev=k;if(st&&(k==='roll'||k==='heavy'||this.faceT==null))this.yaw=this.da;this.state='evade';this.t=0;this.inv=E.i*(again?.9:1)*(this.curse==='eye'?1.25:1)*(1+(this.b.iv||0));if(this.ash>0){this.ash=0;G.burst(this.x,this.y+1,this.z,22,3,[.3,.29,.28],{life:.8,size:.2,kind:1,a:.7})}this.perf=false;this.side=Math.random()<.5?1:-1;G.dust(this.x,this.y,this.z,k==='step'?4:3,1.6,.5);G.sfx&&(k==='roll'||k==='heavy'?G.sfx.roll(this,k==='heavy'):G.sfx.dodge(this));return true}
   heal(){if(!this.canCancel('dodge')||this.heals<=0||this.hp>=this.hpM)return false;this.heals--;this.state='heal';this.t=0;this.did=0;G.sfx&&G.sfx.breath(this);return true}
   jump(to){const d=hyp(to.x-this.x,to.z-this.z);this.lp={x0:this.x,y0:this.y,z0:this.z,x1:to.x,y1:to.y,z1:to.z,T:to.T||.3+d*.03,hy:to.hy,drag:to.drag};this.state='leap';this.t=0}
-  exec(x,bk){const E=this.E=bk?G.BSTAB[this.id]:G.EXEC[this.id];if(bk){const a=Math.atan2(x.x-this.x,x.z-this.z);if(x.sj){x.x=x.sj.x;x.y=x.sj.y;x.z=x.sj.z;x.sj=null;x.air=0}x.po=0;x.state='broken';x.t=0;x.brk=9;x.mv=null;x.trail.on=false;x.yaw=a;x.opn=0;x.vx=x.vz=0;if(x.ai&&x.ai.notice&&!x.ai.tg)x.ai.tg=this;G.sfx&&G.sfx.cut&&G.sfx.cut(x)}this.state='exec';this.t=0;this.did=0;this.owe=0;this.xt=x;x.ex=true;x.xb=this;x.brk=Math.max(x.brk,x.t+E.T+.4);this.inv=E.T+.3;this.ln=this.ci=0;this.cnt=0;this.bkT=0;this.yaw=Math.atan2(x.x-this.x,x.z-this.z);this.trail.m.material.uniforms.c.value.set(...BRASS.map(v=>v*.6));if(this.isP)G.zoomTo(.7,E.T-.25)}
+  exec(x,bk){const E=this.E=bk?G.BSTAB[this.id]:G.EXEC[this.id];if(bk){const a=Math.atan2(x.x-this.x,x.z-this.z);if(x.sj){x.x=x.sj.x;x.y=x.sj.y;x.z=x.sj.z;x.sj=null;x.air=0}x.po=0;x.state='broken';x.t=0;x.brk=9;x.mv=null;x.trail.on=false;x.yaw=a;x.opn=0;x.vx=x.vz=0;if(x.ai&&x.ai.notice&&!x.ai.tg)x.ai.tg=this;G.sfx&&G.sfx.cut&&G.sfx.cut(x)}this.state='exec';this.t=0;this.hU=1;this.did=0;this.owe=0;this.xt=x;x.ex=true;x.xb=this;x.brk=Math.max(x.brk,x.t+E.T+.4);this.inv=E.T+.3;this.ln=this.ci=0;this.cnt=0;this.bkT=0;this.yaw=Math.atan2(x.x-this.x,x.z-this.z);this.trail.m.material.uniforms.c.value.set(...BRASS.map(v=>v*.6));if(this.isP)G.zoomTo(.7,E.T-.25)}
   // nearest hostile, biased toward facing or stick
   pick(R){let b=null,bs=1e9;const st=hyp(this.mx,this.mz)>.25,a=st?Math.atan2(this.mx,this.mz):this.yaw;for(const o of list){if(!G.hostile(this,o)||o.hid)continue;const dy=Math.abs(o.y-this.y);if(dy>2.6)continue;const d=hyp(o.x-this.x,o.z-this.z)-o.r;if(d>R)continue;const s=d+Math.abs(angDiff(a,Math.atan2(o.x-this.x,o.z-this.z)))*(st?2.2:1.1);if(s<bs){bs=s;b=o}}return b}
   // knocked out of an attack by a block or a deflection
@@ -245,6 +248,12 @@ class Actor{
     else if(S==='broken'){if(this.t>this.brk){this.state='free';this.ex=false;this.xb=null}else if(this.mon&&!this.ex&&this.vis&&Math.random()<dt*16)G.spark(this.x+(Math.random()-.5)*.8*this.s,this.y+.6*this.s+Math.random()*this.s,this.z+(Math.random()-.5)*.8*this.s,0,.9,0,.7,.11,BRASS,3)}
     else if(S==='act'){if(this.t>this.aT){this.state='free';const f=this.aF;this.aF=null;f&&f()}}
     else if(S==='dead'){const sh=this.def.shade,w=sh?.3:this.boss?1.6:this.isP?1.1:.75;this.dis=smooth(w,w+(sh?.9:this.boss?2.6:1.1),this.t);this.own.uDis.value=Math.max(this.dis,this.thin||0);if(this.vis&&this.dis>.02&&this.dis<.95&&Math.random()<dt*50){G.spark(this.x+(Math.random()-.5)*this.s,this.y+Math.random()*1.4*this.s,this.z+(Math.random()-.5)*this.s,0,1.4,0,.9,.1,[.6,1.1,1],0)}if(this.dis>=1){this.gone=true;this.mesh.visible=false}}
+    // The buffer ran while stunned. Use a live dodge or held shield before the next actor can hit.
+    if(this.isP&&this.state==='free'&&(S==='hurt'||S==='broken')){
+      const a=this.buf?.a;
+      if(a==='dodge'){if(this.dodge())this.buf=null}
+      else if(this.id==='shi'&&this.hold&&(!a||a==='skill')&&this.skill())this.buf=null
+    }
     // body separation
     if(S!=='leap'&&S!=='dead'&&S!=='held'&&S!=='evade'&&S!=='blink'&&S!=='flash'&&S!=='exec'&&!(S==='atk'&&this.mv&&this.mv.thru)&&!this.ex)for(const o of list)if(o!==this&&!o.dead&&!o.gone&&o.state!=='leap'&&o.state!=='held'&&!o.aloft&&Math.abs(o.y-this.y)<1.5){const dx=this.x-o.x,dz=this.z-o.z,m=(this.r+o.r)*.92,dd=dx*dx+dz*dz;if(dd<m*m&&dd>1e-5){const d=Math.sqrt(dd),q=(m-d)*(this.boss?.08:o.boss?.9:.5);G.walk(this,dx/d*q,dz/d*q,this.r)}}
     // the Hush
@@ -267,8 +276,10 @@ class Actor{
     if(t<wu){const tr=this.duel?(t<wu*.8?8:.6):this.boss?(t<wu*.72?3.6:.3):this.mon?(t<wu*.72?5:0):18;if(this.tg&&!this.tg.dead)this.aim=dampAng(this.aim,Math.atan2(this.tg.x-this.x,this.tg.z-this.z),tr*1.4,dt);this.yaw=dampAng(this.yaw,this.aim+(m.back?PI:0),this.duel?12:this.mon?7:22,dt);if(this.rng)this.ringTo(m);
       if(!this.tele&&t>wu-(this.mon?.32:.12)&&(this.mon||m.big)){this.tele=1;this.rig.world(15,0,this.rig.wi.tip*.8,0,A0);if(this.def.quad)this.rig.world(2,0,.1,.4,A0);if(m.back)this.rig.world(1,0,.12,-.30,A0);if(m.grab)this.rig.world(5,0,-.1,.05,A0);if(this.mon){this.spotOf&&this.spotOf(m,A0);this.glint(A0,m)}else G.spark(A0.x,A0.y,A0.z,0,0,0,.26,this.s*1.3,hue(this,g),0);G.sfx&&G.sfx.tele(this,G.grade(m));if(this.lord||this.ai&&this.ai.side)G.ui.side&&G.ui.side(this)}
       if(m.pull){const R0=13;for(const o of list)if(G.hostile(this,o)&&o.state!=='leap'){const dx=this.x-o.x,dz=this.z-o.z,d=hyp(dx,dz);if(d<R0&&d>2.6)G.walk(o,dx/d*dt*3.4*(1-d/R0*.4),dz/d*dt*3.4*(1-d/R0*.4),o.r)}this.rig.puff=smooth(0,wu,t);if(Math.random()<dt*60){const a=Math.random()*TAU,r=4+Math.random()*9;G.spark(this.x+Math.cos(a)*r,this.y+.6+Math.random()*2,this.z+Math.sin(a)*r,-Math.cos(a)*r*1.5,.4,-Math.sin(a)*r*1.5,.6,.2,[.6,.75,.7],3,{dr:.1})}}}
-    else{const u0=clamp((t-dt-wu)/ac),u1=clamp((t-wu)/ac);if(t-dt<wu&&LT[this.tag])this.ln++;
-      if(m.k==='x'&&t-dt<wu&&this.vis){const c=g.map(v=>v+.2),x=this.x+Math.sin(this.aim)*1.25,z=this.z+Math.cos(this.aim)*1.25;for(const q of[.62,-.62])G.slash(x,this.y+1.15,z,this.aim,q,1.9,c,.2,.24)}
+    else{const u0=clamp((t-dt-wu)/ac),u1=clamp((t-wu)/ac);
+      // Subtracting dt can round a time just before wind-up back to the boundary and lose the combo.
+      const first=!this.swung;this.swung=true;if(first&&LT[this.tag])this.ln++;
+      if(m.k==='x'&&first&&this.vis){const c=g.map(v=>v+.2),x=this.x+Math.sin(this.aim)*1.25,z=this.z+Math.cos(this.aim)*1.25;for(const q of[.62,-.62])G.slash(x,this.y+1.15,z,this.aim,q,1.9,c,.2,.24)}
       if(m.tk){const i=Math.min(m.tk-1,Math.floor(u1*m.tk));if(i!==this.tkI){this.tkI=i;this.hit.clear();this.gapM.clear();this.atkN++}}
       if(m.flame&&t<wu+ac)G.flameFx(this,m,dt);if(m.pull)this.rig.puff=Math.max(0,1-(t-wu)/.25);
       if(t<wu+ac+dt){this.yaw=dampAng(this.yaw,this.aim+(m.back?PI:0),14,dt);if(m.re>0&&u1>0)this.sweep(m,m.tk&&u1<1?u1*m.tk%1:u1);
