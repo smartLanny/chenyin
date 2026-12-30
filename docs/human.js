@@ -58,7 +58,18 @@ class Human{
   // half axes of the body across a limb or the trunk at a height, as a section for loft(). standing space
   sec(limb,y,ease=0,o={}){const P=this.o,d=this.d,n=d.n,[a,e]=d.J.vr.shell,h=o.h||.018*this.H/1.9;let x0=9,x1=-9,z0=9,z1=-9;const right=limb>2&&(limb>5&&limb<9||limb>11),LL=right?limb-3:limb;for(let sd=0;sd<(limb<3?2:1);sd++)for(let i=a;i<e;i++){const w=d.bw[i*3+2]>127?d.bw[i*3+1]:d.bw[i*3];if(limb<3?w>2&&!(o.legs&&w>8):w!==LL&&!(o.near&&(d.bw[i*3+1]===LL||d.bw[i*3]===LL)))continue;const k=(i+(right||sd?n:0))*3;if(Math.abs(P.sv[k+1]-y)>h)continue;x0=Math.min(x0,P.sv[k]);x1=Math.max(x1,P.sv[k]);z0=Math.min(z0,P.sv[k+2]);z1=Math.max(z1,P.sv[k+2])}if(x1<x0){if(h<.2)return this.sec(limb,y,ease,{...o,h:h*1.7});x0=z0=-.05;x1=z1=.05}const g=typeof ease==='number'?[ease,ease]:ease;return[(x0+x1)/2,y,(z0+z1)/2,(x1-x0)/2+g[0],0,0,0,0,(z1-z0)/2+g[1]]}
   // the front of the face over (x,y): depth, or null
-  face(x,y){const d=this.d,P=this.o,[t0,tn]=d.J.t.head,X=Math.abs(x),V=P.v;let z=null;if(!this.fz){this.fz=[];for(let t=t0;t<t0+tn;t+=3){const a=d.ix[t]*3,b=d.ix[t+1]*3,c=d.ix[t+2]*3;const ar=(V[b]-V[a])*(V[c+1]-V[a+1])-(V[c]-V[a])*(V[b+1]-V[a+1]);if(ar>1e-9)this.fz.push([a,b,c,ar])}}for(const[a,b,c,ar]of this.fz){const w1=((X-V[a])*(V[c+1]-V[a+1])-(V[c]-V[a])*(y-V[a+1]))/ar;if(w1<-.001||w1>1.001)continue;const w2=((V[b]-V[a])*(y-V[a+1])-(X-V[a])*(V[b+1]-V[a+1]))/ar;if(w2<-.001||w1+w2>1.001)continue;const q=V[a+2]*(1-w1-w2)+V[b+2]*w1+V[c+2]*w2;if(z===null||q>z)z=q}return z}
+  face(x,y){const d=this.d,P=this.o,[t0,tn]=d.J.t.head,X=Math.abs(x),V=P.v;let z=null;
+    if(!this.fz){const rows=[];this.fz=[];this.fz.rows=rows;
+      for(let t=t0;t<t0+tn;t+=3){const a=d.ix[t]*3,b=d.ix[t+1]*3,c=d.ix[t+2]*3;const ar=(V[b]-V[a])*(V[c+1]-V[a+1])-(V[c]-V[a])*(V[b+1]-V[a+1]);if(!(ar>1e-9))continue;
+        // The edge test accepts barycentric weights down to -.001. Either of the
+        // two smaller weights can extend the triangle past its height range.
+        const f=[a,b,c,ar],lo=Math.min(V[a+1],V[b+1],V[c+1]),hi=Math.max(V[a+1],V[b+1],V[c+1]),pad=.002*(hi-lo)+1e-6;
+        this.fz.push(f);
+        for(let j=Math.floor((lo-pad)*128);j<=Math.floor((hi+pad)*128);j++)(rows[j]||(rows[j]=[])).push(f)}}
+    // A painter may temporarily replace fz with a selected part of the face.
+    const t=this.fz.rows?this.fz.rows[Math.floor(y*128)]:this.fz;
+    if(!t)return null;
+    for(const[a,b,c,ar]of t){const w1=((X-V[a])*(V[c+1]-V[a+1])-(V[c]-V[a])*(y-V[a+1]))/ar;if(w1<-.001||w1>1.001)continue;const w2=((V[b]-V[a])*(y-V[a+1])-(X-V[a])*(V[b+1]-V[a+1]))/ar;if(w2<-.001||w1+w2>1.001)continue;const q=V[a+2]*(1-w1-w2)+V[b+2]*w1+V[c+2]*w2;if(z===null||q>z)z=q}return z}
   // the line of the shoulders from in front: how high the clothes-size body reaches at x
   top(x){const P=this.o;if(!P.tp){const t=P.tp=new Float32Array(48),d=this.d,[a,e]=d.J.vr.shell;for(let i=a;i<e;i++){const X=P.sv[i*3]/this.H*200,y=P.sv[i*3+1];for(const k of[Math.floor(X),Math.floor(X)+1,Math.floor(X)-1])if(k>=0&&k<48)t[k]=Math.max(t[k],y)}for(let g=0;g<5;g++)for(let k=1,q=t[0];k<47;k++){const w=t[k];t[k]=(q+2*w+t[k+1])/4;q=w}}const u=clamp(Math.abs(x)/this.H*200,0,46.9),i=Math.floor(u);return lerp(P.tp[i],P.tp[i+1],u-i)}
   // a cap over the shoulder. az round it (0 out to the side, + to the front), e from 90 at the neck to below 0 down the arm, g stands off. sd: 1 left, -1 right
@@ -170,9 +181,55 @@ G.faceOn=(own,h)=>{if(!h.face||!own.uFr)return;const f=G.FACES[h.face],t=G.faceT
 // ---------- on the rig: small hooks in rig.js call these
 const NX=15,NY=20,BX=.45,trunk=h=>{if(h.tb)return h.tb;const d=D,n=d.n,[a,e]=d.J.vr.shell,L=h.tb=[];for(let i=a;i<e;i+=5)for(const s of[0,n]){const k=(i+s)*3,y=h.sv[k+1];if(h.sN[k+2]>-.25||y<.60*h.H||y>.85*h.H)continue;const m=x=>x>2&&s?x+3:x,b0=m(d.bw[i*3]),b1=m(d.bw[i*3+1]),w=d.bw[i*3+2]/255;L.push([[h.sv[k],y,h.sv[k+2]-.012],[b0,b1,w]])}return L};
 // how far back the clothes reach, over a net of places across the back: x from -BX to BX, y from the ground up to the shoulders
-G.backMap=(r,at)=>{if(r.bkg)return r.bkg;const h=r.hm,g=r.bkm||(r.bkm=new Float32Array(NX*NY)),s=r.s,cx=Math.cos(r.yaw),sx=Math.sin(r.yaw),A=V3(),P=V3();g.fill(9);g.H=h.H*.88;for(const L of[trunk(h),r.mesh.geometry.hbk||[]])for(const[p,w]of L){let x=0,y=0,z=0;const[b0,b1,f]=typeof w==='number'?[w,w,0]:w;for(const[b,k]of[[b0,1-f],[b1,f]])if(k>0){const c=h.c[b]||h.c[1];r.world(b,p[0]-c[0],p[1]-c[1],p[2]-c[2],A);x+=A.x*k;y+=A.y*k;z+=A.z*k}
-  const dx=x-at.x,dz=z-at.z,u=((dx*cx-dz*sx)/s/BX+1)/2*(NX-1),v=(y-r.wy)/s/g.H*(NY-1),q=(dx*sx+dz*cx)/s,i=Math.round(u),j=Math.round(v);for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const I=i+a,J=j+b;if(I<0||J<0||I>=NX||J>=NY)continue;const t=q+(a||b?.012:0),k=J*NX+I;if(t<g[k])g[k]=t}}return r.bkg=g};
-G.backAt=(g,x,y)=>{const u=clamp((x/BX+1)/2*(NX-1),0,NX-1.001),v=clamp(y/g.H*(NY-1),0,NY-1.001),i=u|0,j=v|0,f=u-i,e=v-j,k=j*NX+i;let s=0,w=0;for(const[q,t]of[[g[k],(1-f)*(1-e)],[g[k+1],f*(1-e)],[g[k+NX],(1-f)*e],[g[k+NX+1],f*e]])if(q<9){s+=q*t;w+=t}return w>.2?s/w:9};
+// Store each sample relative to its bones once, with no temporary vectors in the solver.
+const backs=new WeakMap(),probe=V3();
+function backSamples(h,geo){
+  let a=backs.get(geo);if(a)return a;
+  const L=trunk(h).concat(geo.hbk||[]);
+  a=new Float64Array(L.length*9);
+  for(let i=0;i<L.length;i++){
+    const [p,w]=L[i],[b,d,f]=typeof w==='number'?[w,w,0]:w,u=h.c[b]||h.c[1],v=h.c[d]||h.c[1];
+    a.set([b,p[0]-u[0],p[1]-u[1],p[2]-u[2],d,p[0]-v[0],p[1]-v[1],p[2]-v[2],f],i*9)
+  }
+  backs.set(geo,a);return a
+}
+G.backMap=(r,at)=>{
+  if(r.bkg)return r.bkg;
+  const h=r.hm,g=r.bkm||(r.bkm=new Float32Array(NX*NY)),s=r.s,cx=Math.cos(r.yaw),sx=Math.sin(r.yaw),a=backSamples(h,r.mesh.geometry);
+  g.fill(9);g.H=h.H*.88;
+  // Reuse the yaw, but keep both Rig.world transforms before blending the bones.
+  for(let k=0;k<a.length;k+=9){
+    let x=0,y=0,z=0;const f=a[k+8];
+    if(f<1){
+      const b=a[k];probe.set(a[k+1],a[k+2],a[k+3]).applyQuaternion(r.q[b]).add(r.pos[b]).multiplyScalar(s);
+      x=(probe.x*cx+probe.z*sx+r.wx)*(1-f);y=(probe.y+r.wy)*(1-f);z=(-probe.x*sx+probe.z*cx+r.wz)*(1-f)
+    }
+    if(f>0){
+      const b=a[k+4];probe.set(a[k+5],a[k+6],a[k+7]).applyQuaternion(r.q[b]).add(r.pos[b]).multiplyScalar(s);
+      x+=(probe.x*cx+probe.z*sx+r.wx)*f;y+=(probe.y+r.wy)*f;z+=(-probe.x*sx+probe.z*cx+r.wz)*f
+    }
+    const dx=x-at.x,dz=z-at.z,i=Math.round(((dx*cx-dz*sx)/s/BX+1)/2*(NX-1)),j=Math.round((y-r.wy)/s/g.H*(NY-1)),q=(dx*sx+dz*cx)/s;
+    // One column beyond either edge can still reach the grid.
+    if(i< -1||i>NX)continue;
+    const v=q+.012;
+    for(let J=Math.max(0,j-1);J<=j+1&&J<NY;J++){
+      const n=J*NX+i,h=J===j?q+0:v;
+      if(i>0&&v<g[n-1])g[n-1]=v;
+      if(i>=0&&i<NX&&h<g[n])g[n]=h;
+      if(i<NX-1&&v<g[n+1])g[n+1]=v
+    }
+  }
+  return r.bkg=g
+};
+G.backAt=(g,x,y)=>{
+  const u=clamp((x/BX+1)/2*(NX-1),0,NX-1.001),v=clamp(y/g.H*(NY-1),0,NY-1.001),i=u|0,j=v|0,f=u-i,e=v-j,k=j*NX+i;
+  let s=0,w=0,t;
+  if(g[k]<9){t=(1-f)*(1-e);s+=g[k]*t;w+=t}
+  if(g[k+1]<9){t=f*(1-e);s+=g[k+1]*t;w+=t}
+  if(g[k+NX]<9){t=(1-f)*e;s+=g[k+NX]*t;w+=t}
+  if(g[k+NX+1]<9){t=f*e;s+=g[k+NX+1]*t;w+=t}
+  return w>.2?s/w:9
+};
 G.rigHuman=r=>{const h=r.hm=r.mesh.geometry.hum;G.faceOn(r.own,h);for(const i of LIMB)for(const j of[i,PAIR[i]])r.bind[j]=h.b[j];r.bind[2]=h.b[2];r.bq=[];for(const i of LIMB){r.bq[i]=h.iq[i];r.bq[PAIR[i]]=h.iq[PAIR[i]]}};
 const S=V3(),W=V3(),F=V3(),Zt=V3(),X=V3(),Y=V3(),Z=V3(),P=V3(),Bl=V3(),qa=new Q(),m4=new T.Matrix4(),AX=V3(1,0,0),A0=Math.acos(.26);
 // an arm with a shoulder that lifts, a forearm that turns and a fist closed on the haft. t: where the haft is held; bl: which way the haft points, or null for an empty hand

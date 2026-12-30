@@ -18,16 +18,33 @@ class Drape extends Base{
       g.setAttribute('aC',new T.BufferAttribute(c,4,true));g.setAttribute('aL',new T.BufferAttribute(l,4,true));g.setAttribute('aT',new T.BufferAttribute(tt,3));g.setIndex(ix)}
     /* the inside hangs on the outside, not in a group: a group of its own would be drawn before the ghost */const M2=g=>{const m=new T.Mesh(g,G.capeMat||(G.capeMat=G.wornMat()));m.castShadow=m.receiveShadow=true;m.frustumCulled=false;return m},li=M2(lin.g);li.renderOrder=2;this.mesh=M2(out.g);this.mesh.add(li);this.S=new Float32Array(N*3);this.SN=new Float32Array(N*3);this.sf=z.soft??.45;this.row=new Float32Array(C*3)}
   draw(){const{p,nc,nr,wu,wv,S,SN,sf,D,out,lin,row,C,R,th}=this,W3=C*3;
-    for(let j=0;j<nr;j++){const[j0,a,b,c,d]=wv[j],r0=Math.max(0,j0-1)*W3,r1=j0*W3,r2=(j0+1)*W3,r3=Math.min(R-1,j0+2)*W3;for(let k=0;k<W3;k++)row[k]=p[r0+k]*a+p[r1+k]*b+p[r2+k]*c+p[r3+k]*d;
-      for(let i=0;i<nc;i++){const[i0,e,f,g,h]=wu[i],k0=Math.max(0,i0-1)*3,k1=i0*3,k2=k1+3,k3=Math.min(C-1,i0+2)*3,q=(j*nc+i)*3;for(let n=0;n<3;n++)S[q+n]=row[k0+n]*e+row[k1+n]*f+row[k2+n]*g+row[k3+n]*h}}
-    const P=out.p.array,N=out.a.array,L=lin.p.array,Q=lin.a.array,s=this.r.s,[a0,a1]=this.a0;
+    for(let j=0;j<nr;j++){const v=wv[j],j0=v[0],a=v[1],b=v[2],c=v[3],d=v[4],r0=Math.max(0,j0-1)*W3,r1=j0*W3,r2=(j0+1)*W3,r3=Math.min(R-1,j0+2)*W3;for(let k=0;k<W3;k++)row[k]=p[r0+k]*a+p[r1+k]*b+p[r2+k]*c+p[r3+k]*d;
+      for(let i=0;i<nc;i++){const u=wu[i],i0=u[0],e=u[1],f=u[2],g=u[3],h=u[4],k0=Math.max(0,i0-1)*3,k1=i0*3,k2=k1+3,k3=Math.min(C-1,i0+2)*3,q=(j*nc+i)*3;for(let n=0;n<3;n++)S[q+n]=row[k0+n]*e+row[k1+n]*f+row[k2+n]*g+row[k3+n]*h}}
+    const P=out.p.array,N=out.a.array,L=lin.p.array,Q=lin.a.array,s=this.r.s,a0=this.a0[0],a1=this.a0[1];
     // u runs from the right hand to the left, v down: the outside of the cloth is u x v
-    const nrm=(A,i,j)=>{const a=(j*nc+Math.min(nc-1,i+1))*3,b=(j*nc+Math.max(0,i-1))*3,c=(Math.min(nr-1,j+1)*nc+i)*3,d=(Math.max(0,j-1)*nc+i)*3,ux=A[a]-A[b],uy=A[a+1]-A[b+1],uz=A[a+2]-A[b+2],vx=A[c]-A[d],vy=A[c+1]-A[d+1],vz=A[c+2]-A[d+2];const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx,l=hyp(x,y,z)||1;NN[0]=x/l;NN[1]=y/l;NN[2]=z/l};
-    for(let j=0;j<nr;j++)for(let i=0;i<nc;i++){const k=j*nc+i,f=D[k]*s;nrm(S,i,j);for(let n=0;n<3;n++){P[k*3+n]=S[k*3+n]+NN[n]*f;SN[k*3+n]=NN[n]}}
-    for(let j=0;j<nr;j++)for(let i=0;i<nc;i++){const k=j*nc+i;nrm(P,i,j);/* the light takes the folds softer than they are, or the pen draws every one of them */for(let n=0;n<3;n++){const q=lerp(NN[n],SN[k*3+n],sf);N[k*4+n]=q;Q[k*4+n]=-q;L[k*3+n]=P[k*3+n]-NN[n]*th*s}N[k*4+3]=clamp(a0+D[k]*a1,.45,1);Q[k*4+3]=.55}
+    // Offset the folds along the smooth normal first. Read the folded surface only once it is complete.
+    for(let pass=0;pass<2;pass++){
+      const A=pass?P:S;
+      for(let j=0;j<nr;j++)for(let i=0;i<nc;i++){
+        const k=j*nc+i,q=k*3,a=i+1<nc?q+3:q,b=i?q-3:q,c=j+1<nr?q+nc*3:q,d=j?q-nc*3:q;
+        const ux=A[a]-A[b],uy=A[a+1]-A[b+1],uz=A[a+2]-A[b+2],vx=A[c]-A[d],vy=A[c+1]-A[d+1],vz=A[c+2]-A[d+2];
+        const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx,l=Math.sqrt(x*x+y*y+z*z)||1,nx=x/l,ny=y/l,nz=z/l;
+        if(!pass){
+          const f=D[k]*s;
+          P[q]=S[q]+nx*f;P[q+1]=S[q+1]+ny*f;P[q+2]=S[q+2]+nz*f;
+          SN[q]=nx;SN[q+1]=ny;SN[q+2]=nz
+        }else{
+          // The light takes the folds softer than they are, or the pen draws every one of them.
+          const u=k*4,r=lerp(nx,SN[q],sf),v=lerp(ny,SN[q+1],sf),w=lerp(nz,SN[q+2],sf);
+          N[u]=r;N[u+1]=v;N[u+2]=w;N[u+3]=clamp(a0+D[k]*a1,.45,1);
+          Q[u]=-r;Q[u+1]=-v;Q[u+2]=-w;Q[u+3]=.55;
+          L[q]=P[q]-nx*th*s;L[q+1]=P[q+1]-ny*th*s;L[q+2]=P[q+2]-nz*th*s
+        }
+      }
+    }
     out.p.needsUpdate=out.a.needsUpdate=lin.p.needsUpdate=lin.a.needsUpdate=true}
 }
-const WA=V3(),WB=V3(),WC=V3(),NN=[0,0,1];
+const WA=V3(),WB=V3(),WC=V3();
 // a last look after all pulling: no point of the cloth inside the body or the skirt
 const keepOut=(t,off)=>{const r=t.r;if(!r.hm)return;const{p,o,C,R}=t,s=r.s,sx=Math.sin(r.yaw),cx=Math.cos(r.yaw);r.world(0,0,0,0,WC);const X=WC.x,Z=WC.z,bk=G.backMap(r,WC);for(let j=1;j<R;j++)for(let i=0;i<C;i++){const k=(j*C+i)*3,dx=p[k]-X,dz=p[k+2]-Z,x=(dx*cx-dz*sx)/s,y=(p[k+1]-r.wy)/s;let g=9;for(const e of[-.05,0,.05])g=Math.min(g,G.backAt(bk,x+e,y));if(g>8)continue;const f=dx*sx+dz*cx-(g-off*Math.min(1,j/2))*s;if(f>0){p[k]-=sx*f;p[k+2]-=cx*f;o[k]-=sx*f;o[k+2]-=cx*f}}};
 // a cloak laid round the back from arm to arm, lined with red. cut: half width and depth at the shoulders and at the hem, where its front edges hang
