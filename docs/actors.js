@@ -2,6 +2,7 @@
 'use strict';
 {
 const T=THREE;
+G.HEAL_AT=.66; // The dose has been spent. A save can resume the action up to this instant.
 // A distant idle fighter may cast into the picture even with his back to the camera.
 // Keep the rig live and omit only cloth outside both views, with room for the next frame.
 const clothArea=new T.Sphere();
@@ -248,7 +249,7 @@ class Actor{
     if(this.sprint&&(S!=='free'||ml<.4||this.tired))this.sprint=false;
     if(go){let k=S==='heal'?.4:S==='guard'?.46:S==='charge'?.3:1;if(this.sprint){k*=1.42;this.stam-=G.inFight()?11*dt:0;this.stD=.35;if(this.stam<=0){this.stam=0;this.tired=true}}const f=this.sprint?null:this.faceT??(S==='charge'&&this.tg&&!this.tg.dead?Math.atan2(this.tg.x-this.x,this.tg.z-this.z):null);if(this.isP&&f!=null&&ml>.2&&S==='free'){k*=lerp(.8,.96,clamp(Math.cos(angDiff(f,Math.atan2(this.mx,this.mz)))*.5+.5))}
       const sp=this.def.sp*this.b.sp*k*(this.inFog&&!this.mon?.86:1);if(ml>.12){tvx=this.mx/Math.max(ml,1e-3)*sp*Math.max(.35,ml);tvz=this.mz/Math.max(ml,1e-3)*sp*Math.max(.35,ml);this.yaw=dampAng(this.yaw,f!=null?f:Math.atan2(this.mx,this.mz),this.def.turn??(this.boss?3:this.mon?7:15),dt)}else if(f!=null)this.yaw=dampAng(this.yaw,f,this.def.turn??(this.boss?3:this.mon?7:13),dt);
-      if(S==='heal'){if(this.t>.66&&!this.did){this.did=1;this.hp=Math.min(this.hpM,this.hp+this.hpM*(this.def.hk||.45)*(this.curse==='shade'?.67:1));G.burst(this.x,this.y+1,this.z,14,1.6,[.6,1.6,1.2],{life:.9,size:.13,up:1.4});G.ringFx(this.x,this.y,this.z,.2,1.8,.6,[.5,1.4,1],.3)}if(this.t>1.02)this.state='free'}
+      if(S==='heal'){if(this.t>G.HEAL_AT&&!this.did){this.did=1;this.hp=Math.min(this.hpM,this.hp+this.hpM*(this.def.hk||.45)*(this.curse==='shade'?.67:1));G.burst(this.x,this.y+1,this.z,14,1.6,[.6,1.6,1.2],{life:.9,size:.13,up:1.4});G.ringFx(this.x,this.y,this.z,.2,1.8,.6,[.5,1.4,1],.3)}if(this.t>1.02)this.state='free'}
       if(S==='charge')this.tickCharge(dt);
       if(S==='guard'&&!this.hold){this.state='free';this.gEnd=G.time}}
     this.guardK=damp(this.guardK,S==='guard'?1:0,S==='guard'?26:12,dt);this.gT=(this.gT||0)-dt;

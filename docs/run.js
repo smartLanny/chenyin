@@ -140,6 +140,8 @@ class Run{
   place(B){{const q=G.ask('place',this,B);if(q){const p=this.p;p.reset(q.x,G.ground(q.x,q.z,q.y,1,1)??q.y,q.z,q.yaw??PI);p.safe={x:p.x,y:p.y,z:p.z};return}}const a=B.yaw,p=this.p;let x=B.x+Math.sin(a)*1.7,z=B.z+Math.cos(a)*1.7;const y=G.ground(x,z,B.y,1,1);if(y===null){x=B.x;z=B.z+1.6}p.reset(x,y??B.y,z,a+PI);p.safe={x:p.x,y:p.y,z:p.z};if(B.id==='quay'&&!this.R.bells.quay){const q=G.ground(-4,77.5,0,1,1);p.reset(-4,q??0,77.5,PI)}}
   // leaving is not an escape: place, wounds and breath are kept exactly
   resume(){const q=this.R.at,p=this.p;if(!q)return;const y=G.ground(q.x,q.z,q.y,2,2);if(y===null)return;p.reset(q.x,y,q.z,q.a);p.safe={x:p.x,y:p.y,z:p.z};p.hp=clamp(q.h,1,p.hpM);p.heals=Math.min(p.healM,q.b);p.res=q.r;p.inv=1.5;
+    // A drink costs one breath when it starts. Finish the part before recovery without charging twice.
+    if(Number.isFinite(q.drink)&&q.drink>=0&&q.drink<=G.HEAL_AT&&p.heals<p.healM&&p.hp<p.hpM){p.state='heal';p.t=q.drink;p.did=0}
     // The canal uses game time. Its level may still be falling, or already rising.
     if(G.city!=='que')return;
     const e=q.ebb;
@@ -151,6 +153,7 @@ class Run{
     }
   }
   keepAt(){const p=this.p,s=this.fight&&this.fightAt||p.safe;if(p.dead||!s)return;this.R.at={x:+s.x.toFixed(2),y:+s.y.toFixed(2),z:+s.z.toFixed(2),a:+p.yaw.toFixed(2),h:Math.round(p.hp),b:p.heals,r:Math.round(p.res)};
+    if(p.state==='heal'&&!p.did)this.R.at.drink=p.t;
     // Persist even an expired timer if the last safe point is now under the mist.
     if(G.city==='que'&&(this.ebb>0||this.sunk||this.R.at.y< -1.4+.55))this.R.at.ebb={left:Math.max(0,this.ebb||0),level:U.uFogY.value}}
   layWinds(){for(const w of G.winds)G.windOn(w,this.rush?w.b===this.at:!w.r&&!(this.R.boss[w.b]&&!(this.again&&w.b==='mu')))}
