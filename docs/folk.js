@@ -46,5 +46,17 @@ G.hook('tick',(M,dt)=>{step(M,dt);const T=TK;if(!T)return;const p=M.p;T.t+=dt;if
 G.hook('look',(M,p,act,nr)=>{if(TK||G.threat())return null;for(const f of live.values())if(nr(f.a,f.o.r,1.8))return{k:'folk',n:typeof f.o.verb==='function'?f.o.verb(M):f.o.verb,f:()=>{if(p.state!=='free')return;const q=f.o.talk(M,f.a);if(q)G.say(Array.isArray(q)?q:[q],{a:f.a,n:f.o.n})}};return null});
 {const r0=G.readInput;G.readInput=dt=>{const T=TK,p=G.P;if(!T){r0(dt);return}p.mx=p.mz=0;p.sprint=false;p.hA=false;p.hold=false;p.buf=null;p.faceT=T.a?Math.atan2(T.a.x-p.x,T.a.z-p.z):null}}
 // the lens goes to whoever is speaking: upper body, in the part of the picture the words leave free
-G.talkCam=(dt,pos,tgt,land)=>{const T=TK,on=T&&T.a;if(!!on!==tk>0){tk=on?1:0;if(on)cX=null;if(!G.paused)G.ui.dip()}if(!on){cX=null;return 0}/* a line can ask for the lens to look at something else */if(T.cam){const q=T.cam;if(cX&&cX.c!==q&&!G.paused)G.ui.dip();cX={c:q};pos.set(q[0],q[1],q[2]);tgt.set(q[3],q[4],q[5]);return 1}if(cX&&cX.c){cX=null;G.ui.dip()}if(!cX){const p=G.P,a=T.a,w=Math.atan2(p.x-a.x,p.z-a.z),s=angDiff(w,G.camYaw)>=0?1:-1;/* whoever sits is met at eye level */a.rig.world(2,0,.14,0,A0);cX={a,w:w+s*.5,s,lo:a.up?0:clamp(A0.y-a.ly-1.62*a.s,-.6,0)}}if(!cX)return 0;const a=cX.a,s=a.s,up=(a.up||0)+cX.lo*(land?.9:.55),w=cX.w+Math.sin(G.time*.23)*.035,d=(land?1.95:2.15)*s,h=a.ly+(land?1.42:1.46)*s;A0.set(a.x+Math.sin(w)*d,h+.12*s+up,a.z+Math.cos(w)*d);pos.copy(A0);const sx=land?-.30*s:0;A0.set(a.x+Math.cos(w)*sx,h-(land?.13:.27)*s+(a.up?0:up),a.z-Math.sin(w)*sx);tgt.copy(A0);G.light(pos.x-Math.cos(w)*.7*s,pos.y+.5,pos.z+Math.sin(w)*.7*s,FILL,4.2*s,0,a.fill??.8);return 1};
+G.talkCam=(dt,pos,tgt,land)=>{const T=TK,on=T&&T.a;if(!!on!==tk>0){tk=on?1:0;if(on)cX=null;if(!G.paused)G.ui.dip()}if(!on){cX=null;return 0}/* a line can ask for the lens to look at something else */if(T.cam){const q=T.cam;if(cX&&cX.c!==q&&!G.paused)G.ui.dip();cX={c:q};pos.set(q[0],q[1],q[2]);tgt.set(q[3],q[4],q[5]);return 1}if(cX&&cX.c){cX=null;G.ui.dip()}if(!cX){const p=G.P,a=T.a,w=Math.atan2(p.x-a.x,p.z-a.z),s=angDiff(w,G.camYaw)>=0?1:-1;/* whoever sits is met at eye level */a.rig.world(2,0,.14,0,A0);cX={a,w:w+s*.5,s,lo:a.up?0:clamp(A0.y-a.ly-1.62*a.s,-.6,0),seated:!a.up&&a.rig.hm?.L?.eye&&A0.y-a.ly<1.41*a.s}}if(!cX)return 0;const a=cX.a,s=a.s,up=(a.up||0)+cX.lo*(land?.9:.55),w=cX.w+Math.sin(G.time*.23)*.035,d=(land?1.95:2.15)*s,h=a.ly+(land?1.42:1.46)*s;A0.set(a.x+Math.sin(w)*d,h+.12*s+up,a.z+Math.cos(w)*d);pos.copy(A0);
+  let sx=land?-.30*s:0;
+  if(cX.seated){
+    // A seated speaker can lean half a metre beyond his hips. Aim the camera through the head,
+    // including the extra parallax when he leans towards us. Do not follow every nod.
+    const b=a.rig,v=b.bind[2],eye=b.hm.L.eye,co=Math.cos(w),si=Math.sin(w);
+    b.world(2,0,eye[1]-v[1],(eye[2]-v[2])*.55,A0);
+    const x=A0.x-a.x,z=A0.z-a.z,depth=d-x*si-z*co;
+    const aim=(x*co-z*si)*d/Math.max(d*.55,depth);
+    cX.side=damp(cX.side??aim,aim,6,dt);
+    sx=cX.side+(land?-.14*s:0)
+  }
+  A0.set(a.x+Math.cos(w)*sx,h-(land?.13:.27)*s+(a.up?0:up),a.z-Math.sin(w)*sx);tgt.copy(A0);G.light(pos.x-Math.cos(w)*.7*s,pos.y+.5,pos.z+Math.sin(w)*.7*s,FILL,4.2*s,0,a.fill??.8);return 1};
 }
