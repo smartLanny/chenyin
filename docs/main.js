@@ -211,7 +211,7 @@ let lt=0;/* five steps of sharpness: drawn at DPR, gathered up to OUT; the last 
 // a tablet has two or three times the pixels of a phone and much the same chip. there each step also has a most for the whole picture, in millions of pixels: drawn, gathered. phones stay well under all of them
 const touch=matchMedia('(pointer:coarse)').matches,PX=touch?[3.2,2,1.45,1,.65]:[3.2,2.5,1.9,1.35,.9],OPX=touch?[3.2,2.7,2.2,1.7,1.25]:[3.2,3.2,3.2,3.2,3.2],most=L=>Math.sqrt(1e6*L[dprI]/(innerWidth*innerHeight)),first=()=>touch&&innerWidth*innerHeight>6e5?2:1;let dprI=first();
 const dp=()=>window.devicePixelRatio||1,outD=()=>G.taa.on?Math.min(dp(),OUT[dprI],most(OPX)):Math.min(dp(),DPR0[dprI],most(PX)*1.15),maxD=()=>G.taa.on?Math.min(outD(),DPR[dprI],most(PX)):outD();G.level=()=>dprI;
-G.resize=()=>{if(G.mode==='select')G.ui.fitStage?.();const w=innerWidth,h=innerHeight;G.setSize(w,h,maxD(),outD())};
+G.resize=()=>{G.photo?.refresh();if(G.mode==='select')G.ui.fitStage?.();const w=innerWidth,h=innerHeight;G.setSize(w,h,maxD(),outD())};
 const shMap=s=>{const m=G.sun.shadow;if(m.mapSize.x!==s){m.mapSize.set(s,s);if(m.map){m.map.dispose();m.map=null}}};
 G.applyQ=()=>{const q=G.sv.q;G.taa.on=G.taa.ok&&G.sv.aa!==0;dprI=q===1?0:q===2?4:G.sv.ql>=0&&G.sv.ql<5?G.sv.ql|0:first();shMap(dprI>2?1024:1536);G.resize()};
 // down when one frame in five comes late, one step up when they have all been on time for a while and nobody is fighting. a stutter while something loads does not count,
@@ -222,7 +222,7 @@ G.adapt=ms=>{const A=AD;if(G.sv.q!==0)return;/* every frame that long: far too m
   if(m>18&&!ok){A.good=0;if(A.cap&&!held)A.cap=A.hold=0;if(A.hold>0&&A.cap&&m<37)return;if(even&&Math.abs(m-33.3)<1.5){if(!A.n++)A.from=dprI;else if(dprI===4){step(Math.min(A.from,first())-dprI);A.cap=1;A.hold=400;A.n=0;return}}else A.n=0;if(dprI<4){if(A.since<16)A.hold=220*(A.back=Math.min(8,(A.back||.5)*2));/* it was better off before: wait longer each time */step(m>30&&!A.n?2:1);A.since=99}return}
   if(A.cap){A.cap=0;A.hold=0}A.n=0;if(ok&&dprI>0){if(++A.good>8&&A.hold<=0&&calm()){A.good=0;A.since=0;step(-1)}}else A.good=0};
 const sx=V3(),sy=V3();
-G.frame=function(dt){let k=1;if(slowT>0){slowT-=dt;k=slowK}G.dt=dt*k;if(!G.paused){G.stepSim(dt*k);dynTick(dt*k);U.uT.value+=dt*k}else if(G.menuCam&&G.P){U.uT.value+=dt;G.P.pose(dt);for(const b of G.bells)if(hyp(b.x-G.P.x,b.z-G.P.z)<5)b.bm.visible=b.bn.visible=false}
+G.frame=function(dt){if(G.photo){G.photo.frame(dt);G.audio.tick();return}let k=1;if(slowT>0){slowT-=dt;k=slowK}G.dt=dt*k;if(!G.paused){G.stepSim(dt*k);dynTick(dt*k);U.uT.value+=dt*k}else if(G.menuCam&&G.P){U.uT.value+=dt;G.P.pose(dt);for(const b of G.bells)if(hyp(b.x-G.P.x,b.z-G.P.z)<5)b.bm.visible=b.bn.visible=false}
   if(G.menuCam&&G.P&&G.P.ghost)G.P.ghost.visible=false;
   const playing=G.mode==='game'&&G.P;
   if(playing)camGame(dt);else camMenu(dt);
