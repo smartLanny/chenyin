@@ -183,7 +183,8 @@ const BEAT=P({...G.POSE0,w:[-.1,-.2,.36],d:[.8,.4,.2],lh:[.14,-.2,.38],c:[.05,0,
 const ebb=M=>{const p=M.p;M.ebb=100;G.sfx&&G.sfx.clap(p);G.ringFx(p.x,p.y,p.z,.4,9,1.2,[.9,.8,.5],.5);G.after(.75,()=>{ui.word('快天亮了！');G.sfx&&G.sfx.clap(p,1)});G.after(1.6,()=>ui.toast('寂雾退下去了'))};
 G.hook('look',(M,p,act,nr)=>{if(M.R.intro===1)return null;for(const l of PK)if(there(M,l)&&nr(l,1.7))return{k:'loot',n:'拾取',f:act(()=>{G.burst(l.x,l.y+.5,l.z,14,2,[1.4,1.1,.5],{life:.7,size:.1,up:1.2});key(M,l.k)},G.REACH,.42,l)};
  if(F(M).k.ban&&!(M.ebb>14)&&!G.threat())for(const[x,y,z]of MOUTH)if(nr({x,y,z},2.5,2))return{k:'ban',n:'打更',f:act(()=>ebb(M),BEAT,.8)};return null});
-const dawnRes=M=>{if(wear(M,'plume'))M.p.res=Math.max(M.p.res,50)};G.hook('rest',dawnRes);G.hook('respawn',M=>{M.ebb=0;dawnRes(M)});
+const dawnRes=M=>{if(wear(M,'plume'))M.p.res=Math.max(M.p.res,50)};G.hook('rest',dawnRes,'*');G.hook('respawn',dawnRes,'*');
+G.hook('respawn',M=>{M.ebb=0});
 G.hook('tick',(M,dt)=>{if(M.rush)return;const f=M.R.folk;
  if(Q.length&&!G.talking&&!G.paused&&!G.cine()&&!ui.busy())Q.shift()();
  // the page he had folded inside the mask
