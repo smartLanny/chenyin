@@ -199,9 +199,13 @@ G.MINDS.su=class{
     // the seven are two, two and three: the breath between them is the way in
     if(i===5&&this.sv===1)a.wt=.60;if(i===5&&this.sv===2)a.wt=.68;if(i===5)this.sv++}
   bare(){this.q.length=0;this.cd=2.4;this.n=0;this.last=null;this.pace=1}
+  // A clear landing can still be on the other side of a wind curtain.
+  landing(x,z,h){const a=this.a,y=G.ground(x,z,a.y,h,h);return y!==null&&!G.blocked(x,z,y,a.r)&&!G.barred(a,x,z,y)?{x,y,z}:null}
   // one step away, which is not a retreat
-  back(k){const a=this.a,s=see(a);const x=a.x-s.ux*2.7,z=a.z-s.uz*2.7,g=G.ground(x,z,a.y,.7,.7),ok=g!==null&&!G.blocked(x,z,g);a.flyP=HOP;a.jump(ok?{x,y:g,z,T:.30}:{x:a.x+s.uz*1.4,y:a.y,z:a.z-s.ux*1.4,T:.28});a.lp.hy=.32;a.yaw=s.ang;G.sfx&&G.sfx.dodge(a);this.fl=1}
-  over(){const a=this.a,s=see(a);let to=null;for(const k of[2.3,1.6]){const x=s.t.x+s.ux*k,z=s.t.z+s.uz*k,g=G.ground(x,z,a.y,.8,.8);if(g!==null&&!G.blocked(x,z,g)){to={x,y:g,z};break}}if(!to){this.next();return}a.flyP=HOP;a.jump({...to,T:.56});a.lp.hy=2.5;this.fl=1;G.sfx&&G.sfx.leap(a)}
+  back(k){const a=this.a,s=see(a),to=this.landing(a.x-s.ux*2.7,a.z-s.uz*2.7,.7);
+    const{x,y,z}=to||this.landing(a.x+s.uz*1.4,a.z-s.ux*1.4,.7)||this.landing(a.x-s.uz*1.4,a.z+s.ux*1.4,.7)||a;
+    a.flyP=HOP;a.jump({x,y,z,T:to?.30:.28});a.lp.hy=.32;a.yaw=s.ang;G.sfx&&G.sfx.dodge(a);this.fl=1}
+  over(){const a=this.a,s=see(a);let to=null;for(const k of[2.3,1.6]){to=this.landing(s.t.x+s.ux*k,s.t.z+s.uz*k,.8);if(to)break}if(!to){this.next();return}a.flyP=HOP;a.jump({...to,T:.56});a.lp.hy=2.5;this.fl=1;G.sfx&&G.sfx.leap(a)}
   guarded(by){if(G.time-this.gT>3.2)this.gd=0;this.gT=G.time;if(++this.gd>=(this.half?2:3)){this.gd=0;const a=this.a;this.q.length=0;this.q.push(...(R()<.5?['b',2]:[1]));this.next();this.cd=.9;G.ui.word('回针')}}
   counter(by){const a=this.a;if(this.stT<=0)return;this.stT=0;a.begin(a.M.L[9],'L');this.cd=1.1;G.sfx&&G.sfx.tele(a);G.slow(.3,.1)}
   answered(r){const a=this.a;if(a.wr)return;if(r===1)a.sew(1);else if(r===3||r===5||r===2)a.snip(1)}
