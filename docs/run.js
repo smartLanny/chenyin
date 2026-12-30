@@ -122,7 +122,15 @@ class Run{
       if(g!==null&&!o.ph&&k!=='jiguan'&&G.blocked(x,z,g,.5))out:for(const d of[.5,.9,1.3,1.8,2.4])for(let i=0;i<12;i++){const s=x+Math.sin(i*PI/6)*d,c=z+Math.cos(i*PI/6)*d,h=G.ground(s,c,g,.7,.7);if(h!==null&&Math.abs(h-g)<.3&&!G.blocked(s,c,h,.5)){x=s;z=c;g=h;break out}}
       return{k,x,y:g===null?y:g,z,yaw,o,a:null,bad:g===null}});this.spawnAll(1);
     setMany(0,d=>this.doorOpen(d));this.layWinds();for(const b of G.bells){const on=!b.boss||R.boss[b.boss]&&!rush;b.sk=on?0:1;b.ob.r=on?b.or:-9}
-    if(rush)return;for(const D of G.bossList()){if(!R.boss[D.id]){if(!D.lazy)this.mkBoss(D.id)}else{if(D.id==='bell')this.still();if(D.curse&&!this.settled(D.curse))this.rem.push({c:D.curse,x:D.rem[0],y:D.rem[1],z:D.rem[2]})}}G.emit('run',this)}
+    if(rush)return;for(const D of G.bossList()){if(!R.boss[D.id]){if(!D.lazy)this.mkBoss(D.id)}else{if(D.id==='bell')this.still();if(D.curse&&!this.settled(D.curse))this.rem.push({c:D.curse,x:D.rem[0],y:D.rem[1],z:D.rem[2]})}}G.emit('run',this);
+    // A refresh during the death screen skips the usual respawn. A blank
+    // location alone could also be a new cycle, so only restore a pending fall.
+    const w=R.wake;
+    if(w!==undefined){
+      if(R.at===null&&R.intro!==1&&R.deaths>0&&Number.isFinite(w)&&w>=0&&w<=50){p.res=w;p.inv=1.2;p.emerge=1;this.recovered()}
+      else delete R.wake
+    }
+  }
   settled(c){return this.R.curses.includes(c)||this.R.sealed.includes(c)}
   doorOpen(d){const R=this.R;return d.id==='gate'?!!R.gate:d.id==='top'?!!(this.rush||R.boss.heng&&(R.boss.robe||!BO.robe)||this.p&&this.p.y>25&&this.p.z<-65.4&&this.p.x>-12):!!R.doors[d.id]}
   bell(){return G.bells.find(b=>b.id===this.R.bell)||G.bells[0]}
@@ -147,7 +155,7 @@ class Run{
   onHit(by,o,d,q){if(this.R.curse==='hunger'){by.hp=Math.min(by.hpM,by.hp+d*(q.exec?.0:q.shock?.03:.065)+(q.exec===2?by.hpM*.15:0));this.hitT=0}if(q.exec===2&&this.sheet.xh)by.hp=Math.min(by.hpM,by.hp+by.hpM*this.sheet.xh);if(!by.lock&&G.sv.auto&&!q.shock&&!q.echo&&o.hp>0&&!(this.noLock>0))G.setLock(o,1)}
   onDeath(v,by){const R=this.R;if(G.ask('fall',this,v,by))return;
     if(v===this.p){R.deaths++;const m=by&&by.lm,D=this.fight&&this.B&&this.B.D;this.deadT=0;this.ctx=null;G.setLock(null);G.audio.section('off');if(this.rush){this.rush.by={n:by?by.name:'寂雾',m:m&&m.nm,tp:m&&m.tp};G.ui.dead(by,0,m);return}
-      const at=D&&D.open&&D.back?{x:D.back[0],y:D.back[1],z:D.back[2]}:v.safe||v,dl=this.sheet.doll,n=dl?0:Math.round(R.souls*(1-(this.sheet.keep||0)));if(n>0)R.drop={x:at.x,y:at.y,z:at.z,n};else if(!dl)R.drop=null;R.souls-=n;if(dl)this.burnDoll();R.at=null;R.down=[];this.save();G.ui.dead(by,dl?-1:n,m);return}
+      const at=D&&D.open&&D.back?{x:D.back[0],y:D.back[1],z:D.back[2]}:v.safe||v,dl=this.sheet.doll,n=dl?0:Math.round(R.souls*(1-(this.sheet.keep||0)));if(n>0)R.drop={x:at.x,y:at.y,z:at.z,n};else if(!dl)R.drop=null;R.souls-=n;if(dl)this.burnDoll();R.at=null;R.wake=Math.min(v.res,50);R.down=[];this.save();G.ui.dead(by,dl?-1:n,m);return}
     const B=this.bossOf(v);if(B){this.bossDown(B);return}
     if(v.lord){v.lord.ai.kinDown&&v.lord.ai.kinDown(v);if(G.P.lock===v)G.setLock(v.lord.dead?null:v.lord,1);return}
     R.kills++;const fi=this.foes.findIndex(f=>f.a===v);if(fi>=0)R.down.push(fi);const drop=()=>{let n=Math.round(v.def.notes*(v.once?2.5:1)*(1+R.cyc*.35));while(n>0){const c=n>12?5:n>4?2:1;G.dropNote(v.x,v.y,v.z,c);n-=c}};
@@ -177,7 +185,8 @@ class Run{
   // ---- the bell: rest, refill, and the dead stand up again
   rest(b){const R=this.R,p=this.p,first=!R.bells[b.id];R.bells[b.id]=1;R.bell=b.id;b.sw=1;G.sfx&&G.sfx.bell(b);G.ringFx(b.x,b.y,b.z,.6,6,1.6,[1.2,.95,.5],.6);if(first){G.ui.banner('',b.n+'的归钟','死了，会从这里醒来')}
     p.hp=p.hpM;p.stam=p.stM;p.heals=p.healM;if(p.iron)p.iron=0;this.spawnAll();for(const k in this.bs)if(!this.bs[k].a.dead)this.mkBoss(k);this.layWinds();G.emit('rest',this,b,first);this.save();G.setLock(null)}
-  respawn(){const p=this.p;this.deadT=null;this.place(this.bell());p.res=Math.min(p.res,50);this.spawnAll();for(const k in this.bs)if(!this.bs[k].a.dead)this.mkBoss(k);if(this.again)this.rematch(1);this.fight=false;this.layWinds();p.inv=1.2;p.emerge=1;G.ui.alive();G.audio.section('hunt');G.snapCam();const b=this.bell();b.sw=1;G.sfx&&G.sfx.bell(b);G.emit('respawn',this)}
+  respawn(){const p=this.p;this.deadT=null;this.place(this.bell());p.res=Math.min(p.res,50);this.spawnAll();for(const k in this.bs)if(!this.bs[k].a.dead)this.mkBoss(k);if(this.again)this.rematch(1);this.fight=false;this.layWinds();p.inv=1.2;p.emerge=1;G.ui.alive();G.audio.section('hunt');G.snapCam();const b=this.bell();b.sw=1;G.sfx&&G.sfx.bell(b);this.recovered()}
+  recovered(){G.emit('respawn',this);if(this.R.wake!==undefined){delete this.R.wake;this.save()}}
   rematch(q){this.again=1;this.mkBoss('mu');this.layWinds();const p=this.p;if(!q&&hyp(p.x,p.z-4)<11){const y=12;p.reset(0,y,17,PI);const g=G.ground(0,17.4,10.2,2,2);p.y=p.ly=g??y;p.z=17.4;p.safe={x:p.x,y:p.y,z:p.z};G.snapCam()}G.bells.find(b=>b.boss==='mu').wantDown=1}
   curseTake(id,wear){const R=this.R;if(!this.settled(id)){if(wear)R.curses.push(id);else R.sealed.push(id)}if(wear)R.curse=id;this.rem=this.rem.filter(m=>m.c!==id);this.refit();this.p.heals=this.p.healM;this.hitT=0;const p=this.p;G.ringFx(p.x,p.y,p.z,.3,wear?5:3.4,1,wear?[1.4,.35,2.4]:[.5,1.4,1.6],.8);G.sfx&&(wear?G.sfx.curse(p):G.sfx.pillar(p));this.save()}
   openDoor(d){if(d.id==='gate')this.R.gate=true;else this.R.doors[d.id]=1;setObs(d.obs,false);G.sfx&&G.sfx.gate();G.ui.toast(d.say);this.save()}
