@@ -81,6 +81,7 @@ function skiff(){const k=new G.Kit();k.single=new G.Buf();k.vox=false;const n=9,
 const ch=(M,i)=>M.R.doors['lift'+i];
 const lvl=()=>W.Y.findIndex(y=>Math.abs(y-LF.y)<.05);
 const send=i=>{LF.to=W.Y[i];LF.on=1;LF.sn=0;G.sfx&&G.sfx.gate()};
+G.hook('leave',()=>{PL.cable=PL.dn=LF.on=LF.ph=0;if(G.XDEN)G.XDEN.hop=0;document.body.classList.remove('ride','hop')},'xuan');
 G.hook('run',M=>{LF.y=LF.to=ch(M,1)||ch(M,2)?0:19.5;LF.v=0;LF.ph=0;for(const f of FALL)f.t=f.done=0},'xuan');
 const lay=M=>{if(LF.ph)LF.ph=0;for(const f of FALL)f.t=f.done=0;if(ch(M,1)||ch(M,2)){LF.y=LF.to=0;LF.v=0}};G.hook('rest',lay,'xuan');G.hook('respawn',lay,'xuan');
 // ---------------------------------------------------------------- what the round button offers
