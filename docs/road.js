@@ -87,7 +87,7 @@ G.folk({id:'ji',n:'卖棺材的贾',k:'jia',r:2.7,at:()=>jiAt(G.run),when:M=>H.w
 const CZ0=51.45,SLP=(SET.slip.lip[0]-SET.slip.end[0])/(SET.slip.end[1]-SET.slip.lip[1]);
 const ride=z=>{const q=z-SET.slip.lip[1],u=smooth(-.5,.7,q);return[3.02-Math.max(0,q)*SLP,Math.atan(SLP)*u]};
 const LA=Math.atan(.26*.64/2.25),cofPut=(z,k=1)=>{const[y,a]=ride(z),B=SET.tub,L=SET.top;B.position.set(SX,y,z);B.rotation.set(a,0,0);const h=.62;L.position.set(SX+(1-k)*1.15,y+h*Math.cos(a)+(1-k)*.05,z+h*Math.sin(a));L.rotation.set(a+LA,(1-k)*.16,-(1-k)*.08,'YXZ')};
-const slide=M=>{const p=M.p;G.sfx&&G.sfx.wood({x:SX,y:3,z:51},.6);let v=0,z=CZ0,go=0,wet=0;p.hide=1;cofPut(z,1);SET.tub.visible=true;SET.top.visible=false;const hx=SX,hy=3.37,hz=50.62;
+const slide=M=>{G.prepareShades(M);const p=M.p;G.sfx&&G.sfx.wood({x:SX,y:3,z:51},.6);let v=0,z=CZ0,go=0,wet=0;p.hide=1;cofPut(z,1);SET.tub.visible=true;SET.top.visible=false;const hx=SX,hy=3.37,hz=50.62;
  J={at:[SX-.74,2.72,51.15,PI/2-.2],pose:PEER};
  // seen from the bottom of the box, then from beside him, then from the side of the slip, then from the water it is going to
  G.film({T:11.9,open:1,near:.06,end:()=>{J=null;p.hide=0;land(M)},shots:[
@@ -180,7 +180,7 @@ const there=(M,l)=>{const f=F(M);return!f.k[l.k]&&l.when(f)};
 // the mouths of the low road. a clapper is worth something here
 const MOUTH=[[-9.4,0,76],[-30.4,.4,67.4],[15,-5,54.6],[-6.4,2,51.6]];
 const BEAT=P({...G.POSE0,w:[-.1,-.2,.36],d:[.8,.4,.2],lh:[.14,-.2,.38],c:[.05,0,0],hd:[-.22,0,0],h:[0,-.03,0],fw:.4});
-const ebb=M=>{const p=M.p;M.ebb=100;G.sfx&&G.sfx.clap(p);G.ringFx(p.x,p.y,p.z,.4,9,1.2,[.9,.8,.5],.5);G.after(.75,()=>{ui.word('快天亮了！');G.sfx&&G.sfx.clap(p,1)});G.after(1.6,()=>ui.toast('寂雾退下去了'))};
+const ebb=M=>{G.prepareShades(M);const p=M.p;M.ebb=100;G.sfx&&G.sfx.clap(p);G.ringFx(p.x,p.y,p.z,.4,9,1.2,[.9,.8,.5],.5);G.after(.75,()=>{ui.word('快天亮了！');G.sfx&&G.sfx.clap(p,1)});G.after(1.6,()=>ui.toast('寂雾退下去了'))};
 G.hook('look',(M,p,act,nr)=>{if(M.R.intro===1)return null;for(const l of PK)if(there(M,l)&&nr(l,1.7))return{k:'loot',n:'拾取',f:act(()=>{G.burst(l.x,l.y+.5,l.z,14,2,[1.4,1.1,.5],{life:.7,size:.1,up:1.2});key(M,l.k)},G.REACH,.42,l)};
  if(F(M).k.ban&&!(M.ebb>14)&&!G.threat())for(const[x,y,z]of MOUTH)if(nr({x,y,z},2.5,2))return{k:'ban',n:'打更',f:act(()=>ebb(M),BEAT,.8)};return null});
 const dawnRes=M=>{if(wear(M,'plume'))M.p.res=Math.max(M.p.res,50)};G.hook('rest',dawnRes,'*');G.hook('respawn',dawnRes,'*');

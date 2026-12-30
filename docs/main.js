@@ -154,7 +154,7 @@ G.clearActions=()=>{
   G.shots.length=G.shocks.length=G.echoes.length=0;
   G.dropLater();G.dropTide();G.dropSun();G.clearFx()
 };
-const wipe=()=>{clearStage();G.cineOff();while(G.actors.length)G.actors[0].remove();G.run=null;G.P=null;G.clearActions();G.navClear();G.clearHaz()};
+const wipe=()=>{G.emit('leave',G.run);clearStage();G.cineOff();while(G.actors.length)G.actors[0].remove();G.run=null;G.P=null;G.clearActions();G.navClear();G.clearHaz()};
 G.setMode=m=>{G.mode=m;G.paused=false;G.menuCam=false;G.ui.hud(m==='game');mt=m==='title'?mt:0;slowT=0;U.uGlow.value=1;if(m==='title'||m==='select'){wipe();U.uFogY.value=-1.4;G.applyNight(G.NIGHTS[0]);if(m==='title'){if(G.sv.ends)G.setDawn(1,1);else U.uFogK.value=.0026}for(const w of G.winds)w.m.visible=false;G.audio.section('title');G.focus=m==='title'?V3(0,8,30):G.stg}};
 G.startRun=(id,rush)=>{wipe();G.mode='game';G.menuCam=false;sh=0;hot=0;intro=0;mk=0;placeT=0;vw=[...(innerWidth>innerHeight?VIEWL:VIEW).go];G.run=new G.Run(id,rush);G.bootLooks.clear();G.focus=G.P;G.ui.hud(true);G.snapCam();G.audio.section('hunt')};
 // ---- simulation step

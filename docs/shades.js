@@ -150,8 +150,18 @@ G.BOSSES.shades={id:'shades',ord:3,n:'五影',get k(){return'me_'+pid()},x:C[0],
 G.CURSES.shade={n:'影从',c:[1.5,1.1,.45],from:'五影',up:'你打中的每一下，影子跟着再打一下，伤害是两成五',down:'每次喝息，影子分走三分之一',line:'他们也以为自己是最后一个来的。'};
 // the Hush goes down for them and comes back when nobody is looking
 G.winds.push({b:'shades',x:7.4,y:-6.5,z:67.95,a:PI/2,w:5.6,c:1,r:1},{b:'shades',x:15,y:-6.4,z:60.4,a:0,w:4.6,c:1,r:1});
+// Only two events normally open the canal. While the lid closes or the fog falls,
+// let a short-lived worker sew the four costumes which are not on the player's back.
+const bodies=G.shadeBodies=G.costumes('forms');
+const forget=()=>bodies.clear();
+G.hook('leave',forget,'*');
+G.prepareShades=M=>{
+  if(bodies.busy||G.city!=='que'||M.rush||M.bs.shades||M.R.boss.shades)return;
+  bodies.prepare(G.BOSSES.shades.kin.map(([k])=>[MO[k].base]))
+};
 G.sinkTick=(M,dt)=>{const U=G.U.uFogY,p=M.p;
-  if(!M.rush&&!M.bs.shades&&!M.R.boss.shades&&p.y<-3.4&&p.z>58&&!M.fight)M.mkBoss('shades');
+  if(!M.rush&&!M.bs.shades&&!M.R.boss.shades&&p.y<-3.4&&p.z>58&&!M.fight){M.mkBoss('shades');forget()}
+  if((bodies.busy||bodies.size)&&!(M.ebb>0)&&!M.sunk&&!G.cine())forget();
   const inn=p.y<-4.6&&hyp(p.x-C[0],p.z-C[2])<15,B=M.fight&&M.B&&M.B.id==='shades',w=M.rush?M.at==='shades':B||M.ebb>0||(M.sunk||M.R.boss.shades)&&inn;if(M.rush){if(w){U.value=-9.4;M.sunk=1}else if(M.sunk){U.value=-1.4;M.sunk=0}return}
   if(M.ebb>0){const e=M.ebb;M.ebb-=dt;if(e>14&&M.ebb<=14&&p.y<1.5&&!M.fight)G.ui.toast('雾要回来了')}
   if(w){M.sunk=1;if(U.value>-9.4){U.value=Math.max(-9.4,U.value-dt*(1.2+Math.min(3.4,(-1.4-U.value)*1.5)));if(inn&&R()<dt*40){const a=R()*TAU,r=2+R()*8;G.spark(C[0]+Math.cos(a)*r,U.value+.2,C[2]+Math.sin(a)*r,-Math.cos(a)*r*.6,-.4,-Math.sin(a)*r*.6,1.1,.7,[.16,.23,.24],1,{a:.4,gs:.6,dr:.5})}}}
