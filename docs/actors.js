@@ -217,6 +217,8 @@ class Actor{
     if((S==='broken'||S==='reel'||S==='down'&&this.def.quad)&&!o.exec)d*=1.35;d*=1-this.dr;if(this.iron>0)d*=.7;this.hp-=d;if(this.floor&&this.hp<this.floor)this.hp=this.floor;if(!this.def.paper&&(this.vis||this.isP))G.flakes(this.x-dx*.2,this.y+1.15*this.s,this.z-dz*.2,Math.round(clamp(d*.32,4,18)),dx,dz,2.6+Math.min(3,p*.05),this.s,this.y+.03);this.lastBy=by||this.lastBy;this.lastT=G.time;if(!this.boss)this.flash=1;else if(!(G.time-this.flT<.22)){this.flash=.36;this.flT=G.time}this.hurtT=.35;this.barT=5;if(this.isP&&G.run)G.run.took=(G.run.took||0)+d;
     if(by&&!by.mon){by.res=Math.min(100,by.res+(o.shock?2.2:4.4)*by.b.res*(p>30?1.5:1));by.dealt+=d;if(by.isP)G.run&&G.run.onHit(by,this,d,o)}
     if(this.hp<=0&&this.rev>0&&this.isP){this.rev=0;if(G.run.rush)G.run.rush.m.lamp=2;this.hp=this.hpM*.35;this.inv=1.6;this.state='free';this.mv=null;G.ui.word('灯没灭',1);G.ringFx(this.x,this.y,this.z,.4,6,1,[2,1.4,.5],1.2);G.light(this.x,this.y+1.4,this.z,[2.4,1.6,.6],14,.8,2.4);G.slow(.2,.7);G.sfx&&G.sfx.bell&&G.sfx.bell(this);return 1}
+    // A travelling wave or arrow keeps the name of the move that launched it.
+    if(this.isP&&d>0){this.lastMove=o.source||by?.lm;G.journal.hit(by,this.lastMove,this.hp<=0);}
     if(this.hp<=0){this.die(by,dx,dz);return 1}
     if(this.isP){ // the player's poise is a pool that armour fills
       this.poD=3.2;/* steady from a third of the way into the swing until it has landed, and open again while he gets over it */const armor=this.iron>0?999:S==='atk'?this.ap*(this.t<this.wt*.3?.5:this.tag==='U'||this.t<this.wt+this.mv.ac/this.sp+.05?1:0):S==='charge'?G.apOf(this.id,'G'):0;const eat=Math.max(0,p-armor);this.poC-=eat;

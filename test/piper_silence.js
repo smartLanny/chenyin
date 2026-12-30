@@ -19,5 +19,21 @@ const {start}=require('./n'),assert=require('node:assert/strict');
    assert.equal(!!got.tip,id!=='piper');
    if(got.book)assert.equal(got.logged,id!=='piper')
   }
+  if(await ev(()=>!!G.journal)){
+   for(const [id,i] of [['piper',0],['piper',1],['husk',0]]){
+    await go('xun',{tut:99});await run(.5);
+    const old=await ev(([id,i])=>{
+     const R=G.run.R,move=G.MOVES[id].L[i].nm;
+     R.blows=[{n:G.MONSTERS[id].n,move,tip:'old note',times:2,falls:1}];
+     G.ui.journal(()=>{});
+     return [document.querySelector('#jText').textContent,move,R.blows[0].tip,document.querySelector('#jInfo').textContent]
+    },[id,i]);
+    assert(old[0].includes(old[1]));
+    assert.equal(old[0].includes('old note'),id!=='piper');
+    assert.equal(old[2],'old note','keep the original record')
+    assert.match(old[3],/2.*1/);
+   }
+   console.log('old journal entries keep their names and counts without advice for the piper')
+  }
  }finally{await r.b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

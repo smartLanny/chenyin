@@ -70,7 +70,7 @@ function marksFor(M,known,Q,A){
   }
   const visit=A?.visit;
   if(visit){
-    const a=G.journal?.spot(M,visit);
+    const a=G.journal.spot(M,visit);
     if(a)pin(a.key,a.n,a,1,'visit')
   }
   const lost=G.dropHere(R);

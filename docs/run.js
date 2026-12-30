@@ -181,7 +181,7 @@ class Run{
   curseK(o,q){const c=this.R.curse,p=this.p;let k=1;if(c==='rite'&&p.rite>0&&!q.shock){k*=1.3;p.rite=0}return k}
   onHit(by,o,d,q){this.rush?.onHit?.(by,o,d,q);if(this.R.curse==='hunger'){by.hp=Math.min(by.hpM,by.hp+d*(q.exec?.0:q.shock?.03:.065)+(q.exec===2?by.hpM*.15:0));this.hitT=0}if(q.exec===2&&this.sheet.xh)by.hp=Math.min(by.hpM,by.hp+by.hpM*this.sheet.xh);if(!by.lock&&G.sv.auto&&!q.shock&&!q.echo&&o.hp>0&&!(this.noLock>0)&&!G.covered(by,o))G.setLock(o,1)}
   onDeath(v,by){const R=this.R;if(G.ask('fall',this,v,by))return;
-    if(v===this.p){R.deaths++;const m=by&&by.lm,D=this.fight&&this.B&&this.B.D;this.deadT=0;this.ctx=null;G.setLock(null);G.audio.section('off');if(this.rush){this.rush.fell(by,m);G.ui.dead(by,0,m);return}
+    if(v===this.p){R.deaths++;const m=by&&(v.lastMove||by.lm),D=this.fight&&this.B&&this.B.D;this.deadT=0;this.ctx=null;G.setLock(null);G.audio.section('off');if(this.rush){this.rush.fell(by,m);G.ui.dead(by,0,m);return}
       const at=D&&D.open&&D.back?{x:D.back[0],y:D.back[1],z:D.back[2]}:v.safe||v,dl=this.sheet.doll,n=dl?0:Math.round(R.souls*(1-(this.sheet.keep||0)));if(n>0)R.drop={x:at.x,y:at.y,z:at.z,n,city:G.city};else if(!dl)R.drop=null;R.souls-=n;if(dl)this.burnDoll();R.at=null;R.wake=Math.min(v.res,50);R.down=[];this.save();G.ui.dead(by,dl?-1:n,m);return}
     const B=this.bossOf(v);if(B){this.bossDown(B);return}
     if(v.lord){v.lord.ai.kinDown&&v.lord.ai.kinDown(v);if(G.P.lock===v)G.setLock(v.lord.dead?null:v.lord,1);return}
