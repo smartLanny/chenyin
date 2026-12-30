@@ -51,6 +51,14 @@ G.ext.build.push(({k,rubble,candles,tree})=>{const R=RNG(4242),O={vox:false};
     // the low platform and the coffin on it
     k.box(0,y,222.6,3.0,.34,4.0,STONE,0,{topc:0x7a7264,vox:false});k.box(0,y+.02,222.6,3.24,.12,4.24,0x6f685c,0,O);
     for(let i=0;i<5;i++)for(const q of[1,-1])k.box(q*1.52,y+.1,221+i*.8,.06,.17,.44,0x5a5348,0,O)}
+  // A little trail of ash-pale offerings leads through the first arch.
+  {const dice=RNG(547),base=hex(0xb7a278);
+    for(let i=0;i<44;i++){
+      const u=dice()*2-1,v=dice(),x=i<18?u*2.62:i<34?u*1.65:(i&1?1:-1)*(1.95+v);
+      const z=i<18?217.4+v*2.92:i<34?211+v*6.4:220.7+u*2.23;
+      const a=TAU*dice(),s=.071+dice()*.046,t=.92+dice()*.26;
+      k.offering('tomb-notes',x,3.021+dice()*.007,z,Math.cos(a)*s,Math.sin(a)*s,base.map(q=>q*t))
+    }}
   // passage under a brick vault
   {const[a,b,hw]=S.hall;for(const q of[1,-1]){side(q,hw,a-1.4,b+1.4,flat(3),flat(6.0),[214.6,211.8]);
       // Close the gap between the light-well arch and the side walls.

@@ -58,6 +58,16 @@ G.initTaa=function(r,rt,pass,pm,complete){
     a.cape?.mesh.traverseVisible(visit);
     if(a.robe?.all){for(const t of a.robe.all)t.mesh.traverseVisible(visit);a.robe.pall?.mesh.traverseVisible(visit)}
   }
+  // Loose paper also deforms in world space. Drop its history with the city.
+  const loose=new Map();
+  A.trackWorld=m=>{
+    if(!rt.vel||loose.has(m))return;
+    // Only the motion pass needs the cloth layout. Give it a zero hem
+    // without changing the vertex layout of an already warmed city material.
+    const a=m.geometry.attributes;
+    loose.set(m,a.aT||new T.BufferAttribute(new Float32Array(a.position.count*3),3));
+    m.addEventListener('removed',function drop(){m.removeEventListener('removed',drop);loose.delete(m)})
+  };
   // Only the previous positions belong to this mesh. The cloth owns the rest.
   const blank=new T.BufferGeometry();
   function clothMotion(m,p,t){
@@ -66,7 +76,7 @@ G.initTaa=function(r,rt,pass,pm,complete){
     function drop(){
       src.removeEventListener('dispose',drop);m.removeEventListener('removed',drop);cw.delete(m);
       for(const q of cl)if(q.geometry===g){q.visible=false;q.geometry=blank}
-      g.deleteAttribute('position');g.deleteAttribute('aT');g.deleteAttribute('aC');g.setIndex(null);g.dispose();
+      g.deleteAttribute('position');if(t===src.attributes.aT)g.deleteAttribute('aT');g.deleteAttribute('aC');g.setIndex(null);g.dispose();
     }
     src.addEventListener('dispose',drop);m.addEventListener('removed',drop);
     const c={src,g,b,l:new Float32Array(p.array.length),f:-1,drop};cw.set(m,c);return c;
@@ -144,18 +154,36 @@ G.initTaa=function(r,rt,pass,pm,complete){
     // Speakers are kept out of the combat list.
     if(G.folks)for(const o of G.folks)add(G.folkAt(o.id));
     L.sort((x,y)=>y[2]-x[2]||x[0]-y[0]);let n=0,k=0;const now=new Map(),done=new Set();
+    function motion(m){
+      const h=m.geometry,p=h.attributes.position,t=loose.get(m)||(m.material.defines?.RAG?h.attributes.aT:undefined);
+      let c=cw.get(m);
+      if(!c||c.src!==h||c.g.attributes.position!==p||c.g.attributes.aT!==t||c.g.attributes.aC!==(t&&h.attributes.aC)||c.g.index!==h.index){
+        if(c)c.drop();c=clothMotion(m,p,t)
+      }
+      // Still offerings need no extra draw or previous-position upload.
+      if(loose.has(m)&&c.v===p.version){c.f=A.f;return false}
+      c.v=p.version;
+      const ready=A.n&&c.f===A.f-1;
+      if(ready){
+        c.b.array.set(c.l);c.b.needsUpdate=true;const q=cl[k++]||clothSlot();q.geometry=c.g;q.visible=true
+      }
+      c.l.set(p.array);c.f=A.f;return ready
+    }
     // Keep the cut pose for the next frame without drawing any old motion.
     u.hV.value=0;for(const m of slot)m.visible=false;for(const m of cl)m.visible=false;if(rt.vel)for(const[d,a]of L){if(d>16)break;let all=false;for(const h of[a,a.ho]){const B=h&&h.own&&h.own.uB,g=h&&h.mesh.geometry;if(!B||!h.mesh.isMesh||!h.mesh.visible||!g.attributes.aB)continue;const N=B.value.length;if(N*2+20>=maxU)continue;let P=prev.get(h);if(!P||P.m.length!==N*4)prev.set(h,P={m:new Float32Array(N*4),f:-1});
         // rig.js picks the same index for both passes by geometry and uB identity.
         if(n<NS&&A.n&&P.f===A.f-1){const m=slot[n++],q=matOf(n-1,N/3);m.geometry=g;m.skin=h.mesh;m.material=q;q.uniforms.uB.value=B.value;q.uniforms.uDis.value=h.own.uDis?.value||0;const tmp=q.uniforms.uA.value;q.uniforms.uA.value=P.m;P.m=tmp;m.visible=true;if(h===a)all=true}
         // Keep the pose even when another figure took the last slot.
         const buf=P.m;for(let i=0;i<N;i++){const v=B.value[i];buf[i*4]=v.x;buf[i*4+1]=v.y;buf[i*4+2]=v.z;buf[i*4+3]=v.w}P.f=A.f}
-      clothOf(a,m=>{const h=m.geometry,p=h.attributes.position,t=m.material.defines?.RAG?h.attributes.aT:undefined;let c=cw.get(m);
-        if(!c||c.src!==h||c.g.attributes.position!==p||c.g.attributes.aT!==t||c.g.attributes.aC!==(t&&h.attributes.aC)||c.g.index!==h.index){if(c)c.drop();c=clothMotion(m,p,t)}
-        if(A.n&&c.f===A.f-1){c.b.array.set(c.l);c.b.needsUpdate=true;const q=cl[k++]||clothSlot();q.geometry=c.g;q.visible=true}else all=false;c.l.set(p.array);c.f=A.f});
+      clothOf(a,m=>{if(!motion(m))all=false});
       if(all)done.add(a)}
     // Keep the same candidates. A sphere covers each column up to 2.3 radii tall.
-    fr.setFromProjectionMatrix(PJ);let na=0,total=0;for(const[,a]of L){const o=was.get(a),y=a.ly??a.y;now.set(a,[a.x,y,a.z,a.yaw]);if(!o||total>=NA||done.has(a)||Math.abs(a.x-o[0])+Math.abs(a.z-o[2])>2)continue;let dy=a.yaw-o[3];dy=Math.atan2(Math.sin(dy),Math.cos(dy));if(Math.abs(dy)<1e-4&&Math.abs(a.x-o[0])+Math.abs(a.z-o[2])+Math.abs(y-o[1])<1e-4)continue;
+    fr.setFromProjectionMatrix(PJ);
+    if(rt.vel)for(const m of loose.keys())if(m.visible){
+      col.copy(m.geometry.boundingSphere);col.center.sub(cam.position);
+      if(fr.intersectsSphere(col))motion(m)
+    }
+    let na=0,total=0;for(const[,a]of L){const o=was.get(a),y=a.ly??a.y;now.set(a,[a.x,y,a.z,a.yaw]);if(!o||total>=NA||done.has(a)||Math.abs(a.x-o[0])+Math.abs(a.z-o[2])>2)continue;let dy=a.yaw-o[3];dy=Math.atan2(Math.sin(dy),Math.cos(dy));if(Math.abs(dy)<1e-4&&Math.abs(a.x-o[0])+Math.abs(a.z-o[2])+Math.abs(y-o[1])<1e-4)continue;
       total++;const x=a.x-cam.position.x,h=y-cam.position.y,z=a.z-cam.position.z,r=1.15*(a.s||1);col.center.set(x,h+1.15*r,z);col.radius=1.53*r+.01;if(!fr.intersectsSphere(col))continue;
       u.aP.value[na].set(x,h,z,r);u.aQ.value[na].set(o[0]-cam.position.x,o[1]-cam.position.y,o[2]-cam.position.z,-dy);na++}u.nA.value=na;was=now;
     let nt=0;for(const m of tr)m.visible=false;if(rt.vel&&A.n)for(const a of G.actors){const q=a.trail&&a.trail.m;if(q&&q.visible&&nt<3){tr[nt].geometry=q.geometry;tr[nt++].visible=true}}
