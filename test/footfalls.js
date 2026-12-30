@@ -71,7 +71,7 @@ function measure([fps,kind,snap]){
     for(const a of [...G.actors])if(a!==G.P)a.remove();
     const M=G.run;M.foes=[];M.tick=dt=>G.emit('tick',M,dt);M.sunk=1;M.ebb=100;G.U.uFogY.value=-9.4;G.setLock(null,0)
    });
-   for(const fps of [30,60,90])for(const kind of ['stairs','pivot']){
+   for(const fps of [30,60,90])for(const kind of ['stairs','water','turn','pivot']){
     const {errors,steps,target,shots}=await r.ev(measure,[fps,kind,!!process.env.PIC&&fps===60]);
     for(const [j,src] of Object.entries(shots))fs.writeFileSync(path.join(__dirname,'../tmp/fall-'+id+'-'+kind+'-'+j+'.jpg'),Buffer.from(src.split(',')[1],'base64'));
     console.log(id,kind,fps,'sound',steps.join(','),'contact',target.join(','),'offset ms',errors.join(','));
