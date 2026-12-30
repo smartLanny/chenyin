@@ -29,7 +29,7 @@ document.addEventListener('pointerlockerror',()=>{if(asking){asking=false;bad++}
 document.addEventListener('pointerlockchange',()=>{asking=false;const on=document.pointerLockElement===cv;if(on){held=true;bad=0;skip=2;body.classList.add('lk');if(!want())letGo();return}if(!held)return;held=false;body.classList.remove('lk');if(mine){mine=false;return}
  // Esc takes the mouse back before anybody here hears of the key: it means the same as the pause button
  lostAt=now();drop();if(play()&&!G.P.dead)ui.pause()});
-const letGo=()=>{if(held){mine=true;document.exitPointerLock()}};
+const letGo=()=>{if(held&&!mine){mine=true;document.exitPointerLock()}};
 G.mouseCam=()=>kb&&now()-mAt<9e3;
 // words, scenes and the last moment wait for a touch anywhere: a held mouse has no place, so it is passed on
 const poke=e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'mouse',pointerId:99}));
@@ -53,6 +53,10 @@ addEventListener('keydown',e=>{if(e.metaKey||e.key==='Meta'){drop();return}if(e.
 addEventListener('keyup',()=>setTimeout(grab,0));addEventListener('blur',()=>{drop();mAt=-1e4});
 // every frame: let go when a page comes up, and where the mouse cannot be held, keep turning while it rests against the edge
 {const r0=G.readInput;G.readInput=dt=>{if(bad>3&&!held&&kb&&play()&&!G.talking&&!G.cine()&&now()-mAt<9e3&&document.hasFocus()&&G.P&&!G.P.dead&&!G.P.lock){const s=mx<=3?-1:mx>=innerWidth-4?1:0;if(s){mAt=now();G.look(s*dt*300,0)}}r0(dt)}}
-setInterval(()=>{if(held&&!want())letGo()},60);
+// Let the first click reach a new menu or dialogue before another frame or timer fires.
+const release=()=>{if(held&&!want())letGo()};
+const watch=new MutationObserver(release);
+for(const e of [S,$('talk')])watch.observe(e,{attributes:true,attributeFilter:['class']});
+setInterval(release,60);
 hand(mq('(hover:hover) and (pointer:fine)')&&!mq('(any-pointer:coarse)'));
 }
