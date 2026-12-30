@@ -16,7 +16,12 @@ const wear=(M,i)=>M.R.eq.ring===i||M.R.eq.ring2===i;
 // things handed over while somebody is speaking are shown once he has finished
 const Q=[],later=f=>Q.push(f);
 const key=(M,k)=>{const f=F(M);if(f.k[k])return;f.k[k]=1;later(()=>{G.sfx&&G.sfx.pick();ui.item(KEY[k])});M.save()};
-const gift=(M,i)=>{const R=M.R;if(R.inv.includes(i))return;R.inv.push(i);R.fresh=[...(R.fresh||[]),i];later(()=>{G.sfx&&G.sfx.pick();ui.item(I[i])});M.save()};
+const receive=(R,i)=>{
+  if(R.inv.includes(i))return false;
+  R.inv.push(i);if(!R.fresh?.includes(i))(R.fresh??=[]).push(i);
+  return true
+};
+const gift=(M,i)=>{if(receive(M.R,i))later(()=>{G.sfx&&G.sfx.pick();ui.item(I[i])});M.save()};
 // n-th of a handful of things to say, round and round
 const turn=(f,k,L)=>{f[k]=(f[k]||0)+1;return L[(f[k]-1)%L.length]};
 // who has come up the stair in the last fight, and what is in the air there
@@ -31,14 +36,27 @@ const SH=[[-7,0,79.6,1.35],[-5.8,12,8.6,1.95],[6.3,26,-61.4,-2.3],[2.4,44,-121.4
 const shS=M=>{const f=F(M);if(H.who==='sh')return 4;if(dawn(M))return f.sh_p===1?3:M.R.got.helm?2:1;return won(M,'heng')&&(won(M,'robe')||!G.BOSSES.robe)&&(M.R.got.helm||f.sh_p)?2:won(M,'mu')?1:0};
 const teach=M=>[{t:'我这梆子有个好处。在往低处去的路口敲，底下的雾就退一截。',pose:STK},'退不了多久。够你下去捡样东西，再跑上来。',{t:'我多一副，给你。敲的时候喊一声，快天亮了。不喊不灵。',on:()=>key(M,'ban')}];
 const swear=M=>{const f=F(M);f.sh_p=1;M.save();return[...(f.sh_t?['……上回那个人，也是这么说的。']:[]),'行。这回我不睡。我听着。']},stay=M=>{F(M).sh_p=2;M.save();return['好，我在这儿等。','反正等惯了。']};
-const feather=M=>({t:'这个你拿着。鸡没等到，我替它等到了。',on:()=>gift(M,'plume')});
+// Early books could mark a meeting complete on its first line. Let the
+// player hear the dawn conversations, preserving a decision already made.
+// Two permanent gifts had a separate, later save than their prerequisites.
+G.hook('run',M=>{
+  const R=M.R,f=R.folk;
+  if(!f)return;
+  let changed=false;
+  if(f.sh_d&&!R.inv.includes('plume')){delete f.sh_d;changed=true}
+  if(f.shan_n&&!f.reg){delete f.shan_n;changed=true}
+  if(f.zh===5&&receive(R,'lingt'))changed=true;
+  if(given(f)===3&&receive(R,'zhen'))changed=true;
+  if(changed)G.save()
+},'*');
+const feather=M=>({t:'这个你拿着。鸡没等到，我替它等到了。',on:()=>{F(M).sh_d=1;gift(M,'plume')}});
 G.folk({id:'sh',n:'打更的晌',k:'shang',r:2.15,at:()=>BUR&&BUR.at.sh||SH[shS(G.run)],when:M=>H.who?H.who==='sh':true,
  tick(a,M,dt){if(H.who==='sh'){H.shTick(a,dt);return}a.rig.gT=0;if(a.say)return;const s=shS(M);if(BUR){a.ip=DOWN;return}if(s===3){a.ip=SUN;return}if(dawn(M)){a.ip=DOWN;return}
   // three knocks, and a wait. he has never been late
   a.kt=(a.kt??2)-dt;if(a.kt<=0){a.kt=8.5;a.kn=0}a.ip=null;const u=8.5-a.kt;if(a.kn!=null&&u<1.3){a.ip=u>=.12&&[.28,.62,.78].some(q=>u>=q-.09&&u<q+.07)?HIT:STK;if(a.kn===0&&u>=.24){a.kn=1;G.sfx&&G.sfx.clap(a)}}},
  talk(M,a){const f=F(M),s=shS(M);
-  if(s===3){if(!f.sh_d){f.sh_d=1;return[{t:'……亮的。',pose:SUN},{t:'真亮啊。我爹没吹牛。',pose:SUN},'你说我还打什么呢？没更了。',feather(M)]}return[{t:turn(f,'sh_n',['睁不开眼。……再看一会儿。','那块亮的，照到我家房顶了。']),pose:SUN}]}
-  if(dawn(M)){if(!f.sh_d)return[{t:'……快天亮了。',pose:DOWN},{ask:[['天亮了',()=>{f.sh_d=1;return[{t:'你别哄我。',pose:DOWN},{t:'……',pose:CRY},{t:'是热的。照在脸上，是热的。',pose:SUN},feather(M)]}]]}];return[{t:'天亮了！……头一回喊这句，嗓子都不对了。',pose:CRY}]}
+  if(s===3){if(!f.sh_d)return[{t:'……亮的。',pose:SUN},{t:'真亮啊。我爹没吹牛。',pose:SUN},'你说我还打什么呢？没更了。',feather(M)];return[{t:turn(f,'sh_n',['睁不开眼。……再看一会儿。','那块亮的，照到我家房顶了。']),pose:SUN}]}
+  if(dawn(M)){if(!f.sh_d)return[{t:'……快天亮了。',pose:DOWN},{ask:[['天亮了',()=>[{t:'你别哄我。',pose:DOWN},{t:'……',pose:CRY},{t:'是热的。照在脸上，是热的。',pose:SUN},feather(M)]]]}];return[{t:'天亮了！……头一回喊这句，嗓子都不对了。',pose:CRY}]}
   if(!f.sh){f.sh=1;const lead=s?['快天亮了！']:[{t:'三更啦！快天亮了！',pose:CRY,on:q=>G.sfx&&G.sfx.clap(q)}];return[...lead,'……哟。你走路有声，是外头来的。','我叫晌。晌午的晌。你见过晌午吗？',{ask:[['见过',()=>['我爹也见过。他说，亮得睁不开眼。','我一直当他吹牛。',...teach(M)]],['没见过',()=>['我也没有。我爹说，亮得睁不开眼。',...teach(M)]]]}]}
   if(!f.k.ban)return teach(M);
   if(s===0)return turn(f,'sh_n',[['快天亮了。','这话我喊了三百年，十万九千五百夜。'],['鸡？早就没有鸡了。','鸡没叫，我就替它叫。'],['底下那条渠，夜里有东西在响。','细细的，像小孩身上的锁。']]);
@@ -112,13 +130,25 @@ const WR=G.IDLE.brush,LOOKUP=P({...WR,hd:[-.12,0,0],c:[.1,0,0],w:[-.1,-.34,.38]}
 const ME={xun:'寻。找东西的人。你要找的那样，不在册子里。',shi:'石犁。笔画重，费墨。',jiang:'绛。是红的。我这里没有红墨，先空着。',du:'渡。三点水，墨老是洇开。',zhu:'烛。写到你的时候，灯跳了一下。'};
 const PG=[['p1','给她残页 其一',['这一页，是那年饿死的人。',{t:'没饿死成。都在街上站着呢。',pose:STOP}]],['p2','给她残页 其二',['满。四岁。刻在第一个。',{t:'这一页我写得最慢。他爹就站在旁边，看着我写。',pose:STOP},'他爹是铸钟的。住沉市靠墙那家，门口摆着张小床。']],['p3','给她残页 其三',[{t:'……你看了？',pose:LOOKUP},'是我撕的。扔得最远的一页。','抱钟的人求我，别写他的名字。他说，这城里总得有一个人，是能死的。',{t:'所以你杀得了他。',pose:STOP}]]];
 const given=f=>PG.filter(q=>f['g'+q[0][1]]).length,free=f=>given(f)-(f.rw||0);
-const pages=M=>{const f=F(M);return PG.filter(q=>f.k[q[0]]).map(([k,n,q])=>[n,()=>{delete f.k[k];f['g'+k[1]]=1;M.save();return[...q,...(given(f)===3?[{t:'都齐了。这个给你，压手用的。写了三百年，手没抖过。',on:()=>gift(M,'zhen')}]:[]),desk(M)]}])};
+const page=(M,[k,n,q])=>[n,()=>{const f=F(M);delete f.k[k];f['g'+k[1]]=1;
+  // The last page and the paperweight travel together. The notice still waits for the last line.
+  const all=given(f)===3;if(all)gift(M,'zhen');else M.save();
+  return[...q,...(all?['都齐了。这个给你，压手用的。写了三百年，手没抖过。']:[]),desk(M)]}];
+const pages=M=>{const f=F(M);return PG.filter(q=>f.k[q[0]]).map(q=>page(M,q))};
 const desk=(M,t)=>{const f=F(M),pg=pages(M),L=pg.slice(0,1);if(f.zh>=2&&!f.struck)L.push(['划掉一个名字',()=>strike(M)]);L.push([free(f)>0?'替我重写一遍':'重写',()=>{rewrite(M);return null}]);if(given(f)+pg.length<3&&L.length<3)L.push(['少的那几页在哪儿',()=>[...(f.k.p1||f.g1?[]:['一页让戴纸脸的撕走了。他就在塔上晃。']),...(f.k.p2||f.g2?[]:['一页掉进了沉渠，在拐弯那儿。']),...(f.k.p3||f.g3?[]:['还有一页，在上山脊的半道上。那儿风大，你自己找。']),desk(M)]]);L.push(['走了',()=>null]);return{ask:L,t}};
-const strike=M=>{const f=F(M);if(!f.g2)return['满。……他的名字不在我手里。那一页掉进沉渠了。','找回来，我才划得掉。'];return['划掉，他就真的走了。你问过他爹了？',{ask:[['问过了',()=>[{t:'一笔就够。',pose:STOP,on:()=>{f.struck=1;M.save();G.after(.7,()=>G.sfx&&G.sfx.tinkle(G.P,.5))}},{t:'……好了。这一页轻了。',pose:STOP}]],['再等等',()=>null]]}]};
+const strike=M=>{const f=F(M);if(!f.g2&&f.k.p2)return[{t:'满。那一页在你手里。先给我，我才划得掉。',ask:[page(M,PG[1]),['再等等',()=>null]]}];if(!f.g2)return['满。……他的名字不在我手里。那一页掉进沉渠了。','找回来，我才划得掉。'];return['划掉，他就真的走了。你问过他爹了？',{ask:[['问过了',()=>[{t:'一笔就够。',pose:STOP,on:()=>{f.struck=1;M.save();G.after(.7,()=>G.sfx&&G.sfx.tinkle(G.P,.5))}},{t:'……好了。这一页轻了。',pose:STOP}]],['再等等',()=>null]]}]};
 G.folk({id:'shan',n:'补名册的人',k:'shan',r:2.9,at:()=>SET.shan,when:()=>!H.who,
  tick(a,M,dt){a.fill=.46;if(a.say)return;if(dawn(M)){a.ip=STOP;return}const t=G.time,u=t%7;a.ip=u>6.1?{...WR,w:[.12,-.33,.34],c:[.2,-.12,0],hd:[.24,.2,0],k:9}:{...WR,w:[-.09+u*.022+.006*Math.sin(t*23),-.315+.006*Math.sin(t*17.3),.39+.014*Math.sin(t*11.7)],k:22}},
  talk(M,a){const f=F(M),me=f.shan_n?{n:'缮'}:{};
-  if(dawn(M)&&!f.shan_n){f.shan_n=1;const last=[{t:'我叫缮。修补的缮。',n:'缮'},{t:'写了这么多名字，没人问过我的。',n:'缮',pose:STOP}];return[{t:'钟不叫了。',pose:STOP},'这些名字，就只是名字了。',{ask:[['烧了吧',()=>{f.reg=1;M.save();return[{t:'好。三百年，手都是黑的。正好点火。',pose:STOP},...last]}],['留着吧',()=>{f.reg=2;M.save();return['嗯。总得有人记得，他们来过。',...last]}]]}]}
+  if(dawn(M)&&!f.shan_n){
+    const last=[{t:'我叫缮。修补的缮。',n:'缮'},
+      {t:'写了这么多名字，没人问过我的。',n:'缮',pose:STOP,on:()=>{f.shan_n=1;M.save()}}];
+    if(f.reg)return last;
+    return[{t:'钟不叫了。',pose:STOP},'这些名字，就只是名字了。',{ask:[
+      ['烧了吧',()=>{f.reg=1;M.save();return[{t:'好。三百年，手都是黑的。正好点火。',pose:STOP},...last]}],
+      ['留着吧',()=>{f.reg=2;M.save();return['嗯。总得有人记得，他们来过。',...last]}]
+    ]}]
+  }
   if(!f.shan){f.shan=1;return[{t:'别动。你的名字还差一笔。',pose:WR},{t:ME[M.id],pose:LOOKUP},'钟照着名册叫人。叫醒一个，取走一口声。','这册子少了三页。找回来，我替你重写一遍。命、力、耐，都从头写。',desk(M)]}
   // the wall in your own grave, and the ones who were to walk there. said once, some time after the last leaf is back
   if(given(f)===3&&!f.wall&&!G.seven.seen()){f.wall=1;M.save();return[{...me,t:'送的人，来过五个。没有一个走到头。',pose:STOP},{...me,t:'你坟里墙上那队人，都没画脸吧。',pose:LOOKUP},{...me,t:'画的人说，等人手齐了再画。',pose:STOP},{...me,...desk(M)}]}
@@ -136,7 +166,7 @@ const zhS=M=>F(M).zh||0,COT=[9.76,3.34,37.0,11.05,2.44,36.76];
 G.folk({id:'zh',n:'铸钟匠',k:'zhuz',r:2.7,at:()=>zhS(G.run)>=4?SET.zhM:SET.zh,when:()=>!H.who,
  tick(a,M,dt){a.hide=BUR&&BUR.cl;/* he is the one with the spade: not in the way of the lens */if(BUR){a.ip=LOW;return}if(a.say)return;a.ip=zhS(M)>=4?null:(G.time*.32)%1<.42?PAT:null},
  talk(M,a){const f=F(M),z=f.zh||0;
-  if(z>=4){if(z===4){f.zh=5;M.save();return[{t:'他不烫了。',pose:LOW},{t:'这块铜，本来是要给他打个铃铛的。你拿着。',pose:HAND,on:()=>gift(M,'lingt')}]}
+  if(z>=4){if(z===4)return[{t:'他不烫了。',pose:LOW},{t:'这块铜，本来是要给他打个铃铛的。你拿着。',pose:HAND,on:()=>{f.zh=5;gift(M,'lingt')}}];
    if(dawn(M)&&!f.zh_d){f.zh_d=1;return[{t:'天亮了。',pose:RISE},'大夫说，他熬不过天亮。',{t:'……就差这一个早上。',pose:FACE},{t:'不要紧。照着他了。',pose:RISE}]}
    return[turn(f,'zh_n',['风一吹，它就响。像他在学说话。','我以前总怕吵着他。现在不怕了。','坐一会儿吧。这儿不挤。'])]}
   if(!z){f.zh=1;M.save();return[{t:'小声点。他刚睡着。',pose:PAT},{t:'烧得烫手。大夫说，他熬不过天亮。',pose:PAT,cam:COT},{t:'……后来，天就没亮过。',pose:LOW}]}
