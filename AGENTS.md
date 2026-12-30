@@ -168,6 +168,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 天亮和阿满的两份赠礼 | `dawn_gifts`、`road_pages`、`story1`、`story2` 和 `saves` |
 | 两侧的旧门和问路 | `gate_hint`，先走东边、西边各一次 |
 | 战斗的界面 | `hud` 与 `reticle`，加 `PIC=1` 查看起手与处决 |
+| 触屏布局 | `thumb`、`short_touch`，左右手、换位、滑闪和短屏浏览器 |
 | 三角形数量 | `perf` |
 
 `fb` 是电脑模拟的玩家打头目：`node test/fb.js <头目> <角色> <水平 0 到 1> <等级> <场数>`。头目代号：`hounds` 二郎，`mu` 穆，`heng` 衡，`shades` 五影，`xiao` 骁，`feng` 皋，`robe` 百衣，`bell` 抱钟人，`bandit` 掘冢客·伍。悬关的五丁·末用 `node test/xuan_boss.js ding xun .7 9 3`，悬棺匠·楔把 `ding` 换成 `xie`。同一套设定每次的胜负会有出入，看几场的平均。
