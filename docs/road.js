@@ -175,7 +175,7 @@ G.folk({id:'lao',n:'老船工',k:'lao',r:1.95,at:()=>H.who==='lao'?LAOW:BUR&&BUR
   return turn(f,'lao_n',[[{t:'第六个结，我先不打。',pose:KNOT}],won(M,'dang')?['空冢那位，你把它放倒了？','守了三百年空坟。也该歇了。']:!(f.k&&f.k.zhong)?f.lao_k?['塔上风大。钥匙还挂在那儿，没人去拿。']:['去空冢的船，我上了锁。底下那东西认坟，不认人。','钥匙在名册塔顶上。先走得到那儿，再说回去。']:['钥匙拿到了？架子上六个钉子，这下全空了。','船认得路。你坐稳就行。'],['撑船不难。难的是等。'],...(f.lao>1?[['夜里绳子轻了，我反倒睡不着。']]:[])])}});
 
 // ================================================================= small things lying about
-const PK=[{k:'lock',x:-2.6,y:-6,z:60.9,when:f=>(f.zh||0)<2},{k:'p2',x:-22.1,y:-6,z:70.4,when:f=>!f.g2},{k:'p3',x:-14.5,y:18,z:-7.1,when:f=>!f.g3}];
+const PK=[{k:'lock',x:-2.6,y:-6,z:60.9,when:f=>(f.zh||0)<2},{k:'p2',x:-22.1,y:-6,z:70.4,when:f=>!f.g2},{k:'p3',x:-17.25,y:18,z:-8.45,when:f=>!f.g3}];
 const there=(M,l)=>{const f=F(M);return!f.k[l.k]&&l.when(f)};
 // the mouths of the low road. a clapper is worth something here
 const MOUTH=[[-9.4,0,76],[-30.4,.4,67.4],[15,-5,54.6],[-6.4,2,51.6]];
