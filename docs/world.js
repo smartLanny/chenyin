@@ -2,8 +2,11 @@
 'use strict';
 {
 const worker=typeof importScripts==='function';
-// The page hands over the addresses it used itself, after the #.
-const at=n=>decodeURIComponent(self.location.hash.slice(1)).split(',').find(u=>u.split('?')[0]===n)||n;
+// The page hands the worker its versioned paths, or local text when the entire game is one file.
+let sources,inline;
+// In a standalone file WebKit can start a Blob worker, but cannot import a Blob created
+// inside it. Encode the bundled scripts only on a cache miss, when they actually run.
+const at=n=>inline?'data:text/javascript;charset=utf-8,'+encodeURIComponent(inline[n]):sources[n]||n;
 const install=()=>{
 if(worker)importScripts(...['three.js','util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','pair_map.js','xuan_map.js'].map(at));
 const T=THREE;
@@ -399,7 +402,7 @@ G.layCity('que');
 // Keep extensions in page order. Use the page builder if the two sets differ.
 // Bump the revision for changes to helpers outside the builder bodies.
 return ()=>{let h=2166136261;for(const f of [lay,G.Kit,G.Buf,G.solid,G.TOMB.dress,RNG,fbm,...G.ext.floors,...G.ext.build]){
-  const s=String(f);for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)}return 'que-1-'+(h>>>0)}};
+  const s=String(f);for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)}return 'que-2-'+(h>>>0)}};
 if(worker){
   // The cache holds one disposable build. No save data or live objects go into it.
   const cache=()=>new Promise(resolve=>{
@@ -416,7 +419,7 @@ if(worker){
       const tail=new Uint8Array(v.buffer,n*4);for(const b of tail)h=Math.imul(h^b,16777619)}
     return h}
   const prepare=async({key:own,bytes,dir})=>{
-    const text=Promise.all(['util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','pair_map.js','xuan_map.js','world.js','roadset.js','lock.js'].map(f=>fetch(at(f)).then(r=>r.text())));
+    const text=Promise.all(['util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','pair_map.js','xuan_map.js','world.js','roadset.js','lock.js'].map(f=>inline?inline[f]:fetch(at(f)).then(r=>r.text())));
     const {db,data}=await cache();let a,writing=false,h=2166136261;for(const s of await text)for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);const key=own+'-'+(h>>>0)+'-'+dir;
     try{if(data&&data.key===key&&data.grid.byteLength===bytes&&data.check===check(data))a=data}catch{}
     if(!a){
@@ -430,16 +433,24 @@ if(worker){
         tx.objectStore('city').put(a,'que');tx.oncomplete=tx.onabort=()=>self.close();writing=true}catch{}}
     if(db)db.close();
     postMessage(a,arrays(a).map(v=>v.buffer));if(writing)setTimeout(()=>self.close(),5000);else self.close()}
-  self.onmessage=e=>prepare(e.data).catch(()=>postMessage(null))
+  self.onmessage=({data})=>{
+    sources=data.files;
+    inline=data.embedded?sources:null;
+    prepare(data).catch(()=>postMessage(null))
+  }
 }else{
 const recipe=install();
 G.prepareCity=progress=>new Promise(resolve=>{
   if(G.city!=='que'||typeof Worker==='undefined'){resolve(false);return}
   let w,timer,done=false;const wait=ms=>{clearTimeout(timer);timer=setTimeout(()=>{timer=setTimeout(()=>finish(),250)},ms)};const finish=data=>{if(done)return;done=true;clearTimeout(timer);if(w){w.onmessage=w.onerror=w.onmessageerror=null;if(!data)w.terminate()}
     if(data)try{G.buildWorld(data);resolve(true);return}catch{}resolve(false)};
-  try{const src=G.src||(n=>n);w=new Worker(src('world.js')+'#'+encodeURIComponent(['three.js','util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','pair_map.js','xuan_map.js','world.js','roadset.js','lock.js'].map(src).join(',')));w.onerror=e=>{e.preventDefault();finish()};w.onmessageerror=()=>finish();
+  try{
+    const files=['three.js','util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','pair_map.js','xuan_map.js','world.js','roadset.js','lock.js'];
+    const src=G.src||(n=>n),get=G.sourceText||src;
+    w=new Worker(src('world.js')+'#city');
+    w.onerror=e=>{e.preventDefault();finish()};w.onmessageerror=()=>finish();
     w.onmessage=({data})=>{if(typeof data==='number'){wait(20000);progress(data)}else finish(data)};
-    wait(4000);w.postMessage({key:recipe(),bytes:G.VX.d.byteLength,dir:G.NIGHTS[0].dir})}catch{finish()}});
+    wait(4000);w.postMessage({files:Object.fromEntries(files.map(n=>[n,get(n)])),embedded:!!G.sourceText,key:recipe(),bytes:G.VX.d.byteLength,dir:G.NIGHTS[0].dir})}catch{finish()}});
 }
 // tuning pillar meshes are dynamic; built in actors
 }

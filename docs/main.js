@@ -241,7 +241,7 @@ async function boot(){
   try{await Promise.race([pageFont(),new Promise(ok=>setTimeout(ok,1500))])}catch{}
   if(G.dead)return;note.textContent='正在点灯';G.ui.title();G.frame(.016);await G.warmUp(x=>progress(.94+x*.06));await pr(1);if(G.dead)return;load.classList.add('done');G.ready=true;requestAnimationFrame(loop);
   // the recorded sounds come after the picture
-  const s=document.createElement('script');s.src='sfx.js'+(G.VER||'');s.onload=()=>{if(G.audio.on)G.audio.bank()};document.body.appendChild(s)}
+  const s=document.createElement('script');s.src=G.src('sfx.js');s.onload=()=>{if(G.audio.on)G.audio.bank()};document.body.appendChild(s)}
 const hr=window.claude&&window.claude.hot;if(hr&&hr.snapshot)hr.snapshot(()=>({}));
 boot();
 }
