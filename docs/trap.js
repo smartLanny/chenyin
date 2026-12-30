@@ -3,13 +3,15 @@
 'use strict';
 {
 const T=THREE,TR=G.TRAP={};
+// The arrival at this bell is also used by the crossing from 悬关.
+TR.quay=[-2.9,1,93.3,PI+.12];
 // ---- old roads: bells that are gone hand you to the nearest one that is left
 G.hook('place',(M,B)=>{const R=M.R;if(M.rush)return;const old={market:'quay',gallery:R.boss&&R.boss.mu?'hub':'quay'}[R.bell]||(G.bells.some(b=>b.id===R.bell)?null:'quay');
   if(old){if(R.bell==='gallery'&&R.boss.mu)R.doors.lang=1;R.bell=old;R.bells[old]=1;return M.place(G.bells.find(b=>b.id===old)),{x:M.p.x,y:M.p.y,z:M.p.z,yaw:M.p.yaw}}
   // the boat puts a new traveller down at the end of the landing
   if(B.id==='quay'&&!R.bells.quay){const q=G.HUB.pier;return{x:q[0],y:q[1],z:q[2],yaw:q[3]}}
   // a step to the side of it, so that the bell, the open box and whoever keeps the house are all in sight
-  if(B.id==='quay')return{x:-2.9,y:1,z:93.3,yaw:PI+.12}});
+  if(B.id==='quay'){const [x,y,z,yaw]=TR.quay;return{x,y,z,yaw}}});
 
 const dead=p=>!p||p.dead||p.gone;
 // ---- one mind for whoever lies in wait. o.ph says how
