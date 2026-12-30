@@ -556,14 +556,98 @@ class Cape{constructor(rig,{w=.62,h=1.15,c=RED,c2,cols=7,rows=9,flare=1.7,b=1,to
 }
 const RED=0xb3271f;G.Cape=Cape;
 // ---- weapon trail ribbon
-const TN=96,TS=9;class Trail{constructor(){const g=this.g=new T.BufferGeometry();this.p=new Float32Array(TN*6);this.a=new Float32Array(TN*4);for(let i=0;i<TN;i++){this.a[i*4]=i/(TN-1);this.a[i*4+2]=i/(TN-1);this.a[i*4+3]=1}g.setAttribute('position',this.pa=new T.BufferAttribute(this.p,3));g.setAttribute('uv',new T.BufferAttribute(this.a,2));const ix=[];for(let i=0;i<TN-1;i++)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);g.setIndex(ix);
-    this.m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor/* no contour round the stroke */,uniforms:{c:{value:V3(1,1,1)},k:{value:0},s:{value:0},uN:G.U.uN},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',// a stroke of the brush: loaded at the head, running dry in streaks towards the tail
-fragmentShader:'varying vec2 v;uniform vec3 c;uniform float k,s;uniform sampler2D uN;void main(){float x=v.x,y=v.y;float b=texture2D(uN,vec2(x*.09+s,y*.62+s*3.)).r*.62+texture2D(uN,vec2(x*.21-s,y*1.9)).r*.38;float dry=mix(.30,.98,pow(x,.5))+(1.-k*1.6)*.5;float w=smoothstep(.22,.62,y)*smoothstep(1.,.97-.05*b,y);float a=smoothstep(dry-.05,dry+.07,b+.24*smoothstep(.6,.92,y)+.12*(1.-x)*(1.-x))*w*smoothstep(1.,.72,x);float ed=smoothstep(.80,.96,y)*(1.-x);if(a<.004)discard;float h=smoothstep(.16,.0,x);vec3 q=c*(.16+.42*b+.9*ed*ed+1.6*h*ed);gl_FragColor=vec4(q*a,a*(.80-.3*ed));}'}));this.m.frustumCulled=false;this.m.visible=false;this.on=false;this.k=0}
-  add(a,b,cx,cz){const p=this.p,l=this.l||(this.l=new Float32Array(6));if(!this.on){this.m.material.uniforms.s.value=Math.random();for(let i=0;i<TN;i++)p.set([a.x,a.y,a.z,b.x,b.y,b.z],i*6);this.on=true}
-    else{ // walk the arc between the last two poses in polar steps, so a fast swing stays round
-      p.copyWithin(TS*6,0,(TN-TS)*6);for(let q=0;q<2;q++){const o=q*3,v=q?b:a,x0=l[o]-this.cx,z0=l[o+2]-this.cz,x1=v.x-cx,z1=v.z-cz,r0=hyp(x0,z0),r1=hyp(x1,z1),a0=Math.atan2(x0,z0),da=angDiff(a0,Math.atan2(x1,z1));for(let i=0;i<TS;i++){const u=1-i/TS,r=lerp(r0,r1,u),A=a0+da*u,k=i*6+o;p[k]=lerp(this.cx,cx,u)+Math.sin(A)*r;p[k+1]=lerp(l[o+1],v.y,u);p[k+2]=lerp(this.cz,cz,u)+Math.cos(A)*r}}}
-    l[0]=a.x;l[1]=a.y;l[2]=a.z;l[3]=b.x;l[4]=b.y;l[5]=b.z;this.cx=cx;this.cz=cz;this.k=1;this.pa.needsUpdate=true}
-  tick(dt,act,a,b,cx,cz){if(act)this.add(a,b,cx,cz);else if(this.on){this.k-=dt*5;const p=this.p;p.copyWithin(30,0,(TN-5)*6);for(let i=1;i<5;i++)p.copyWithin(i*6,0,6);this.pa.needsUpdate=true;if(this.k<=0)this.on=false}this.m.visible=this.on;this.m.material.uniforms.k.value=Math.max(0,this.k)*.62}}
+const TN=64,TS=360;class Trail{constructor(){const g=this.g=new T.BufferGeometry();this.p=new Float32Array(TN*6);this.a=new Float32Array(TN*4);for(let i=0;i<TN;i++){this.a[i*4]=i/(TN-1);this.a[i*4+2]=i/(TN-1);this.a[i*4+3]=1}g.setAttribute('position',this.pa=new T.BufferAttribute(this.p,3));this.pa.setUsage(T.DynamicDrawUsage);g.setAttribute('uv',new T.BufferAttribute(this.a,2));const ix=[];for(let i=0;i<TN-1;i++)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);g.setIndex(ix);
+    this.m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor/* no contour round the stroke */,uniforms:{c:{value:V3(1,1,1)},k:{value:0},reach:{value:1},s:{value:0},uN:G.U.uN},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',// a stroke of the brush: loaded at the head, running dry in streaks towards the tail
+fragmentShader:`varying vec2 v;
+uniform vec3 c;
+uniform float k,s,reach;
+uniform sampler2D uN;
+void main(){
+  float x=v.x+.80*(1.-k),y=v.y;
+  if(x>.96||y<.24)discard;
+  float end=smoothstep(0.,min(.16,reach*.50),reach-v.x);
+  float load=(1.-smoothstep(.08,.89,x))*end;
+  float grain=texture2D(uN,vec2(s+v.x*.07,y*.48+s*3.)).r;
+  float dry=texture2D(uN,vec2(v.x*.14-s,y*.91)).r;
+  float f=.38*grain+.62*dry;
+  float t=.5+(y-.655+.091*(grain-.5))/(.56-.28*x)*(1.7-.7*end);
+  float wash=smoothstep(-.11,.12,t)*(1.-smoothstep(.8,1.,t));
+  float split=smoothstep(.36,.55,f-.24*x);
+  float vein=smoothstep(.30,.52,t)*(1.-smoothstep(.62,.77,t));
+  float hair=smoothstep(-.19,-.14,t)*(1.-smoothstep(-.10,-.04,t));
+  float a=k*load*(wash*(.29+.58*split)+hair*split*.86);
+  a*=smoothstep(.13,1.15,1./gl_FragCoord.w);
+  if(a<.004)discard;
+  float hot=1.-smoothstep(.01,.32,x);
+  gl_FragColor=vec4(c*a*(.22+.44*f+vein*(.27+.74*hot)+.31*hair),a*(.78-.20*vein));
+}
+`}));this.m.frustumCulled=false;this.m.visible=false;this.on=false;this.k=0}
+  add(a,b,cx,cz,dt=1/60){
+    const p=this.p,u=this.m.material.uniforms,c=u.c.value;
+    if(!this.on||this.k<1){
+      if(!this.on)u.s.value=Math.random();
+      this.red=c.x;this.green=c.y;this.blue=c.z;
+      this.on=true;this.soft=1;this.wait=1;this.count=this.prev=0
+    }else{
+      // Row zero always touches the weapon. Rows behind it are samples at fixed times.
+      const span=dt*TS,units=this.wait+span,n=Math.max(0,Math.ceil(units-1e-6)-1);
+      this.wait=units-n;
+      const l=this.l||(this.l=new Float32Array(6));
+      let start=p,xx=this.cx,zz=this.cz,steps=n,time=span;
+      if(this.prev&&n&&this.prev+n<=TS/30){
+        // An abrupt reversal over 120 degrees can leave a spike. Limit the
+        // correction to 1/30 s at any frame rate.
+        // Refit just that bend once both neighbours are known. Never move the head.
+        const x=p[0]-l[0]-xx+this.x0,y=p[1]-l[1],z=p[2]-l[2]-zz+this.z0;
+        const X=a.x-p[0]-cx+xx,Y=a.y-p[1],Z=a.z-p[2]-cz+zz,D=x*X+y*Y+z*Z;
+        if(D<-.11&&D*D>.25*(x*x+y*y+z*z)*(X*X+Y*Y+Z*Z)){
+          start=l;xx=this.x0;zz=this.z0;steps+=this.prev;time+=this.span
+        }
+      }
+      if(n)p.copyWithin((n+1)*6,6,(TN-n)*6);
+      for(let q=0;q<2;q++){
+        const o=q*3,v=q?b:a,x0=start[o]-xx,y0=start[o+1],z0=start[o+2]-zz,x1=v.x-cx,z1=v.z-cz;
+        const r0=hyp(x0,z0),r1=hyp(x1,z1),a0=Math.atan2(x0,z0),da=angDiff(a0,Math.atan2(x1,z1));
+        // A vertical cut crosses the centre. Going round it draws a loop.
+        const line=Math.abs(da)>2.38||Math.min(r0,r1)<.16;
+        for(let i=1;i<=steps;i++){
+          const f=1-(i-1+this.wait)/time,k=i*6+o,A=a0+da*f,r=lerp(r0,r1,f);
+          p[k]=lerp(xx,cx,f)+(line?lerp(x0,x1,f):Math.sin(A)*r);
+          p[k+1]=lerp(y0,v.y,f);
+          p[k+2]=lerp(zz,cz,f)+(line?lerp(z0,z1,f):Math.cos(A)*r)
+        }
+      }
+      if(start===p){
+        for(let i=0;i<6;i++)l[i]=p[i];
+        this.x0=this.cx;this.z0=this.cz
+      }
+      this.prev=steps;this.span=time;
+      this.count=Math.min(TN-1,this.count+n)
+    }
+    p[0]=a.x;p[1]=a.y;p[2]=a.z;p[3]=b.x;p[4]=b.y;p[5]=b.z;
+    if(!this.count)for(let i=6;i<p.length;i++)p[i]=p[i-6];
+    this.cx=cx;this.cz=cz;this.k=1;this.pa.needsUpdate=true;
+    this.g.setDrawRange(0,this.count*6);u.reach.value=this.count/(TN-1);
+    this.soft=dt<=.001?.82:Math.min(1,this.soft+dt*6)
+  }
+  tick(dt,act,a,b,cx,cz){
+    if(!this.on&&!act){this.m.visible=false;return}
+    const u=this.m.material.uniforms,c=u.c.value;
+    if(this.on){
+      const x=cx-this.cx,z=cz-this.cz,limit=.86+26*dt;
+      if(!this.m.visible||dt>.08||G.time-this.last>.10||x*x+z*z>limit*limit||
+        (act&&Math.abs(a.y+b.y-this.p[1]-this.p[4])>5.5+20*dt)||
+        this.red!==c.x||this.green!==c.y||this.blue!==c.z)this.on=false
+    }
+    this.last=G.time;
+    if(act)this.add(a,b,cx,cz,dt);
+    else if(this.on){
+      this.cx=cx;this.cz=cz;
+      this.k=Math.max(0,this.k-dt*5);if(!this.k)this.on=false
+    }
+    this.m.visible=this.on;u.k.value=this.on?this.k*this.soft:0
+  }
+}
 G.Trail=Trail;
 }
 }
