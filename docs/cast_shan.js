@@ -2,7 +2,7 @@
 'use strict';
 {
 const M=G.MAT,B=G.B,MO=G.MONSTERS,H=1.765,f=MO.shan;f.dim=G.bodyDim('shan',H);f.dim.shw-=.011*H/* narrow in the shoulders, after the sheet */;f.peel=0;f.rig=()=>LAP;
-const BLUE=0x74777b,BLUE2=0x62666c,SKIRT=0x686b70,NAVY=0x373c44,CREAM=0xd2c2ae,WHITE=0xd8ccbe,APRON=0xd6c7b3,BELT=0x64503f,CORD=0x3f4044,BRASS=0xb08a48,CASE=0x54463a,SHOE=0x605e5e,SOLE=0xcdb799,HAIR=0x686664,HAIR2=0x716f6d,HAIR3=0x656362,RIB=0xb4aaa2,PAPER=0xdccbb4,WOOD=0x6a4a38;
+const BLUE=0x606a7b,BLUE2=0x555f71,SKIRT=0x5c6473,NAVY=0x373c44,CREAM=0xd2c2ae,WHITE=0xd8ccbe,APRON=0xd6c7b3,BELT=0x64503f,CORD=0x3f4044,BRASS=0xb08a48,CASE=0x54463a,SHOE=0x605e5e,SOLE=0xcdb799,HAIR=0x686664,HAIR2=0x716f6d,HAIR3=0x656362,RIB=0xb4aaa2,PAPER=0xdccbb4,WOOD=0x6a4a38;
 const LAP=G.lapRig(B.sL,.05);
 f.mk=function(s){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,Z=G.sew(h),{bump,mul,mix,tube,box,lat,nz}=Z,sk=G.FACES.shan.s.map(x=>x/255),PI2=PI/2,wy=.639*H,E=(x,y,z)=>[x*H,L.eye[1]+y*H,z*H];
   // ---- skin: face, neck, the bare forearms
@@ -10,13 +10,14 @@ f.mk=function(s){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,Z=G.sew(h),{bump,mul,m
   // the opening of the jacket follows the pale collar
   const VO=[[.766,0],[.772,.008],[.80,.034],[.832,.046],[.858,.048]],VJ=v=>{const y=v.y/H;let i=0;while(i<3&&y>VO[i+1][0])i++;return lerp(VO[i][1],VO[i+1][1],(y-VO[i][0])/(VO[i+1][0]-VO[i][0]))*H-Math.abs(v.x)};
   // from the temple forward the line goes by the width of the face: a low arch with a point in the middle
-  const AR=[[0,.0405],[.004,.0428],[.0105,.0428],[.018,.0398],[.0246,.0350],[.0295,.0285],[.0330,.0210],[.0360,.0115],[.0395,.005],[.09,.002]],arch=x=>{let i=0;while(i<AR.length-2&&x>AR[i+1][0])i++;const a=AR[i],b=AR[i+1];return lerp(a[1],b[1],clamp((x-a[0])/(b[0]-a[0])))},ln=v=>{const f=smooth(.046,.054,v.r[2]/H);return lerp(l0(v),v.r[1]-L.eye[1]-arch(Math.abs(v.r[0])/H)*H,f)},V=v=>.036*H*clamp((v.y-.795*H)/(.060*H))-Math.abs(v.x);
+  const AR=[[0,.0405],[.004,.0428],[.0105,.0428],[.018,.0398],[.0246,.0350],[.0295,.0285],[.0330,.0210],[.0360,.0115],[.0395,.005],[.09,.002]],arch=x=>{let i=0;while(i<AR.length-2&&x>AR[i+1][0])i++;const a=AR[i],b=AR[i+1];return lerp(a[1],b[1],clamp((x-a[0])/(b[0]-a[0])))+.0009*Math.sin(x*420)+.0005*Math.sin(x*625)},ln=v=>{const f=smooth(.046,.054,v.r[2]/H);return lerp(l0(v),v.r[1]-L.eye[1]-arch(Math.abs(v.r[0])/H)*H,f)},V=v=>.036*H*clamp((v.y-.795*H)/(.060*H))-Math.abs(v.x);
   // a face that has thinned: cheeks in under the bone, lids and bags, the fold beside the mouth, a little loose skin along the jaw
   const slim=v=>{const y=v.r[1]/H,x=v.r[0]/H,X=Math.abs(x),k=smooth(.935,.905,y)*smooth(.845,.880,y),f=smooth(.02,.045,v.r[2]/H),n=L.nose[1]/H,l=L.lip[1]/H,ey=L.eye[1]/H,ho=bump(X,.0315,.0080)*bump(y,l+.0100,.0110),cb=bump(X,.0290,.0070)*bump(y,n+.0110,.0065),fo=bump(X-.0135-(n-y)*.40,0,.0026)*bump(y,(n+l)/2-.001,.0100),ck=bump(X,.0205,.0060)*bump(y,n-.0010,.0085),bg=bump(X,.0170,.0085)*bump(y,ey-.0105,.0028),gr=bump(X,.0170,.0090)*bump(y,ey-.0150,.0022),jw=bump(X,.0250,.0070)*bump(y,L.menton/H+.0130,.0070),mc=bump(X,.0145,.0035)*bump(y,l-.0065,.0050);
     return[-x*.075*k*H-Math.sign(x)*(.0016*ho-.0010*cb-.0010*jw)*H,-.0012*jw*H,(.0012*cb-.0030*ho-.0022*fo+.0022*ck+.0017*bg-.0014*gr+.0010*jw-.0005*mc)*f*H]};
   Z.head(sk,{face:'shan',age:{bag:.55,fold:.54,mouth:.18,hollow:.40,socket:.06},move:slim,seam:.848,tint:h.shade(ln),keep:v=>v.r[0]*v.sd>.0445*H&&v.r[1]<L.eye[1]+.022*U?1:Math.min(.010*U-ln(v),v.r[1]-.822*H)});h.hands(sk,{L:'r',R:'g'});
-  Z.furrow(sk,[[.0190,.0285,.00050,.0014,.17],[.0235,.0345,.00055,.0020,.17],[.0175,.0405,.00045,.0014,.14]]);
-  h.cut('rest',{keep:v=>v.arm>.45?v.s-.93:v.arm>.2?-1:v.z>.01?Math.max(Math.min(V(v)+.003,.86*H-v.y),v.y-.830*H):v.y-.830*H,c:v=>v.y>.78*H&&v.arm<.3?Z.neck(sk,v):mul(sk,.95),mat:M.skin,ao:v=>.35+.65*v.ao});
+  Z.furrow(sk,[[.0190,.0285,.00050,.0014,.17],[.0235,.0345,.00055,.0020,.17]]);
+  // The cheek adjustment reaches the shared neck vertices. Move both sides of that seam together.
+  h.cut('rest',{keep:v=>v.arm>.45?v.s-.93:v.arm>.2?-1:v.z>.01?Math.max(Math.min(V(v)+.006,.860*H-v.y),v.y-.826*H):v.y-.826*H,move:v=>v.arm<.3&&v.y>.844*H?slim(v):null,smooth:0,c:v=>v.y>.78*H&&v.arm<.3?Z.neck(sk,v):mul(sk,.95),mat:M.skin,ao:v=>.35+.65*v.ao});
   // ---- the outline of her clothes: jacket, its short skirt, the long skirt
   const cz=.028,S=Z.shape([[.876,.034,.060,.002],[.866,.041,.064,.006],[.852,.052,.067,.014],[.838,.066,.071,.025],[.82,.084,.079,.033],[.79,.091,.094,.038],[.755,.090,.108,.040],[.715,.087,.110,.037],[.676,.084,.110,.031],[.655,.079,.107,.027],[.639,.074,.104,.025]],{cz,g:.007,disp:(a,y)=>.004*bump(y,.672*H,.03)*Math.sin(a*9)});
   const leg=G.lapBone(Z.lap({all:1,top:.03})),J=Z.shape([[.655,.077,.105,.026],[.62,.084,.109,.037],[.58,.095,.113,.049],[.54,.106,.116,.058],[.49,.114,.119,.063]],{cz,limb:'legs',g:.010,bone:leg,disp:(a,y)=>.006*Math.sin(a*7+.6)*smooth(.63*H,.52*H,y)});
@@ -55,11 +56,24 @@ f.mk=function(s){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,Z=G.sew(h),{bump,mul,m
    for(const x of[-.066,-.040,.052,.066]){const a=S.ax(x*H,wy);for(const[g,e]of[[0,.0185]]){const o=S(a,wy,e),n=S.n(a,wy);box(o,nz([n[2],0,-n[0]]),Y,n,.013,.048,.005,mul(BELT,.72),M.skin,B.hip)}}}
   // ---- collars, four deep: white, blue, pale, dark. her left side lies over the right and runs down into the belt
   {const R=[[.0510,.842],[.0525,.832],[.0466,.802],[.0205,.7738],[-.0169,.7327],[-.0412,.697],[-.0535,.664],[-.0555,.654]],Lf=[[.0510,.842],[.0520,.832],[.0400,.799],[.0140,.764],[-.004,.742]];
-   const col=(q,yb,up,front,w,sh,e,cc,o={})=>{const b=[[-PI2,yb],[-1.22,yb],[-.62,yb+up*.8],[-.10,yb+up]].map(([a,y])=>[q>0?a:PI-a,y*H,0]),F=S.on(front.map(([x,y],i)=>[q*x,y,(o.fe||0)+(q>0?.005*Math.min(1,i/2):0)]));Z.tape(S,[...b,...F],w,e,{n:o.n||22,m:1,flip:q<0,sh:-q*sh,c:cc,...o})};
+   // Sample the whole seam by distance. Both borders use the same tangent through the bend at the shoulder.
+   const col=(q,yb,up,front,w,sh,e,cc,o={})=>{
+     const b=[[-PI2,yb],[-1.22,yb],[-.62,yb+up*.8],[-.10,yb+up]].map(([a,y])=>[q>0?a:PI-a,y*H,0]);
+     const F=S.on(front.map(([x,y],i)=>[q*x,y,(o.fe||0)+(q>0?.005*Math.min(1,i/2):0)])),n=o.n||32;
+     const points=[...b,...F].map(([a,y,z])=>V3(...S(a,y,z+e))),P=new THREE.CatmullRomCurve3(points).getSpacedPoints(n);
+     const tangent=P.map((p,i)=>P[Math.min(n,i+1)].clone().sub(P[Math.max(0,i-1)]).normalize());
+     const side=P.map((p,i)=>V3(...S.n(Math.atan2(p.z-S.cz,p.x),p.y)).cross(tangent[i]).normalize());
+     const strip=P.map((p,i)=>side[i].clone().multiplyScalar(2).add(side[Math.max(0,i-1)]).add(side[Math.min(n,i+1)]).normalize());
+     h.grid(n,2,(u,v,i)=>{
+       const p=P[i].clone().addScaledVector(strip[i],(typeof w==='function'?w(u):w)*(v*2-1)-q*sh);
+       const a=Math.atan2(p.z-S.cz,p.x),r=Math.hypot(p.x,p.z-S.cz);
+       return S(a,p.y,Math.max(e+.001,r-S.R(a,p.y)))
+     },{th:o.th||.004,flip:q<0,c:cc,bone:S.bone})
+   };
    for(const q of[-1,1]){
-    col(q,.8685,-.002,q>0?[[.0345,.859],[.0215,.844],[.0080,.825],[-.022,.783]]:[[.0350,.859],[.0230,.843],[.0070,.817],[.004,.792]],u=>.0115+.0050*smooth(.6,.95,u),0,(q>0?.0045:.0035),WHITE,{n:17,th:.004});
-    col(q,.8600,.001,q>0?[[.0445,.847],[.0305,.822],[.0150,.795],[.004,.774]]:[[.0445,.846],[.0325,.815],[.0170,.790],[.006,.772]],.0185,0,.0005,BLUE2,{n:17,fe:.002});
-    col(q,.8455,.007,q>0?R:Lf,.0100,.0098,.0085,CREAM,{th:.004});col(q,.8455,.007,q>0?R:Lf,.0128,-.0126,.0100,NAVY,{th:.006})}}
+    col(q,.8685,-.002,q>0?[[.0345,.859],[.0215,.844],[.0080,.825],[-.022,.783]]:[[.0350,.859],[.0230,.843],[.0070,.817],[.004,.792]],u=>.0115+.0050*smooth(.6,.95,u),0,(q>0?.0065:.0055),WHITE,{n:26,th:.004});
+    col(q,.8600,.001,q>0?[[.0445,.847],[.0305,.822],[.0150,.795],[.004,.774]]:[[.0445,.846],[.0325,.815],[.0170,.790],[.006,.772]],.0185,0,.0025,BLUE2,{n:26,fe:.002});
+    col(q,.8455,.007,q>0?R:Lf,.0100,.0098,.0105,CREAM,{th:.004});col(q,.8455,.007,q>0?R:Lf,.0128,-.0126,.0120,NAVY,{th:.006})}}
   Z.part(S,4,2,(u,v)=>{const y=lerp(.812,.757,v)*H;return[S.ax(lerp(.022,-.022,u)*H*(1-v*.5),y),y]},.0008,{c:BLUE2});
   // ---- two slips of paper pinned on the breast: names still to be mended
   for(const[x0,x1,y0,y1]of[[-.0525,-.0525,.7585,.690],[.0535,.0520,.7585,.689]]){Z.tape(S,S.on([[x0,y0],[(x0+x1)/2,(y0+y1)/2],[x1,y1]]),.0150,.008,{n:5,m:2,c:PAPER,th:.003})}
@@ -86,12 +100,17 @@ f.mk=function(s){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,Z=G.sew(h),{bump,mul,m
   // ---- hair: grey, swept up from all sides and full at the back
   const c0=E(0,.0637,-.0067),AX=[0,.7071,-.7071],on=(k,x=0,y=0)=>c0.map((v,i)=>v+AX[i]*k*H+(i===0?x*H:0)+(i===1?y*H:0));
   // one soft body of hair, flat on the skin at the line and full above the ears and at the back, combed up in shallow waves
-  Z.hood(ln,{to:on(.004),c:HAIR3,t0:.12,nu:60,nv:10,n:15,rough:.0036,sink:1,edge:.50,soft:2,g:{uv:(u,v)=>[Math.abs(u*2-1)*.96+.02,v>.95?.76:.30,1]},thin:hex(0x8f7d6c),tone:(u,v)=>1+.10*Math.sin(u*TAU*11+Math.sin(u*TAU*5)*2)*smooth(1,.8,v)+.10*hash2(u*60|0,5),off:(d,p)=>.0100-.0045*smooth(.2,.6,Math.abs(d[0]))*smooth(-.1,.35,d[2])+.0085*smooth(.35,.95,Math.abs(d[0]))*smooth(.30,-.15,d[2])*bump(p[1],L.eye[1]+.030*H,.040*H)+.0150*smooth(.05,.95,-d[2])*bump(p[1],L.eye[1]+.016*H,.050*H)+.0065*smooth(.25,.8,d[2])*bump(p[1],L.eye[1]+.074*H,.024*H)});
+  Z.hood(ln,{to:on(.004),c:HAIR3,t0:.12,nu:86,nv:11,n:17,rough:.0022,sink:1,edge:.46,soft:1,g:{uv:(u,v)=>[Math.abs(u*2-1)*.96+.02,.3+.52*v,0]},thin:mix(HAIR3,sk,.45),tone:(u,v)=>1+.10*Math.sin(u*TAU*11+Math.sin(u*TAU*5)*2)*smooth(1,.8,v)+.10*hash2(u*60|0,5),off:(d,p)=>.0100-.0045*smooth(.2,.6,Math.abs(d[0]))*smooth(-.1,.35,d[2])+.0085*smooth(.35,.95,Math.abs(d[0]))*smooth(.30,-.15,d[2])*bump(p[1],L.eye[1]+.030*H,.040*H)+.0150*smooth(.05,.95,-d[2])*bump(p[1],L.eye[1]+.016*H,.050*H)+.0065*smooth(.25,.8,d[2])*bump(p[1],L.eye[1]+.074*H,.024*H)});
+  // A few fine roots meet the skin at different heights. They part in the middle and sweep back.
+  for(let i=-14;i<=14;i++){
+    const j=hash2(i,7),k=hash2(i,1),x=(i+.55*j)*.00235,y=arch(Math.abs(x))-.004-.003*k;
+    h.stroke([0,.25,.5,.75,1].map(t=>[(x+Math.sign(x)*(.003*t+.0015*t*t))*H,L.eye[1]+(y+.007*t)*H]),t=>(.00075+.00055*j)*H*Math.sin(.08+3*t),mix(HAIR,sk,.12+.25*k),.00082*H,M.skin)
+  }
   const ST=(P,w,k,o)=>h.lock(P.map(p=>E(...p)),t=>w*H*(.45+.55*smooth(0,.26,t))*Math.pow(Math.max(0,1-t),.6)+.0002,{c:k?HAIR2:HAIR,d:.17,up:(v,p)=>nz([p[0],0,Math.abs(p[0])*(p[2]>.03*H?1:-.4)]),n:9,m:4,...o});
   for(const q of[-1,1]){const T=(P,w,k)=>ST(P.map(([x,y,z])=>[q*x,y,z]),w,k);
     T([[.0370,.0330,.0480],[.0418,.0150,.0500],[.0445,-.0080,.0480],[.0468,-.0300,.0440],[.0452,-.0500,.0430],[.0425,-.0680,.0440]],.0034,1);T([[.0375,.0310,.0440],[.0440,.0100,.0460],[.0470,-.0140,.0440],[.0452,-.0340,.0440],[.0440,-.0520,.0455]],.0026);T([[.0400,.0260,.0360],[.0490,.0020,.0400],[.0510,-.0200,.0400],[.0535,-.0370,.0395]],.0026)}
   // the short hair of the nape
-  for(let i=0;i<7;i++){const x=(i-3)*.0092,a=Math.abs(x),z=lerp(.0035,.0150,smooth(.008,.034,a)),k=(hash2(i,3)-.5);ST([[x*.92,-.034+a*.25,z-.004],[x*.98,-.047+a*.25,z-.0045],[x*.94+k*.008,-.055+a*.2-.007*hash2(i,9),z-.002+.002*k]],.0070,i%2,{n:5,d:.2,up:[x*20,0,-1]})}
+  for(let i=0;i<15;i++){const x=(i-7)*.00405,a=Math.abs(x),z=lerp(.0035,.0150,smooth(.008,.034,a)),k=(hash2(i,3)-.5);ST([[x*.92,-.034+a*.25,z-.004],[x*.98,-.047+a*.25,z-.0045],[x*.94+k*.008,-.055+a*.2-.007*hash2(i,9),z-.002+.002*k]],.0035,i%2,{n:5,d:.17,up:[x*20,0,-1]})}
   // the knot, wound twice, and the pale cloth that ties it
   {const ball=(o,rx,ry,rz,tw,cc)=>h.grid(18,9,(u,v)=>{const a=u*TAU,e=(v-.5)*PI,k=1+.055*Math.sin(a*2+tw+v*7)*Math.cos(e);return[o[0]+Math.cos(a)*Math.cos(e)*rx*H*k,o[1]+Math.sin(e)*ry*H,o[2]+Math.sin(a)*Math.cos(e)*rz*H*k]},{close:true,flip:false,c:cc,mat:M.hair,uv:(u,v)=>[(Math.abs(u*2-1)*.5+v*1.2)%1,u],bone:B.hd});
    ball(on(.0245,0,.002),.0315,.0290,.0305,.4,HAIR);ball(on(.026,0,-.028),.0290,.0170,.0230,2,HAIR);
