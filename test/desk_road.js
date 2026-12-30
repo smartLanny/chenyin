@@ -12,7 +12,7 @@ const { start } = require('./n'), id = process.argv[2] || 'xun';
     const s = G.setSize; G.taa.on = false; G.setSize = (w, h) => s(w, h, .3); G.resize();
     const h2 = (a, b, c, d) => Math.hypot(a - c, b - d);
     const path = (from, to) => { const N = G.nav, s = G.nearNode(from), t = G.nearNode(to), g = new Float32Array(N.length).fill(1e9), pr = new Int32Array(N.length).fill(-1), op = [s.i], cl = new Uint8Array(N.length); g[s.i] = 0; while (op.length) { let bi = 0; for (let i = 1; i < op.length; i++) if (g[op[i]] < g[op[bi]]) bi = i; const c = op.splice(bi, 1)[0]; if (cl[c]) continue; cl[c] = 1; if (c === t.i) break; for (const e of N[c].e) if (!e.k && g[c] + e.c < g[e.n]) { g[e.n] = g[c] + e.c; pr[e.n] = c; op.push(e.n); } } if (g[t.i] > 1e8) return null; const o = []; for (let q = t.i; q !== -1; q = pr[q]) o.unshift(N[q]); return o; };
-    const B = window.BOT = { log: [], n: 0, side: 1, go: null, ease: 1, stk: 0 };
+    const B = window.BOT = { log: [], stuck: 0, direct: 0, n: 0, side: 1, go: null, ease: 1, stk: 0 };
     B.to = (x, z, y, near = 1) => { B.go = { x, z, y, near }; B.path = null; B.stk = 0; };
     // 走的方向换成 WASD，按镜头算
     const walk = (o, dx, dz) => { const y = G.camYaw || 0, c = Math.cos(y), s = Math.sin(y), x = dx * c - dz * s, z = dx * s + dz * c, l = Math.hypot(x, z) || 1; if (x / l > .38) o.k.push('KeyD'); if (x / l < -.38) o.k.push('KeyA'); if (z / l > .38) o.k.push('KeyS'); if (z / l < -.38) o.k.push('KeyW'); };
@@ -28,9 +28,9 @@ const { start } = require('./n'), id = process.argv[2] || 'xun';
         const re = p.M.L[0].re + .6; if (bd > re) walk(o, dx, dz); else if (p.stam > 22 && t > .3) o.l = 1; return o; }
       if (p.lock) { if (B.n - (B.q || 0) > .5) { B.q = B.n; o.tap.push('KeyQ'); } }
       const g = B.go; if (!g) return o; const gd = h2(g.x, g.z, p.x, p.z); if (gd < g.near && Math.abs(g.y - p.y) < 2.5) { o.done = 1; return o; }
-      if (!B.path || (B.rt -= dt) < 0) { B.path = path(p, g) || []; B.pi = 0; B.rt = 3; if (!B.path.length) B.log.push('没有路 ' + [p.x, p.y, p.z].map(v => v.toFixed(1)) + ' → ' + [g.x, g.y, g.z]); }
+      if (!B.path || (B.rt -= dt) < 0) { B.path = path(p, g) || []; B.pi = 0; B.rt = 3; if (!B.path.length) { B.direct++; B.log.push('改走直线 ' + [p.x, p.y, p.z].map(v => v.toFixed(1)) + ' → ' + [g.x, g.y, g.z]); } }
       let n = B.path[B.pi]; while (n && h2(n.x, n.z, p.x, p.z) < .8) n = B.path[++B.pi]; n = n || g; walk(o, n.x - p.x, n.z - p.z); if (gd > 8 && !p.tired) o.k.push('ShiftLeft');
-      if (p.mvd < .4) { B.stk += dt; if (B.stk > 1) { B.path = null; o.k = [['KeyA', 'KeyD', 'KeyS'][Math.floor(B.n * 3) % 3]]; if (B.stk > 1.8) { B.stk = 0; B.log.push('卡住 ' + [p.x, p.y, p.z].map(v => v.toFixed(1))); } } } else B.stk = 0; return o; };
+      if (p.mvd < .4) { B.stk += dt; if (B.stk > 1) { B.path = null; o.k = [['KeyA', 'KeyD', 'KeyS'][Math.floor(B.n * 3) % 3]]; if (B.stk > 1.8) { B.stk = 0; B.stuck++; B.log.push('卡住 ' + [p.x, p.y, p.z].map(v => v.toFixed(1))); } } } else B.stk = 0; return o; };
   });
   const down = new Set(); let L = 0;
   const up = async () => { for (const c of down) await K.up(c); down.clear(); if (L) { await M.up(); L = 0; } };
@@ -60,8 +60,14 @@ const { start } = require('./n'), id = process.argv[2] || 'xun';
   await key('KeyM', .05, .3); await say('看地图', await has('#mapc')); await key('KeyM', .05, .3); await say('都关上了', await r.ev('!G.paused'));
   // 上路，到穆的门口
   await r.ev("{const h=G.P.hurt;G.P.hurt=function(d,...a){return h.call(this,BOT.full?d:d*.35,...a)}}0"); const mb = await r.ev("(b=>[b.x,b.z,b.y])(G.bells.find(b=>b.id==='quay'))"); q = await go(...mb, 1.4, 40); await r.run(.2); await key('KeyE', .05, 1.2); await say('在归钟前坐下歇一会儿', await r.ev('G.paused')); await key('Escape', .05, .5);
-  for (const last of [0, 1]) { q = await go(0, 17, 10.5, 1.6, 150); await go(0, 15.6, 12, .8, 3, "G.run.ctx&&G.run.ctx.k==='wind'"); await say('走到穆的门口', q === 'done', q); await r.run(.2); await key('KeyE', .05, 1); await drive(8, 'G.run.fight&&!G.cine()'); await say('打起来了', await r.ev('G.run.fight'));
+  // 取风幕外的坡面高度。用庭院的高度会选中风幕里面的路点。
+  const entry = await r.ev(() => {
+    const x = 0, z = 15.6, floor = G.gF, y = G.ground(x, z, 12); G.gF = floor;
+    if (y === null) throw Error('穆的门前没有落脚点');
+    return [x, z, y];
+  });
+  for (const last of [0, 1]) { q = await go(0, 17, 10.5, 1.6, 150); const at = await go(...entry, .8, 3, "G.run.ctx?.k==='wind'&&G.run.ctx.f"); await say('走到穆的门口', q === 'done' && at === 'u', q + ' ' + at); await r.ev('BOT.go=null;0'); await r.run(.2); await key('KeyE', .05, 1); await drive(8, 'G.run.fight&&!G.cine()'); await say('打起来了', await r.ev('G.run.fight'));
     if (!last) { await drive(5); await r.ev('BOT.full=1;BOT.still=1;G.P.hp=1;0'); q = await drive(40); await say('死在他手里', q === 'dead', q); await r.run(1.9); await key('Space', .1, 3); await say('按空格醒过来', await r.ev('!G.P.dead')); await r.ev('BOT.full=0;BOT.still=0;0'); }
     else { await r.ev("{const b=G.run.boss;b.hp=Math.min(b.hp,b.hpM*.3)}0"); for (let i = 0; i < 6 && await r.ev('G.run.fight'); i++) { q = await drive(25, '!G.run.fight'); if (q === 'dead') break; } await say('打赢了穆', await r.ev('!!G.run.R.boss.mu'), q); } }
-  console.log('全部通过', await r.ev("'卡住 '+BOT.log.length+' 次 '+BOT.log.slice(0,4).join('; ')")); if (pics.length) r.grid(pics, 5, 'desk_road'); await r.b.close();
+  console.log('全部通过', await r.ev("'卡住 '+BOT.stuck+' 次，步行图无路改走直线 '+BOT.direct+' 次 '+BOT.log.slice(0,4).join('; ')")); if (pics.length) r.grid(pics, 5, 'desk_road'); await r.b.close();
 })();
