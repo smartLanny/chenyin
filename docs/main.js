@@ -169,7 +169,13 @@ let pr;
 function buildDyn(){G.buildProps();
   pr=new T.Mesh(new T.PlaneGeometry(2,2).rotateX(-PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8,uniforms:{k:{value:1}},vertexShader:'varying vec2 v;void main(){v=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform float k;void main(){float d=length(v),fw=fwidth(d);float a=smoothstep(.03+fw,.015,abs(d-.8));gl_FragColor=vec4(vec3(2.1,1.45,.55)*.8,a*.75*k);}'}));pr.renderOrder=4;pr.visible=false;G.scene.add(pr)}
 // a thin ring marks a kneeling enemy who can be finished
-function dynTick(dt){const p=G.P;const v=p&&G.mode==='game'&&!p.dead?p.victim()||p.mkd||(p.lock&&p.lock.state==='broken'&&!p.lock.ex?p.lock:null):null;pr.visible=!!v;if(v){const s=(v.r+.75)*1.25;pr.position.set(v.x,v.ly+.08,v.z);pr.scale.set(s,1,s);pr.material.uniforms.k.value=.7+.3*Math.sin(G.time*9)}G.propTick(dt)}
+function dynTick(dt){const p=G.P;let v=null;
+  // One target for the ring at the feet, the attack button and the lock. Attacks still recheck on input.
+  if(p&&G.mode==='game'){
+    p.finish=p.dead?null:p.victim()||p.mark();
+    v=p.finish||(!p.dead&&p.lock?.state==='broken'&&!p.lock.ex?p.lock:null)
+  }
+  pr.visible=!!v;if(v){const s=(v.r+.75)*1.25;pr.position.set(v.x,v.ly+.08,v.z);pr.scale.set(s,1,s);pr.material.uniforms.k.value=.7+.3*Math.sin(G.time*9)}G.propTick(dt)}
 G.stepSim=(dt)=>{const n=dt>.026?2:1;for(let i=0;i<n;i++)sim(dt/n)};
 // ---- frame
 const FR=new T.Frustum(),FM=new T.Matrix4(),FS=new T.Sphere();G.seen=(x,y,z,r)=>{FS.center.set(x,y,z);FS.radius=r;return FR.intersectsSphere(FS)};
