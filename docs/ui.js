@@ -227,22 +227,30 @@ G.vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 // ---------- screens
 const S=E.scr;const open=(h,m)=>{
   const held=G.run?.rush&&(sid!==null||cid!==null||fingers.size);
-  releaseTouch();S.innerHTML=G.words(h,1);S.classList.add('on');S.scrollTop=0;G.menuCam=!!m;G.menuW=h.includes('shp pk');E.hud.classList.toggle('under',G.mode==='game');S.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{G.audio.start();G.sfx.ui()}));
+  releaseTouch();S.innerHTML=G.words(h,1);S.classList.add('on');S.scrollTop=0;ui.stagePage?.();G.menuCam=!!m;G.menuW=h.includes('shp pk');E.hud.classList.toggle('under',G.mode==='game');S.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{G.audio.start();G.sfx.ui()}));
   // Pause already handles Continue. On the results page the same data-c resumes a saved night.
   if(held)for(const b of S.querySelectorAll('.acts button:not([data-c]),.rend [data-c]'))menuTouch(b)
 };
-ui.close=()=>{if(G.P&&G.P.state==='charge')G.P.state='free';S.classList.remove('on');S.innerHTML='';G.paused=false;G.menuCam=false;E.hud.classList.remove('under');inp.hold=inp.run=0;inp.sk=inp.pd=false};const on=(q,f)=>S.querySelectorAll(q).forEach(b=>b.addEventListener('click',()=>f(b)));
+ui.close=()=>{if(G.P&&G.P.state==='charge')G.P.state='free';S.classList.remove('on');S.innerHTML='';ui.stagePage?.();G.paused=false;G.menuCam=false;E.hud.classList.remove('under');inp.hold=inp.run=0;inp.sk=inp.pd=false};const on=(q,f)=>S.querySelectorAll(q).forEach(b=>b.addEventListener('click',()=>f(b)));
 const keep=f=>{const e=S.querySelector('.in')||S,y=e.scrollTop,y2=S.scrollTop;f();(S.querySelector('.in')||S).scrollTop=y;S.scrollTop=y2};
 const roadLine=R=>`${G.roadLv(R)} 级，${(n=>n?'放倒了 '+n+' 个头目，':'')(G.bossList().filter(D=>R.boss[D.id]&&!D.hide).length)}${'在'+(R.intro===1?'空冢':(G.bells.find(b=>b.id===R.bell)||G.bells[0]).n)}`;
 ui.title=()=>{G.setMode('title');const c=sv.cur&&sv.road[sv.cur]?sv.cur:null;open(`<div class="pg title"><h1>沉音</h1><p class="sub">雾海上的阕城，只剩死人还在应声</p><div class="btns">${c?`<button class="btn m" data-a="go">继续<small>${G.FIGHTERS[c].n}，${roadLine(sv.road[c])}</small></button>`:'<button class="btn m" data-a="sel">开始</button>'}<div class="two">${c?'<button class="btn" data-a="sel">换人</button>':'<button class="btn" data-a="how">玩法</button>'}<button class="btn" data-a="set">设置</button></div><button class="btn" data-a="rush">连战<small>${G.sv.rush&&G.sv.rush.cur?'这一夜还没打完':'头目一个接一个，从入夜到天亮'}</small></button></div><p class="note">${c?'进度存在这台设备的浏览器里':'一个人走的路。会死很多次<br>建议戴耳机，关掉静音键'}</p></div>`);on('[data-a=go]',()=>ui.start(c));on('[data-a=sel]',ui.select);on('[data-a=rush]',ui.rushMenu);on('[data-a=how]',()=>ui.how(ui.title));on('[data-a=set]',()=>ui.settings(ui.title))};
 ui.start=id=>{sv.cur=id;G.road(id);G.save();ui.close();cn.w=cn.d=cn.s=cn.x=cn.u=cn.k=cn.h=cn.t=0;lsK=null;ctxN=null;hc='';G.startRun(id);const R=G.run.R;if(!R.bells.quay)ui.banner('','雾堤','渡船只送到这里')};
 const bar=(n,v,m,t)=>`<p class="sb"><span>${n}</span><i><u style="width:${clamp(v/m)*100}%"></u></i><b>${t??Math.round(v)}</b></p>`;
-let selId='xun';ui.select=()=>{const F=G.FIGHTERS;if(sv.cur)selId=sv.cur;G.setMode('select');const stg=()=>{const R=sv.road[selId];G.stage(selId,G.lookOf(R?R.eq:G.START_FOR[selId]))};stg();
-  const draw=()=>{const id=selId,f=F[id],K=G.KIT[id],R=sv.road[id],s=G.sheet(id,R?R.eq:G.START_FOR[id],R?R.lv:{},R&&R.curse),L=G.LOADS[s.load];keep(()=>open(`<div class="pg sel"><header><button data-b>‹ 返回</button><button data-v>招式表 ›</button></header><div class="in"><div class="tabs">${Object.keys(F).map(q=>`<button data-f="${q}" class="${q===id?'on':''}">${F[q].n}<small>${G.BASE[q].ease}</small></button>`).join('')}</div>
+let selId='xun';ui.select=chosen=>{const F=G.FIGHTERS;if(typeof chosen==='string'&&F[chosen])selId=chosen;else if(G.sv.cur)selId=G.sv.cur;G.setMode('select');const stg=()=>{const R=G.sv.road[selId];G.stage(selId,G.lookOf(R?R.eq:G.START_FOR[selId]))};stg();
+  const draw=()=>{const id=selId,f=F[id],K=G.KIT[id],R=G.sv.road[id],s=G.sheet(id,R?R.eq:G.START_FOR[id],R?R.lv:{},R&&R.curse),L=G.LOADS[s.load];keep(()=>open(`<div class="pg sel roadpick"><header><button data-b>‹ 返回</button><button data-v>招式表 ›</button></header><div class="in"><div class="tabs">${Object.keys(F).map(q=>`<button data-f="${q}" class="${q===id?'on':''}" aria-pressed="${q===id}">${F[q].n}<small>${G.BASE[q].ease}</small></button>`).join('')}</div>
    <div class="sbs">${bar('生命',s.hp,170)}${bar('体力',s.st,150)}${bar('韧性',s.po,70)}${bar('负重',s.ratio,1,L.d)}${(w=>bar('快慢',.15/w,1,w<.18?'最快':w<.23?'快':w<.3?'中':'最慢'))(G.MOVES[id].L[0].wu)}${(a=>bar('霸体',a+3,74,G.AP_STEP.find(q=>a>=q[0])[1]))(G.apOf(id,'H',G.MOVES[id].H))}</div><p class="sbn">韧性：平时能挨多重。霸体：出重招时能挨多重</p>
-   <div class="mv"><button data-k="a"><b>${G.BASE[id].wn}</b><span>${{xun:'出手最快，连击五段，重击从人身上穿过去',shi:'最慢最重，出手时几乎打不断',jiang:'够得远，重击放出一道刃风',du:'短钩和链锚，连击里按住就变',zhu:'远处放追魂火，近处用杖打'}[id]}</span></button><button data-k="s"><b><em>技</em>${K.s}</b><span>${K.sd}</span></button><button data-k="u"><b><em>绝</em>${K.u}</b><span>${K.ud}</span></button></div>
+   <div class="mv"><button data-k="a"><b>${G.BASE[id].wn}</b><span>${{xun:'出手最快，连击五段，重击从人身上穿过去',shi:'最慢最重，出手时几乎打不断',jiang:'够得远，重击放出一道刃风',du:'短钩和链锚，连击里按住就变',zhu:'远处放追魂火，近处用杖打'}[id]}</span></button><button data-k="s"><b><em>技</em>${K.s}</b><span>${K.sd}</span></button><button data-k="u"><b><em>绝</em>${K.u}</b><span>${K.ud}</span></button><p class="moveText" aria-live="polite"></p></div>
    ${R?`<button class="lnk" data-new>从头开始这个角色</button>`:''}</div><div class="go">${dRow()}<button class="btn m" data-go>${R?`继续<small>${roadLine(R)}</small>`:'上路'}</button></div></div>`));
-   on('[data-b]',ui.title);on('[data-v]',()=>ui.moves(selId,ui.select));on('[data-f]',b=>{if(selId!==b.dataset.f){selId=b.dataset.f;stg();draw();G.demo('a')}});on('[data-k]',b=>{S.querySelectorAll('.mv .on').forEach(q=>q.classList.remove('on'));b.classList.add('on');G.demo(b.dataset.k)});on('[data-go]',()=>ui.start(selId));dOn(draw);let sure=0;on('[data-new]',b=>{if(!sure){sure=1;b.textContent='再点一次，旧进度会清掉';return}G.newRoad(selId);G.save();stg();draw()})};draw()};
+   on('[data-b]',ui.title);on('[data-v]',()=>ui.moves(selId,()=>ui.select(selId)));on('[data-f]',b=>{if(selId!==b.dataset.f){selId=b.dataset.f;stg();draw();G.demo('a')}});
+   // A short screen has room for one description beside the three demo choices.
+   const explain=b=>{
+     for(const q of S.querySelectorAll('.mv [data-k]'))q.setAttribute('aria-pressed',q===b);
+     S.querySelector('.moveText').textContent=b.querySelector('span').textContent
+   };
+   explain(S.querySelector('.mv [data-k=a]'));
+   on('[data-k]',b=>{S.querySelectorAll('.mv .on').forEach(q=>q.classList.remove('on'));b.classList.add('on');explain(b);G.demo(b.dataset.k)});
+   on('[data-go]',()=>ui.start(selId));dOn(draw);let sure=0;on('[data-new]',b=>{if(!sure){sure=1;b.textContent='再点一次，旧进度会清掉';return}G.newRoad(selId);G.save();stg();draw()})};draw()};
 const panel=(t,body,acts,cls='')=>`<div class="pg shp ${cls}"><div class="sheet"><h2>${t}</h2><div class="in">${body}</div><div class="acts">${acts}</div></div></div>`;
 // ---------- the bell: spend voices, change gear, go on
 const VOICE=n=>`<p class="vo"><b>${n}</b> 遗声</p>`;
