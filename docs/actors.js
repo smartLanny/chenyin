@@ -4,6 +4,10 @@
 const T=THREE;
 const PALE=[.95,.9,.8],LAMP=[.9,.82,.7],GLOW={xun:[.55,1.4,1.9],shi:[1.8,1.15,.4],jiang:[1.9,.42,.6],zhu:[1.15,.85,2.1],du:[.98,1.1,1.5],husk:[1.6,.7,.4],piper:[.8,1.6,1.1],drum:[2,.8,.35],hound:[2,.8,.4],mu:[2.6,1,.3],bao:[2.2,1.3,.5],yan:[2.4,1.7,.8],heng:[.95,1.1,1.5],er:[2.1,1.5,.6],xiao:[1.3,1.4,1.6],zhi:[2.2,1.2,.4],guard:[1.5,1.4,1.2],bearer:[1.8,1,.5]};
 G.GLOW=GLOW;const BRASS=[2.1,1.5,.6];
+// Straight shots use the same origin and height tolerance when aiming and flying.
+const SHOT_OFFSET=.8,shotY=a=>a.y+(a.boss?1.1:1.15);
+const shotFits=(o,y)=>Math.abs(o.y+1-y)<=1.7*Math.max(1,o.s*.8);
+
 // how each way of evading behaves: time, distance, untouchable until, stamina, when an attack or another move may follow
 const EV=G.EVADE={step:{T:.36,L:3.9,i:.3,c:15,at:.2,out:.22},hop:{T:.38,L:2.9,i:.2,c:12,at:.24,out:.26},roll:{T:.62,L:4.7,i:.4,c:21,at:.47,out:.52},heavy:{T:.92,L:3.5,i:.32,c:28,at:.74,out:.82}};
 // vermilion belongs to whatever can hurt the player and to nothing else
@@ -81,9 +85,9 @@ class Actor{
     this.ringOff();if((this.boss||this.id==='drum'||this.id==='jiguan')&&m.shock&&!m.rings)this.ringOn(m,this.wt,(m.jump?this.sj:this).y);
     if(G.sfx)G.sfx.wind(this,m)}
   // a kneeling enemy in reach turns the attack button into a finishing blow
-  victim(){let b=null,bd=1e9;if(this.isP)for(const o of list)if(o.state==='broken'&&!o.ex&&!o.dead&&o.mon&&Math.abs(o.y-this.y)<1.6){const d=hyp(o.x-this.x,o.z-this.z)-o.r;if(d<2.7&&d<bd){bd=d;b=o}}return b}
+  victim(){let b=null,bd=1e9;if(this.isP)for(const o of list)if(o.state==='broken'&&!o.ex&&!o.dead&&o.mon&&Math.abs(o.y-this.y)<1.6){const d=hyp(o.x-this.x,o.z-this.z)-o.r;if(d<2.7&&d<bd&&!G.covered(this,o)){bd=d;b=o}}return b}
   // somebody who has not turned round. not the big ones with a name, nor what runs on four feet, nor a man in mid-swing
-  mark(){let b=null,bd=1e9;if(this.isP&&(this.state==='free'||this.state==='evade'||this.state==='atk'&&this.tag==='D'||this.state==='blink'))for(const o of list)if(o.mon&&!o.boss&&!o.dead&&!o.gone&&!o.ex&&!(o.emerge>0)&&!o.def.nostab&&!o.def.quad&&Math.abs(o.y-this.y)<1.1&&o.state!=='broken'&&o.state!=='down'&&o.state!=='leap'&&!(o.state==='atk'&&o.t>o.wt*.55&&o.t<o.wt+o.mv.ac)){const dx=o.x-this.x,dz=o.z-this.z,d=hyp(dx,dz)-o.r;if(d>1.75||d>bd)continue;const a=Math.atan2(dx,dz);if(Math.abs(angDiff(o.yaw,a))>.86||Math.abs(angDiff(this.yaw,a))>1.5)continue;bd=d;b=o}return b}
+  mark(){let b=null,bd=1e9;if(this.isP&&(this.state==='free'||this.state==='evade'||this.state==='atk'&&this.tag==='D'||this.state==='blink'))for(const o of list)if(o.mon&&!o.boss&&!o.dead&&!o.gone&&!o.ex&&!(o.emerge>0)&&!o.def.nostab&&!o.def.quad&&Math.abs(o.y-this.y)<1.1&&o.state!=='broken'&&o.state!=='down'&&o.state!=='leap'&&!(o.state==='atk'&&o.t>o.wt*.55&&o.t<o.wt+o.mv.ac)){const dx=o.x-this.x,dz=o.z-this.z,d=hyp(dx,dz)-o.r;if(d>1.75||d>bd)continue;const a=Math.atan2(dx,dz);if(Math.abs(angDiff(o.yaw,a))>.86||Math.abs(angDiff(this.yaw,a))>1.5||G.covered(this,o))continue;bd=d;b=o}return b}
   stab(x){this.exec(x,1)}
   // one button, read by when it is pressed: behind him, after a block, out of a step, out of a sprint, or the next of the chain
   attack(n){if(!this.canCancel('atk'))return false;this.byP=n;const x=this.victim();if(x){this.exec(x);return true}{const y=this.mark();if(y){this.stab(y);return true}}
@@ -124,7 +128,7 @@ class Actor{
   jump(to){const d=hyp(to.x-this.x,to.z-this.z);this.lp={x0:this.x,y0:this.y,z0:this.z,x1:to.x,y1:to.y,z1:to.z,T:to.T||.3+d*.03,hy:to.hy,drag:to.drag};this.state='leap';this.t=0}
   exec(x,bk){const E=this.E=bk?G.BSTAB[this.id]:G.EXEC[this.id];if(bk){const a=Math.atan2(x.x-this.x,x.z-this.z);if(x.sj){x.x=x.sj.x;x.y=x.sj.y;x.z=x.sj.z;x.sj=null;x.air=0}x.po=0;x.state='broken';x.t=0;x.brk=9;x.mv=null;x.trail.on=false;x.yaw=a;x.opn=0;x.vx=x.vz=0;if(x.ai&&x.ai.notice&&!x.ai.tg)x.ai.tg=this;G.sfx&&G.sfx.cut&&G.sfx.cut(x)}this.state='exec';this.t=0;this.hU=1;this.did=0;this.owe=0;this.xt=x;x.ex=true;x.xb=this;x.brk=Math.max(x.brk,x.t+E.T+.4);this.inv=E.T+.3;this.ln=this.ci=0;this.cnt=0;this.bkT=0;this.yaw=Math.atan2(x.x-this.x,x.z-this.z);this.trail.m.material.uniforms.c.value.set(...BRASS.map(v=>v*.6));if(this.isP)G.zoomTo(.7,E.T-.25)}
   // nearest hostile, biased toward facing or stick
-  pick(R){let b=null,bs=1e9;const st=hyp(this.mx,this.mz)>.25,a=st?Math.atan2(this.mx,this.mz):this.yaw;for(const o of list){if(!G.hostile(this,o)||o.hid)continue;const dy=Math.abs(o.y-this.y);if(dy>2.6)continue;const d=hyp(o.x-this.x,o.z-this.z)-o.r;if(d>R)continue;const s=d+Math.abs(angDiff(a,Math.atan2(o.x-this.x,o.z-this.z)))*(st?2.2:1.1);if(s<bs){bs=s;b=o}}return b}
+  pick(R){let b=null,bs=1e9;const st=hyp(this.mx,this.mz)>.25,a=st?Math.atan2(this.mx,this.mz):this.yaw;for(const o of list){if(!G.hostile(this,o)||o.hid)continue;const dy=Math.abs(o.y-this.y);if(dy>2.6)continue;const d=hyp(o.x-this.x,o.z-this.z)-o.r;if(d>R)continue;const s=d+Math.abs(angDiff(a,Math.atan2(o.x-this.x,o.z-this.z)))*(st?2.2:1.1);if(s<bs&&(!this.isP||!G.covered(this,o))){bs=s;b=o}}return b}
   // knocked out of an attack by a block or a deflection
   opened(by,k=1,gun){if(this.dead)return;G.sfx&&G.sfx.opened(this);const a=Math.atan2(this.x-by.x,this.z-by.z);if(this.sj){this.x=this.sj.x;this.y=this.sj.y;this.z=this.sj.z;this.sj=null;this.air=0}this.trail.on=false;this.yaw=a+PI;this.kx=Math.sin(a)*2.2;this.kz=Math.cos(a)*2.2;
     if(!this.boss){const kx=this.kx,kz=this.kz;this.crack();this.kx=kx;this.kz=kz;this.opn=1;if(this.state==='down')this.dT=1.9;return}
@@ -144,7 +148,7 @@ class Actor{
   turned(by,dx,dz,o,res){this.res=Math.min(100,this.res+res*this.b.res);this.stam=Math.min(this.stM,this.stam+18);G.sfx&&G.sfx.parry(this);const hx=this.x-dx*.7,hz=this.z-dz*.7;const lk=!o.proj&&by.duel&&by.linked();G.burst(hx,this.y+1.3,hz,22,9,BRASS,{life:.38,size:.11,kind:3});G.spark(hx,this.y+1.3,hz,0,0,0,.16,2.6,BRASS,0);G.light(hx,this.y+1.3,hz,BRASS,6,.22,1.1);lk?G.slow(.25,.07):G.slow(.16,.2);G.shake(lk?.2:.26);this.give();G.vib(26);if(!o.proj){this.gv?by.shrug():by.opened(this);by.pry(this)}if(this.tier>1&&(this.id==='xun'||this.id==='shi'))this.ripple(by,34)}
   recoil(n){if(this.dead)return;this.po+=n;this.poT=3;if(this.po>=this.poM){this.crack();return}if(!this.boss){this.state='hurt';this.t=0;this.hT=.75}else this.hs=Math.max(this.hs,.18)}
   // the ring of a clean deflection, for those who have learned it
-  ripple(not,p){G.ringFx(this.x,this.y,this.z,.4,4,.45,BRASS,.5);for(const o of list)if(o!==not&&G.hostile(this,o)&&Math.abs(o.y-this.y)<2){const dx=o.x-this.x,dz=o.z-this.z,d=hyp(dx,dz)||1;if(d-o.r<3.8)o.hurt(5*this.b.dmg,p,this,dx/d,dz/d,{shock:1,quiet:1})}}
+  ripple(not,p){G.ringFx(this.x,this.y,this.z,.4,4,.45,BRASS,.5);for(const o of list)if(o!==not&&G.hostile(this,o)&&Math.abs(o.y-this.y)<2){const dx=o.x-this.x,dz=o.z-this.z,d=hyp(dx,dz)||1;if(d-o.r<3.8&&!G.barred(this,o.x,o.z,o.y,.5))o.hurt(5*this.b.dmg,p,this,dx/d,dz/d,{shock:1,quiet:1})}}
   // four legs have no knee to put down: over it goes, and up again. nobody finishes a dog
   fell(T,dx=0,dz=0){this.po=0;this.opn=0;this.state='down';this.prn=0;this.t=0;this.dT=T;this.flG=T+1.3;this.pop=.34;this.sj=null;this.air=0;this.mv=null;this.gunN=0;this.kx=dx*3;this.kz=dz*3;this.trail.on=false;G.sfx&&G.sfx.brk(this);G.burst(this.x,this.y+.7*this.s,this.z,14,5,BRASS,{life:.45,size:.09,kind:3});G.dust(this.x,this.y,this.z,8,2,.7)}
   // two clean answers open a great one up, whatever his poise says. a string of blows counts once
@@ -303,6 +307,7 @@ class Actor{
   // how far the edge still is from somebody's body, as drawn
   gapTo(o){let q=9;const y1=o.y+1.85*(o.s||1);for(let k=.3;k<1.01;k+=.14){const c=this.tipAt(k,A1),v=Math.max(0,hyp(c.x-o.x,c.z-o.z)-o.r*.8),w=Math.max(0,c.y-y1,o.y-c.y);q=Math.min(q,hyp(v,w))}return q}
   sweep(m,u=1){const K=G.KIND[m.k],R=m.re*this.s+.25,arc=m.arc||K.arc;for(const o of list){if(this.hit.has(o)||!G.hostile(this,o))continue;if(Math.abs(o.y-this.y)>1.7+this.s*.5)continue;const O=o.hull?o.hull(this.x,this.z):o,dx=O.x-this.x,dz=O.z-this.z,d=hyp(dx,dz);if(d-o.r>R||m.in&&d<m.in*this.s)continue;const a=Math.abs(angDiff(this.aim+(m.ao||0),Math.atan2(dx,dz)));if(a>arc+Math.asin(Math.min(1,o.r/Math.max(d,o.r+.01)))&&!(m.thru&&this.isP&&d<o.r+this.r)/* a thrust that goes through a man has not missed him because it is already on the way out */)continue;/* the wound opens when the edge arrives, not when the arm sets off. a swing that is already leaving again, or nearly spent, counts as arrived */if(this.vis&&!m.bash&&!this.def.quad&&!this.def.titan&&u<(this.mon?.55:.72)){const e=this.gapTo(o),w=this.gapM.get(o);this.gapM.set(o,e);/* the drawn arm is a frame behind: strike when it will be there on the next */if(e>.16&&(u<.12||w===undefined||e<w-.004&&e*2-w>.16||e>=w-.004&&u<.3))continue}else if(u<=.12&&!m.tk)continue;
+    if((this.isP||o.isP)&&G.covered(this,o,O))continue;
     this.hit.add(o);this.land(o,m.d,m.p,dx/(d||1),dz/(d||1),m)}}
   // a courtesy returned: breath for every blow answered
   give(){this.rite=3;if(this.b.gv)this.stam=Math.min(this.stM,this.stam+this.b.gv)}
@@ -328,8 +333,18 @@ class Actor{
     else if(r===4||r===5){this.hs=Math.max(this.hs,.07)}return r}
   // a blow that runs on under the paving
   quake(q,off){const a=this.aim,x0=this.x,y0=this.y,z0=this.z,hit=new Set();let y=y0;for(let i=1;i<=q.n;i++){const r=off+i*q.st,x=x0+Math.sin(a)*r,z=z0+Math.cos(a)*r,g=G.ground(x,z,y,1.3,1.3);if(g===null||G.blocked(x,z,g))break;y=g;G.after(i*q.dt,()=>{if(i===1&&G.sfx)G.sfx.quake(this);this.shock({mute:1,r:q.r,d:q.d,p:q.p,sp:15,hit},0,{x,y:g,z});G.shakeAt({x,y:g,z},.3)})}}
-  shock(s,off=0,at){const x=at?at.x:this.x+Math.sin(this.aim??this.yaw)*off,z=at?at.z:this.z+Math.cos(this.aim??this.yaw)*off,Y=at?at.y:this.y;const g=hue(this,this.glow);G.ringFx(x,Y,z,.4,s.r,s.r/(s.sp||14)*1.25,g,s.r*.14+.25);if((off||at)&&(this.boss||s.r>2.4))G.crack(x,Y,z,Math.min(4.2,s.r*.62),g);G.light(x,Y+1,z,g,Math.min(11,s.r*1.1+2),.35,1.2);G.dust(x,Y,z,Math.min(16,4+s.r*1.5|0),s.r*1.1,.8);if(s.d)G.shocks.push({x,y:Y,z,r:.4,R:s.r,sp:s.sp||14,d:s.d,p:s.p||20,by:this,hit:s.hit||new Set(s.not?[s.not]:[])});G.sfx&&G.sfx.boom(this,s.r,s.mute)}
-  shoot(p,vi){const grp=p.n>1?new Set():null;const sx=this.x+Math.sin(this.aim)*.8*this.s,sz=this.z+Math.cos(this.aim)*.8*this.s,sy=this.y+(this.boss?1.1:1.15);let vy=0;const tg=this.tg;if(tg&&!p.radial){const d=hyp(tg.x-sx,tg.z-sz);vy=clamp((tg.y+1-sy)/Math.max(d,1)*p.sp,-9,9)}for(let i=0;i<p.n;i++){const a=p.radial?this.aim+i/p.n*TAU+vi*.31:this.aim+(p.n>1?(i/(p.n-1)-.5)*(p.spread||0)*2:0)+(p.vol?(vi-1)*.12:0);G.shots.push({x:sx,y:sy,z:sz,vx:Math.sin(a)*p.sp,vy,vz:Math.cos(a)*p.sp,t:p.ttl,d:p.d,r:p.r,p:p.p,h:p.h,tg:p.h?tg:null,by:this,kind:p.kind,hit:new Set(),a,g:grp})}G.sfx&&G.sfx.shot(this,p.kind)}
+  shock(s,off=0,at){
+    const Y=at?at.y:this.y,dx=Math.sin(this.aim??this.yaw)*off,dz=Math.cos(this.aim??this.yaw)*off;
+    let x=at?at.x:this.x+dx,z=at?at.z:this.z+dz;
+    // A long weapon can put the centre of the wave beyond a shut gate. Stop at the
+    // near face. A separate ground effect (lightning, for instance) starts where it fell.
+    if(!at&&off&&G.barred(this,x,z,Y,.5)){
+      let lo=0,hi=1;
+      for(let i=0;i<8;i++){const t=(lo+hi)*.5;if(G.barred(this,this.x+t*dx,this.z+t*dz,Y,.5))hi=t;else lo=t}
+      x=this.x+dx*lo;z=this.z+dz*lo
+    }
+    const g=hue(this,this.glow);G.ringFx(x,Y,z,.4,s.r,s.r/(s.sp||14)*1.25,g,s.r*.14+.25);if((off||at)&&(this.boss||s.r>2.4))G.crack(x,Y,z,Math.min(4.2,s.r*.62),g);G.light(x,Y+1,z,g,Math.min(11,s.r*1.1+2),.35,1.2);G.dust(x,Y,z,Math.min(16,4+s.r*1.5|0),s.r*1.1,.8);if(s.d)G.shocks.push({x,y:Y,z,r:.4,R:s.r,sp:s.sp||14,d:s.d,p:s.p||20,by:this,source:this.lm,hit:s.hit||new Set(s.not?[s.not]:[])});G.sfx&&G.sfx.boom(this,s.r,s.mute)}
+  shoot(p,vi){const grp=p.n>1?new Set():null;const sx=this.x+Math.sin(this.aim)*SHOT_OFFSET*this.s,sz=this.z+Math.cos(this.aim)*SHOT_OFFSET*this.s,sy=shotY(this);let vy=0;const tg=this.tg;if(tg&&!p.radial){const d=hyp(tg.x-sx,tg.z-sz);vy=clamp((tg.y+1-sy)/Math.max(d,1)*p.sp,-9,9)}for(let i=0;i<p.n;i++){const a=p.radial?this.aim+i/p.n*TAU+vi*.31:this.aim+(p.n>1?(i/(p.n-1)-.5)*(p.spread||0)*2:0)+(p.vol?(vi-1)*.12:0);G.shots.push({x:sx,y:sy,z:sz,vx:Math.sin(a)*p.sp,vy,vz:Math.cos(a)*p.sp,t:p.ttl,d:p.d,r:p.r,p:p.p,h:p.h,tg:p.h?tg:null,by:this,source:this.lm,kind:p.kind,hit:new Set(),a,g:grp})}G.sfx&&G.sfx.shot(this,p.kind)}
   pose(dt){const f=G.focus,fd=f?hyp(this.x-f.x,this.z-f.z):0;this.vis=!this.gone&&!this.hide&&fd<52;
     // someone standing about, well away and out of the picture: no pose, no triangles
     if(this.vis&&fd>15&&!this.isP&&!this.boss&&this.state==='free'&&G.mode==='game'&&!G.cine()&&!G.seen(this.x,this.y+1,this.z,3.2*Math.max(1,this.s||1)+fd*.05))this.vis=false;this.mesh.visible=this.vis;if(this.ghost)this.ghost.visible=this.vis&&!this.dead&&G.mode==='game'&&this.state!=='blink'&&!(G.run&&G.run.riding);if(this.cape)this.cape.mesh.visible=this.vis&&!this.noCape&&this.own.uDis.value<.4;this.rig.eyeO=this.eyeO;if(this.id==='guard')this.rig.umT=this.umb>0||S0(this.state)?0:1;if(!this.vis){this.trail.m.visible=false;return}
@@ -412,14 +427,37 @@ G.QREST=P({w:[0,.05,.3],h:[0,-.62,0],hr:[0,0,0],c:[.02,.15,0],hd:[.42,.5,.1]});G
 G.shots=[];G.shocks=[];G.echoes=[];const later=[];G.after=(t,f)=>later.push({t,f});G.dropLater=()=>{later.length=0};
 G.hostile=(a,b)=>a!==b&&!b.dead&&!b.gone&&!(b.emerge>0)&&!b.still&&a.mon!==b.mon;
 const SC={ash:[1.2,1.1,1],dart:[.8,2.2,1],wave:[2.2,.5,.5],hook:[2.4,.9,.6],reed:[1.6,1.9,.8],note:[2.4,1.6,.6],gust:[2.4,1.2,.5],soul:[1.15,.85,2.2],lance:[1.35,1,2.5]};
+// The muzzle may already be partway through a shut gate. Check from the owner on
+// launch, then sweep the actual flight segment so a fast deflection can't skip a wall.
+function flyShot(s,dt){
+  const dx=s.vx*dt,dy=s.vy*dt,dz=s.vz*dt;
+  if(!s.flying){
+    s.flying=true;
+    if(G.barred(s.by,s.x,s.z,s.y))return true
+  }
+  if(G.barred(s,s.x+dx,s.z+dz,s.y+dy))return true;
+  if(s.kind!=='hook'){
+    const n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy),Math.abs(dz))/.4);
+    for(let i=1;i<n;i++){
+      const k=i/n;
+      if(G.solid(s.x+dx*k,s.y+dy*k,s.z+dz*k)){
+        s.x+=dx*k;s.y+=dy*k;s.z+=dz*k;return true
+      }
+    }
+  }
+  s.x+=dx;s.y+=dy;s.z+=dz;
+  return s.kind!=='hook'&&G.solid(s.x,s.y,s.z)
+}
 G.combatTick=function(dt){
   G.tideTick(dt);G.sunTick(dt);G.hazTick&&G.hazTick(dt);
   for(let i=later.length-1;i>=0;i--){const e=later[i];if((e.t-=dt)<=0){later.splice(i,1);e.f()}}
   for(let i=G.echoes.length-1;i>=0;i--){const e=G.echoes[i];if((e.t-=dt)<=0){if(!e.o.dead&&!e.o.gone){G.spark(e.o.x,e.o.y+1.1,e.o.z,0,0,0,.14,1.5,[.4,2,1.3],0);e.by.land(e.o,e.d,e.p,e.dx,e.dz,null,{proj:1,echo:1,quiet:1})}G.echoes.splice(i,1)}}
-  for(let i=G.shocks.length-1;i>=0;i--){const s=G.shocks[i];if(!s)continue;const r0=s.r;s.r+=s.sp*dt*(1.25-.5*s.r/s.R);for(const o of list){if(s.hit.has(o)||!G.hostile(s.by,o)||Math.abs(o.y-s.y)>1.3)continue;const dx=o.x-s.x,dz=o.z-s.z,d=hyp(dx,dz);if(d-o.r<=s.r&&d+o.r>=r0-.4){s.hit.add(o);if(o.state==='leap')continue;s.by.land(o,s.d,s.p,dx/(d||1),dz/(d||1),null,{shock:1})}}if(s.r>=s.R)G.shocks.splice(i,1)}
-  for(let i=G.shots.length-1;i>=0;i--){const s=G.shots[i];if(!s)continue;s.t-=dt;if(s.h)G.homeIn(s,dt);s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;const c=hue(s.by,SC[s.kind]);let dead=s.t<=0||G.solid(s.x,s.y,s.z)&&s.kind!=='hook';
+  // Test against the impact point, not the fighter's current position. Half a metre
+  // up keeps a closed gate solid where the stairs meet its sill.
+  for(let i=G.shocks.length-1;i>=0;i--){const s=G.shocks[i];if(!s)continue;const r0=s.r;s.r+=s.sp*dt*(1.25-.5*s.r/s.R);for(const o of list){if(s.hit.has(o)||!G.hostile(s.by,o)||Math.abs(o.y-s.y)>1.3)continue;const dx=o.x-s.x,dz=o.z-s.z,d=hyp(dx,dz);if(d-o.r<=s.r&&d+o.r>=r0-.4&&!G.barred(s,o.x,o.z,o.y,.5)){s.hit.add(o);if(o.state==='leap')continue;s.by.land(o,s.d,s.p,dx/(d||1),dz/(d||1),null,{shock:1,source:s.source})}}if(s.r>=s.R)G.shocks.splice(i,1)}
+  for(let i=G.shots.length-1;i>=0;i--){const s=G.shots[i];if(!s)continue;s.t-=dt;if(s.h)G.homeIn(s,dt);const c=hue(s.by,SC[s.kind]);let dead=flyShot(s,dt)||s.t<=0;
     if(!s.on&&G.focus&&hyp(s.x-G.focus.x,s.z-G.focus.z)<40){if(s.kind==='soul'||s.kind==='lance')G.magicShot(s,dt);else if(s.kind==='wave'){const ca=Math.cos(s.a),sa=Math.sin(s.a);for(let q=-8;q<=8;q++){const l=q*.15*s.r/1.1,b=q*q*.011,w=1-Math.abs(q)/9;G.spark(s.x+ca*l-sa*b,s.y-.1+q*.035,s.z-sa*l-ca*b,0,0,0,.06,.16+.26*w,c,0)}G.spark(s.x-Math.sin(s.a)*.3+(Math.random()-.5)*1.4*ca,s.y+(Math.random()-.5)*.5,s.z-Math.cos(s.a)*.3-(Math.random()-.5)*1.4*sa,0,.2,0,.3,.13,c,3)}else if(s.kind==='gust'){for(let q=-2;q<=2;q++)G.spark(s.x+Math.cos(s.a)*q*(s.kind==='gust'?.28:.42),s.y-.3+Math.random()*.6,s.z-Math.sin(s.a)*q*(s.kind==='gust'?.28:.42),0,0,0,.16,.5,c,0)}else{G.spark(s.x,s.y,s.z,0,0,0,.09,s.kind==='note'?.95:.6,c,s.kind==='note'?2:0);G.spark(s.x-s.vx*.012,s.y,s.z-s.vz*.012,0,0,0,.2,.26,c,0)}if(s.kind==='hook'){for(let q=1;q<14;q++){const b=s.by;G.spark(lerp(b.x,s.x,q/14),lerp(b.y+1.1,s.y,q/14),lerp(b.z,s.z,q/14),0,0,0,.05,.14,c,0)}}G.light(s.x,s.y,s.z,c,3.2,0,.5)}
-    if(!dead)for(const o of list){if(s.hit.has(o)||!G.hostile(s.by,o)||Math.abs(o.y+1-s.y)>1.7*Math.max(1,o.s*.8))continue;const O=o.hull?o.hull(s.x,s.z):o,dx=O.x-s.x,dz=O.z-s.z;if(hyp(dx,dz)>s.r+o.r)continue;s.hit.add(o);const l=hyp(s.vx,s.vz)||1;const r=s.by.land(o,s.d*(s.kind==='wave'&&s.g&&s.g.has(o)?.4:1),s.p??(s.kind==='hook'?16:s.kind==='gust'?26:s.d*.9),s.vx/l,s.vz/l,null,{proj:1});if(r===1&&s.kind==='reed'&&o.isP){o.kx=s.vx/l*5.2;o.kz=s.vz/l*5.2}/* a dart that finds you shoves you along */if(s.g)s.g.add(o);if(s.kind==='ash'&&r===1&&o.isP){o.ash=7;G.burst(o.x,o.y+1.1,o.z,26,3,[.36,.34,.32],{life:.9,size:.22,kind:1,a:.8})}
+    if(!dead)for(const o of list){if(s.hit.has(o)||!G.hostile(s.by,o)||!shotFits(o,s.y))continue;const O=o.hull?o.hull(s.x,s.z):o,dx=O.x-s.x,dz=O.z-s.z;if(hyp(dx,dz)>s.r+o.r||G.barred(s,O.x,O.z,o.y+1)||s.kind==='hook'&&G.covered(s.by,o,O))continue;s.hit.add(o);const l=hyp(s.vx,s.vz)||1;const r=s.by.land(o,s.d*(s.kind==='wave'&&s.g&&s.g.has(o)?.4:1),s.p??(s.kind==='hook'?16:s.kind==='gust'?26:s.d*.9),s.vx/l,s.vz/l,null,{proj:1,source:s.source});if(r===1&&s.kind==='reed'&&o.isP){o.kx=s.vx/l*5.2;o.kz=s.vz/l*5.2}/* a dart that finds you shoves you along */if(s.g)s.g.add(o);if(s.kind==='ash'&&r===1&&o.isP){o.ash=7;G.burst(o.x,o.y+1.1,o.z,26,3,[.36,.34,.32],{life:.9,size:.22,kind:1,a:.8})}
       if(s.on&&r!==2){s.on(o,r);dead=true;break}
       if(r===3){const b=s.by,a=Math.atan2(b.x-s.x,b.z-s.z);s.by=o;s.vx=Math.sin(a)*l*1.6;s.vz=Math.cos(a)*l*1.6;s.vy=(b.y+1-s.y)/Math.max(1,hyp(b.x-s.x,b.z-s.z))*l*1.6;s.d*=2.6;s.t=1.4;s.a=a;s.hit.clear();s.hit.add(o);break}
       if(s.kind==='hook'&&(r===1)){const b=s.by,a=Math.atan2(o.x-b.x,o.z-b.z),D=hyp(o.x-b.x,o.z-b.z);b.bkT=0;b.cnt=.9;if(b.tier>1&&!o.dead){o.hurt(16+Math.min(34,o.hpM*.022),0,b,0,0,{quiet:1,shock:1});G.burst(o.x,o.y+1.1,o.z,24,6,[1.6,.12,.1],{life:.6,size:.13,g:9})}if(!o.dead&&!o.boss&&o.state==='atk'&&G.grade(o.mv)===2&&o.t<o.wt+o.mv.ac/o.sp){/* nothing in it for a line to hold on to, and she is not drawn into it either */if(b.isP)G.ui.word('缠不住')}else if(!o.dead&&!o.boss&&o.id!=='drum'){const tx=b.x+Math.sin(a)*1.5,tz=b.z+Math.cos(a)*1.5,g=G.ground(tx,tz,b.y,1,1);if(g!==null){o.jump({x:tx,y:g,z:tz,T:.22})}}else if(!o.dead&&D>o.r+2){for(let d=D-o.r-1.1;d>1;d-=.4){const tx=b.x+Math.sin(a)*d,tz=b.z+Math.cos(a)*d,g=G.ground(tx,tz,b.y,1.4,1.4);if(g!==null&&!G.blocked(tx,tz,g)){b.jump({x:tx,y:g,z:tz,T:.2+d*.012});b.inv=.35;break}}}}

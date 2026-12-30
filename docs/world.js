@@ -9,7 +9,7 @@ if(worker)importScripts(...['three.js','util.js','water.js','kit.js','hub_map.js
 const T=THREE;
 G.CITIES=G.CITIES||{};G.CITIES.que={n:'阕城'};
 // one city is laid at a time. everything below is made anew for it and hangs on G
-const LAID={},KEYS=['AREAS','floors','inF','yF','ground','floorsAt','obs','addOb','blocked','barred','walk','arcY','leapOK','findLeap','drafts','bells','HUB','winds','doors','gate','basket','bossSpots','buildNav','nav','nearNode','path','terrain','buildWorld','wasFloor'];
+const LAID={},KEYS=['AREAS','floors','inF','yF','ground','floorsAt','obs','addOb','tempOb','blocked','barred','covered','walk','arcY','leapOK','findLeap','drafts','bells','HUB','winds','doors','gate','basket','bossSpots','buildNav','nav','nearNode','path','terrain','buildWorld','wasFloor'];
 G.layCity=id=>{if(G.city&&LAID[G.city])for(const k of KEYS)LAID[G.city][k]=G[k];G.city=id;if(LAID[id])Object.assign(G,LAID[id]);else{LAID[id]={};lay(id,G.CITIES[id])}};
 const lay=(id,C)=>{const Q=id==='que';
 const S0=0xa89f8f,S1=0x8d8a8c,SL=0x656b84,DK=0x4b5068,BONE=0xc6bca8,WOOD=0x74594a,BRASS=0xb89252,VERD=0x5f8f80,RED=0x7a4438,TILE=0x46536f,TILE2=0x74485a,TILE3=0x4d7a72,GLOW=0xffa24a,ICE=0x8fd0ff;
@@ -72,11 +72,44 @@ for(let i=D.length;i--;)if(D[i].hid)D.splice(i,1);
 G.ground=(x,z,y,up=.75,dn=.75)=>{let b=null;for(const f of near(x,z))if(inF(f,x,z)){const h=yF(f,x,z);if(h<=y+up&&h>=y-dn&&(b===null||h>b)){b=h;G.gF=f}}return b};
 G.floorsAt=(x,z)=>near(x,z).filter(f=>inF(f,x,z));
 // round obstacles
-const OB=G.obs=[],obc=new Map(),unOb=()=>{OB.length=0;obc.clear()};G.addOb=(x,y,z,r,h=3)=>{const o={x,y,z,r,h},q=Math.max(r,.7)+1;/* one that starts switched off (r<0) still needs its place in the grid */OB.push(o);for(let a=Math.floor((x-q)/CS);a<=Math.floor((x+q)/CS);a++)for(let b=Math.floor((z-q)/CS);b<=Math.floor((z+q)/CS);b++){const k=a*1000+b;(obc.get(k)||obc.set(k,[]).get(k)).push(o)}return o};
+const OB=G.obs=[],obc=new Map(),unOb=()=>{OB.length=0;obc.clear()};G.addOb=(x,y,z,r,h=3,slots)=>{const o={x,y,z,r,h},q=Math.max(r,.7)+1;/* one that starts switched off (r<0) still needs its place in the grid */OB.push(o);for(let a=Math.floor((x-q)/CS);a<=Math.floor((x+q)/CS);a++)for(let b=Math.floor((z-q)/CS);b<=Math.floor((z+q)/CS);b++){const k=a*1000+b,L=obc.get(k)||obc.set(k,[]).get(k);L.push(o);if(slots)slots.push(L)}return o};
+// People come and go. Keep the city and its exact buckets so a late removal can't touch a different city's index.
+G.tempOb=(x,y,z,r,h)=>{
+  const slots=[OB],o=G.addOb(x,y,z,r,h,slots);
+  return ()=>{for(const L of slots){const i=L.lastIndexOf(o);if(i>=0)L.splice(i,1)}slots.length=0}
+};
 // e: whoever is walking. of all he touches, the bar he is walking into counts first, and a bar is never thinner than a body: a dodge does not slip past a barred door
 G.blocked=(x,z,y,r=.35,e)=>{const L=obc.get(Math.floor(x/CS)*1000+Math.floor(z/CS));let q=null;if(L)for(const o of L)if(o.r>0&&y<o.y+o.h&&y>o.y-1){const d=(x-o.x)**2+(z-o.z)**2;if(d>=(o.r+(o.bar&&r<.38?.38:r))**2)continue;if(!e||o.bar&&d<(e.x-o.x)**2+(e.z-o.z)**2)return o;q=q||o}return q};
-// a barred door or a curtain hangs across the straight line from e to there
-G.barred=(e,x,z)=>{const X=x-e.x,Z=z-e.z,l=X*X+Z*Z||1;return OB.some(o=>{if(!o.bar||o.r<=0||e.y>=o.y+o.h||e.y<=o.y-1)return false;const t=clamp(((o.x-e.x)*X+(o.z-e.z)*Z)/l);return(e.x+X*t-o.x)**2+(e.z+Z*t-o.z)**2<(o.r+.1)**2})};
+// A gate or wind curtain has no gaps. For a body-height attack also check substantial
+// cover, leaving room to reach past a post. All lookups use the live obstacle radii.
+G.barred=(a,x,z,y=a.y,lift=0)=>across(a.x,a.y+lift,a.z,x,y+lift,z);
+G.covered=(a,b,point=b)=>across(a.x,a.y+1.15,a.z,point.x,b.y+1.15,point.z,a.r||.4,b.r||.4);
+function across(ax,ay,az,bx,by,bz,ar=0,br=0){
+  const dx=bx-ax,dz=bz-az,ll=dx*dx+dz*dz;
+  if(!ll&&ar)return false;
+  // Buckets reach at least 1 m beyond an obstacle. Sample every 2 m and test
+  // the full segment in each bucket, including both ends for shots and blinks.
+  const n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))*.5));
+  let last;
+  for(let i=0;i<n;i++){
+    const u=(i+.5)/n,key=Math.floor((ax+dx*u)/CS)*1000+Math.floor((az+dz*u)/CS);
+    if(key===last)continue;last=key;
+    const L=obc.get(key);if(!L)continue;
+    for(const o of L){
+      if(o.r<=0||!o.bar&&(!ar||o.r<.32||o.h<1.8))continue;
+      const x=o.x-ax,z=o.z-az,t=clamp((x*dx+z*dz)/(ll||1));
+      if(ar&&(t<=0||t>=1))continue;
+      const y=lerp(ay,by,t);
+      if(ar?y<o.y||y>o.y+o.h:y<=o.y-1||y>=o.y+o.h)continue;
+      const r=o.bar?o.r+.1:o.r-.45*lerp(ar,br,t);
+      if(r<=0||(x-t*dx)**2+(z-t*dz)**2>=r*r)continue;
+      // The giant's bell has its own impassable footprint.
+      if(!o.bar&&(x*x+z*z<o.r*o.r||(dx-x)**2+(dz-z)**2<o.r*o.r))continue;
+      return true
+    }
+  }
+  return false
+}
 // move with sliding; returns true if moved
 G.walk=(e,dx,dz,r=.35)=>{const l=hyp(dx,dz);if(l<1e-5)return false;const a=Math.atan2(dx,dz);let post=null;for(const t of[0,.35,-.35,.75,-.75,1.15,-1.15,1.45,-1.45]){const k=l*Math.cos(t),x=e.x+Math.sin(a+t)*k,z=e.z+Math.cos(a+t)*k;const y=G.ground(x,z,e.y);if(y===null)continue;const ob=G.blocked(x,z,e.y,r,e);if(ob&&(x-ob.x)**2+(z-ob.z)**2<(e.x-ob.x)**2+(e.z-ob.z)**2){if(!t)post=ob;continue}e.x=x;e.z=z;e.y=y;e.fl=G.gF;return true}
   // dead centre against a thin post every one of those steps goes a hair nearer to it: walk round it, on the side he is on already
