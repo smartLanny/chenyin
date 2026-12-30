@@ -9,7 +9,7 @@ function compare([name,pic,sweep]){
   const water=G.waterTick,old=c.right,size=s.mapSize.x,marks=[],png={};
   let count=0,underground=0,back=0;
   for(const m of G.scene.children){
-    if(m.material!==G.wMat||!Object.hasOwn(m,'onBeforeShadow'))continue;
+    if(!m.drawCity||m.material!==G.wMat)continue;
     const a=m.geometry.attributes.aN,ix=[],n=a.array,d=G.NIGHTS[0].dir;
     for(let i=3;i<n.length;i+=4)if(n[i]<0){
       ix.push(i);if(n[i-3]*d[0]+n[i-2]*d[1]+n[i-1]*d[2]<-.001)back++;

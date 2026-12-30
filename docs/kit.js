@@ -48,19 +48,19 @@ function batches(meshes){const out=[],groups=[];
       for(const h of parts){const p=h.attributes[k].array;v.set(p,i);i+=p.length}g.setAttribute(k,new T.BufferAttribute(v,a.itemSize,a.normalized))}
     g.computeBoundingSphere()}
   return out}
-// Short runs retain face order at coplanar joins. Trim invisible ends without rewriting the index.
-function cityRuns(g,src,start,end,shadow){const pos=g.attributes.position.array,parts=[],v=V3();
-  for(let i=start;i<end;){const a=i,b=new T.Box3();let stop=Math.min(i+576,end);
+// Keep the face order at coplanar joins. Skip wide gaps inside a chunk, too.
+function cityRuns(g,src,start,end,shadow){const pos=g.attributes.position.array,wind=g.attributes.aL.array,parts=[],v=V3(),b=new T.Box3();
+  for(let i=start;i<end;){const a=i,stop=Math.min(i+384,end);let sway=0;b.makeEmpty();
     for(;i<stop;i++){const k=src[i]*3;v.fromArray(pos,k);
-      if(i>=a+96&&i%3===0&&(v.x>b.max.x+5||v.x<b.min.x-5||v.y>b.max.y+5||v.y<b.min.y-5||v.z>b.max.z+5||v.z<b.min.z-5))break;
+      if(i>=a+48&&i%3===0&&(v.x>b.max.x+4||v.x<b.min.x-4||v.y>b.max.y+4||v.y<b.min.y-4||v.z>b.max.z+4||v.z<b.min.z-4))break;
+      if(!shadow)sway=Math.max(sway,wind[src[i]*4+3]);
       b.expandByPoint(v)}
-    parts.push({b:b.expandByScalar(shadow?.01:.33),a,i})}
-  const hit=(p,fr)=>fr.intersectsBox(p.b)&&(!shadow||reaches(p.b));
-  return fr=>{if(!fr){g.setDrawRange(start,end-start);return}
-    let l=0,r=parts.length-1;while(l<=r&&!hit(parts[l],fr))l++;while(r>l&&!hit(parts[r],fr))r--;
-    if(l<=r)g.setDrawRange(parts[l].a,parts[r].i-parts[l].a);else g.setDrawRange(start,0)}}
-function reaches(b){const a=b.min,c=b.max;for(let i=0;i<planes;i++){const p=clip[i],n=p.normal;
-  if((n.x>0?c.x:a.x)*n.x+(n.y>0?c.y:a.y)*n.y+(n.z>0?c.z:a.z)*n.z+p.constant<0)return false}return true}
+    b.expandByScalar(.01);if(sway)b.expandByVector(v.set(.12,0,.29).multiplyScalar(sway/255));
+    // Six bounds and two index offsets. A whole chunk has far fewer than 2^24 indices.
+    parts.push(b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z,a,i)}
+  return new Float32Array(parts)}
+function intersects(b,i,fr,count){for(let j=0;j<count;j++){const p=fr[j],n=p.normal;
+  if(b[i+(n.x>0?3:0)]*n.x+b[i+(n.y>0?4:1)]*n.y+b[i+(n.z>0?5:2)]*n.z+p.constant<0)return false}return true}
 // Depth uses the original, unswayed positions. Only reject definite back faces.
 function sunIndex(me,dir){const g=me.geometry,p=g.attributes.position.array,ix=g.index.array,n=ix.length,a=new ix.constructor(n);let m=0;
   for(let i=0;i<n;i+=3){const j=ix[i]*3,k=ix[i+1]*3,l=ix[i+2]*3;
@@ -71,8 +71,27 @@ function sunIndex(me,dir){const g=me.geometry,p=g.attributes.position.array,ix=g
   const all=new ix.constructor(n+m);all.set(ix);all.set(a.subarray(0,m),n);
   g.setIndex(new T.BufferAttribute(all,1));g.setDrawRange(0,n);
   const main=cityRuns(g,all,0,n,false),sun=cityRuns(g,all,n,n+m,true);
-  me.onBeforeShadow=(r,o,c,s,g,mat)=>{if(s===G.sun.shadow.camera&&mat.side===T.FrontSide&&dir.equals(G.sunDir))sun(G.sun.shadow.getFrustum());else main(null)};
-  me.onAfterShadow=()=>g.setDrawRange(0,n);me.onBeforeRender=()=>main(swept?view:null)}
+  // Keep short gaps in the same draw. Only spans near the lens or a target need the cutout shader.
+  me.drawCity=(r,c,s,mat,draw,solid,cut)=>{
+    const eye=c===G.cam;
+    if(eye?!swept:mat.side!==T.FrontSide||!dir.equals(G.sunDir))return draw.call(r,c,s,g,mat,me,null);
+    const fr=(eye?view:G.sun.shadow.getFrustum()).planes,b=eye?main:sun;
+    let start=0,end=0,near=false;
+    try{for(let i=0;i<b.length;i+=8){
+      if(!intersects(b,i,fr,6)||(!eye&&!intersects(b,i,clip,planes)))continue;
+      if(!end||b[i+6]-end>=3*1800){
+        if(end){g.setDrawRange(start,end-start);draw.call(r,c,s,g,near?mat:solid,me,null)}
+        start=b[i+6];near=!solid}
+      end=b[i+7];
+      if(!near&&cut&&b[i+4]>=cut.min.y){
+        if(b[i]<=cut.max.x&&b[i+3]>=cut.min.x&&b[i+1]<=cut.max.y&&b[i+2]<=cut.max.z&&b[i+5]>=cut.min.z)near=true;
+        // Only geometry outside the ring and facing the camera can fade at the edge of an arena.
+        const a=cut.arena;
+        if(a&&!near){
+          const x=b[i]-a.x,z=b[i+2]-a.y,X=b[i+3]-a.x,Z=b[i+5]-a.y;
+          if((cut.dx>0?X:x)*cut.dx+(cut.dz>0?Z:z)*cut.dz>0&&Math.max(x*x,X*X)+Math.max(z*z,Z*Z)>=a.z*a.z)near=true}}}
+      if(end){g.setDrawRange(start,end-start);draw.call(r,c,s,g,near?mat:solid,me,null)}
+    }finally{g.setDrawRange(0,n)}}}
 // Voxel occupancy, one bit per 0.5 m cell.
 const VX={x0:-76,y0:-14,z0:-172,nx:336,ny:150,nz:544,s:.5};VX.reset=nz=>{VX.nz=nz;VX.d=new Uint8Array(Math.ceil(VX.nx*VX.ny*nz/8))};VX.reset(VX.nz);G.VX=VX;
 G.solid=(x,y,z)=>{const i=(x-VX.x0)*2|0,j=(y-VX.y0)*2|0,k=(z-VX.z0)*2|0;if(i<0||j<0||k<0||i>=VX.nx||j>=VX.ny||k>=VX.nz)return 0;const q=(j*VX.nz+k)*VX.nx+i;return VX.d[q>>3]>>(q&7)&1};

@@ -3,8 +3,6 @@ const {start}=require('./n'),fs=require('node:fs'),path=require('node:path'),ass
 
 function inspect(){
   const world=G.scene.children.filter(o=>!o.matrixAutoUpdate&&o.material===G.wMat);
-  // A shadow or colour pass can have left the index cut to the last view.
-  for(const m of world)m.onAfterShadow();
   const cast=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
   function ray(x,y,z,d=down){
     cast.set(new THREE.Vector3(x,y,z),d);cast.far=1;

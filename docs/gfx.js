@@ -36,9 +36,22 @@ const U=G.U={uDepth:{value:null},uN:{value:null},uStar:{value:null},uT:{value:0}
 
 // one definition of the Hush colour, shared by the sea plane and everything sinking into it
 const HUSH=`vec3 hush(vec2 xz,float D,vec3 F,vec3 S,float t,sampler2D n,float rp){float a=texture2D(n,xz*.012+vec2(t*.006,-t*.003)).r,b=texture2D(n,xz*.031+a*.12-vec2(t*.007,t*.002)).r;float h=a*.62+b*.38;vec3 c=mix(F*.66,F*1.12+S*.035,smoothstep(.25,.72,h));vec2 q=xz*vec2(.021,.034);float w=texture2D(n,q+vec2(b*.05+t*.0035,-t*.002)).g*6.+a*2.2;float e=abs(fract(w)-.5),fw=fwidth(w)+.0001;float l=(1.-smoothstep(.035+fw*.5,.06+fw*1.5,e))*clamp(1.4-fw*3.5,0.,1.)*smoothstep(.36,.58,b+.08*sin(w*3.))*rp;c+=(F*.75+vec3(.030,.026,.018))*l*exp(-D*.018);return mix(c,F,1.-exp(-max(0.,D-40.)*.012));}`;
+// A pixel centre can lie outside a thin stair. Sample cutouts and shadows inside the covered area,
+// but keep the centre for texture gradients so an occluding figure cannot change the stone grain.
+const shadowPars=stage=>`
+#if !defined(SKIN)&&!defined(CAPE)
+#define CITY_SAMPLE centroid
+#ifndef SOLID
+centroid varying vec3 vClip;
+#endif
+#else
+#define CITY_SAMPLE
+#define vClip vW
+#endif
+${T.ShaderChunk['shadowmap_pars_'+stage].replace('varying vec4 vDirectionalShadowCoord','CITY_SAMPLE varying vec4 vDirectionalShadowCoord')}`;
 const VS=`
 #include <common>
-#include <shadowmap_pars_vertex>
+${shadowPars('vertex')}
 attribute vec4 aN; attribute vec4 aC; attribute vec4 aL;
 #ifdef RAG
 attribute vec3 aT; varying vec3 vT;
@@ -71,6 +84,9 @@ void main(){
   #ifndef SKIN
   vP=vW;
   #ifndef CAPE
+  #ifndef SOLID
+  vClip=vW;
+  #endif
   // The baked direction only holds at night. Retire it as the sun moves.
   vShade=step(aN.w,-.01)*max(0.,.91-uSunK*1.82);
   vL.a=abs(aN.w);
@@ -95,7 +111,7 @@ const FS=HUSH+`
 #include <common>
 #include <packing>
 #include <lights_pars_begin>
-#include <shadowmap_pars_fragment>
+${shadowPars('fragment')}
 #ifdef FADE
 uniform float uFade;
 #endif
@@ -179,17 +195,17 @@ ${G.ragCut}
   #else
   float lowY=uLow;
   #endif
-  if(uCut>0. && vW.y>uPl.y+lowY){
+  if(uCut>0. && vClip.y>uPl.y+lowY){
     #ifndef WORN /* a curtain between the lens and you goes see-through; what somebody wears does not, unless the lens is right behind it */
-    vec3 L=uCam-uPl; float l=length(L); L/=l; vec3 q=vW-uPl; float t=dot(q,L); if(t>.7&&t<l){ float r=length(q-L*t); cov=smoothstep(.55,1.5,r); }
+    vec3 L=uCam-uPl; float l=length(L); L/=l; vec3 q=vClip-uPl; float t=dot(q,L); if(t>.7&&t<l){ float r=length(q-L*t); cov=smoothstep(.55,1.5,r); }
     #ifndef QUILT
-    if(uTg.w>.1){ vec3 M=uCam-uTg.xyz; float m=length(M); M/=m; vec3 g=vW-uTg.xyz; float u=dot(g,M); if(u>uTg.w*.8&&u<m) cov=min(cov,smoothstep(uTg.w*.6,uTg.w*1.15,length(g-M*u))); }
+    if(uTg.w>.1){ vec3 M=uCam-uTg.xyz; float m=length(M); M/=m; vec3 g=vClip-uTg.xyz; float u=dot(g,M); if(u>uTg.w*.8&&u<m) cov=min(cov,smoothstep(uTg.w*.6,uTg.w*1.15,length(g-M*u))); }
     #endif
-    if(uAr.w>.01){ vec2 a=vW.xz-uAr.xy,b=uCam.xz-uAr.xy; float r=length(a),s=dot(a,b)/(r*length(b)+.01);
-      /* what only stands before the ground outside the ring stays: follow the sight line down to the floor of the ring */ float h=uCam.y-vW.y; vec2 f=b+(vW.xz-uCam.xz)*(uCam.y-uPl.y)/max(h,.01); float o=h>.3&&dot(f,b)>0.?smoothstep(uAr.z+.3,uAr.z+1.5,length(f)):0.;
+    if(uAr.w>.01){ vec2 a=vClip.xz-uAr.xy,b=uCam.xz-uAr.xy; float r=length(a),s=dot(a,b)/(r*length(b)+.01);
+      /* what only stands before the ground outside the ring stays: follow the sight line down to the floor of the ring */ float h=uCam.y-vClip.y; vec2 f=b+(vClip.xz-uCam.xz)*(uCam.y-uPl.y)/max(h,.01); float o=h>.3&&dot(f,b)>0.?smoothstep(uAr.z+.3,uAr.z+1.5,length(f)):0.;
       cov=min(cov,1.-uAr.w*(1.-o)*step(uAr.z,r)*smoothstep(.12,.42,s)); }
     #endif
-    if(D<2.4) cov=min(cov,smoothstep(.9,2.2,D));
+    float d=distance(uCam,vClip); if(d<2.4) cov=min(cov,smoothstep(.9,2.2,d));
     if(cov<.99){ cov+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uTa.y,vec2(.06711056,.00583715))))-.5)*.16; if(cov<.06) discard; cov=min(cov,.9); } }
   #elif defined(FADE)
   cov=mix(1.,uFade,smoothstep(.45,.9,vW.y-uPl.y)); cov+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uTa.y,vec2(.06711056,.00583715))))-.5)*.16*step(cov,.99); if(cov<.06) discard; if(cov<.99) cov=min(cov,.9);
@@ -490,42 +506,24 @@ function skinBounds(m){
   const s=m.boundingSphere||(m.boundingSphere=new T.Sphere());bb.getBoundingSphere(s);s.radius+=.11;m.frustumCulled=true;
 }
 
-// Trim only the ends of an indexed static chunk. The light and the eye have different frusta.
+// Only city geometry close to a sight line needs to be cut away. The rest can write depth early.
 function trimChunks(r){
-  const ranges=new WeakMap(),tmp=new T.Vector3(),step=512*3,draw=r.renderBufferDirect;
-  const view=new T.Frustum(),light=new T.Frustum(),vp=new T.Matrix4(),pad=new T.Vector3(.13,.01,.30);
-  function bounds(o,g,p,I){
-    const b=[],a=I.array;for(let i=0;i<a.length;i+=step){
-      const q=new T.Box3(),end=Math.min(i+step,a.length);
-      for(let j=i;j<end;j++)q.expandByPoint(tmp.fromBufferAttribute(p,a[j]));
-      b.push(q.expandByVector(pad).applyMatrix4(o.matrixWorld));
-    }
-    ranges.set(o,{p,I,pv:p.version,iv:I.version,m:o.matrixWorld.clone(),b});return b;
-  }
-  // Only geometry close to the two sight lines can be cut away. Other chunks can write depth early.
-  const solid=G.worldMat(),cut=new T.Box3(),target=new T.Vector3(),ball=new T.Sphere();solid.defines.SOLID=1;solid.alphaToCoverage=false;
-  let seen=false,lit=false;
+  const draw=r.renderBufferDirect,solid=G.worldMat(),cut=new T.Box3(),target=new T.Vector3();
+  solid.defines.SOLID=1;
   r.renderBufferDirect=function(c,s,g,m,o,k){
-    if((o.material!==G.wMat&&o.material!==G.cMat)||o.matrixAutoUpdate||k||!g.index||Math.abs(U.uWind.value)>1)return draw.call(r,c,s,g,m,o,k);
-    const eye=c===G.cam;if(!eye&&c!==G.sun.shadow.camera)return draw.call(r,c,s,g,m,o,k);
-    // City batches can supply their own ranges for the eye and the sun.
-    if(g.drawRange.start||g.drawRange.count!==Infinity){
-      if(eye&&m===G.wMat&&U.uAr.value.w<=.01&&g.boundingSphere){ball.copy(g.boundingSphere);ball.radius+=.33;if(U.uCut.value<=0||!cut.intersectsSphere(ball.applyMatrix4(o.matrixWorld)))m=solid}
+    if(!g.drawRange.count)return;
+    if(!o.drawCity||o.matrixAutoUpdate||k||!g.index||Math.abs(U.uWind.value)>1||c!==G.cam&&c!==G.sun.shadow.camera)
       return draw.call(r,c,s,g,m,o,k);
-    }
-    const fr=eye?view:light;
-    if(eye?!seen:!lit){fr.setFromProjectionMatrix(vp.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));if(eye)seen=true;else lit=true}
-    const a=ranges.get(o),p=g.attributes.position,I=g.index,b=a&&a.p===p&&a.I===I&&a.pv===p.version&&a.iv===I.version&&a.m.equals(o.matrixWorld)?a.b:bounds(o,g,p,I);
-    let i=0,j=b.length-1;while(i<=j&&!fr.intersectsBox(b[i]))i++;if(i>j)return;while(j>i&&!fr.intersectsBox(b[j]))j--;
-    if(eye&&m===G.wMat&&U.uAr.value.w<=.01){
-      let h=i;if(U.uCut.value>0.)while(h<=j&&!cut.intersectsBox(b[h]))h++;if(U.uCut.value<=0||h>j)m=solid;
-    }
-    g.setDrawRange(i*step,(j+1-i)*step);try{draw.call(r,c,s,g,m,o,k)}finally{g.setDrawRange(0,Infinity)}
+    const plain=c===G.cam&&m===G.wMat;
+    return o.drawCity(r,c,s,m,draw,plain?solid:null,U.uCut.value>0?cut:null);
   };
   return ()=>{
-    seen=lit=false;const t=U.uTg.value;
+    const t=U.uTg.value,a=U.uAr.value;
+    cut.arena=a.w>.01?a:null;cut.dx=U.uCam.value.x-a.x;cut.dz=U.uCam.value.z-a.y;
     cut.makeEmpty().expandByPoint(U.uCam.value).expandByPoint(U.uPl.value);if(t.w>.1)cut.expandByPoint(target.copy(t));
-    cut.expandByScalar(Math.max(2.41,t.w*1.15+.01));cut.min.y=Math.max(cut.min.y,U.uPl.value.y+U.uLow.value-.01);
+    cut.expandByScalar(Math.max(2.41,t.w*1.15+.01));
+    // Keep low slopes in the arena test too. A sample near a steep edge can interpolate above it.
+    cut.min.y=cut.arena?-Infinity:Math.max(cut.min.y,U.uPl.value.y+U.uLow.value-.01);
   };
 }
 
