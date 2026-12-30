@@ -239,7 +239,7 @@ G.MINDS.su=class{
   landed(m){}
 };
 // ---------- where they are
-G.BOSSES.robe={id:'robe',ord:5,k:'su',x:25,y:18,z:-55.7,yaw:0,c:[25,-54.5],in:[25,18,-46.4,PI],curse:'thread',line:'一百个人的衣裳，缝成了一件',n:'百衣',nd:'百衣和素',word:'她把线咬断了',down:'线断了',rem:[25,18,-54.5],lazy:1,view:'robe',cut:[25,-54.5,12.9],
+G.BOSSES.robe={id:'robe',ord:5,k:'su',x:25,y:18,z:-55.7,yaw:0,c:[25,-54.5],in:[25,18,-46.4,PI],curse:'thread',line:'一百个人的衣裳，缝成了一件',n:'百衣',nd:'百衣和素',word:'她把线咬断了',down:'线断了',rem:[25,18,-54.5],lazy:1,view:'robe',cut:[25,-54.5,12.9,1,1], // the west gallery is already cut out along the line of sight
   due:(M,p)=>hyp(p.x-25,p.z+53)<46&&p.y>9};
 G.CURSES.thread={n:'牵线',c:[1.9,.3,.14],from:'素',up:'同一个敌人连打三下，第三下把他拽到你面前，黄条多掉一截',down:'闪避和翻滚以后，体力晚半秒才恢复',line:'线头还在你手上。另一头是谁，她没有说。'};
 // three blows on one enemy: the thread is through, and it comes to you
