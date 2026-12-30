@@ -78,6 +78,39 @@ const VX={x0:-76,y0:-14,z0:-172,nx:336,ny:150,nz:544,s:.5};VX.reset=nz=>{VX.nz=n
 G.solid=(x,y,z)=>{const i=(x-VX.x0)*2|0,j=(y-VX.y0)*2|0,k=(z-VX.z0)*2|0;if(i<0||j<0||k<0||i>=VX.nx||j>=VX.ny||k>=VX.nz)return 0;const q=(j*VX.nz+k)*VX.nx+i;return VX.d[q>>3]>>(q&7)&1};
 const setv=(i,j,k)=>{if(i>=0&&j>=0&&k>=0&&i<VX.nx&&j<VX.ny&&k<VX.nz){const q=(j*VX.nz+k)*VX.nx+i;VX.d[q>>3]|=1<<(q&7)}};
 
+// Project along the sunlight. Each 25 cm cell stores the top height in 1/256 m.
+// A scratch array covers both playable areas and is discarded after the bake.
+function roofLight(buffers,dir){
+  const DX=-dir[0]/dir[1],DZ=-dir[2]/dir[1],R=4,X=96,Y=20,Z=248,W=264*R,H=460*R;
+  const top=new Uint16Array(W*H);
+  for(const b of buffers){
+    if(b.two||b.layered==='den')continue;
+    const p=b.p,ix=b.ix instanceof Faces?b.ix.view():b.ix;
+    for(let k=0;k<ix.length;k+=3){
+      const i=ix[k]*3,j=ix[k+1]*3,l=ix[k+2]*3;
+      const h0=p[i+1],h1=p[j+1],h2=p[l+1];
+      const u=(p[i]+h0*DX+X)*R,v=(p[i+2]+h0*DZ+Z)*R;
+      const x=(p[j]+h1*DX+X)*R,z=(p[j+2]+h1*DZ+Z)*R,y=(p[l]+h2*DX+X)*R,t=(p[l+2]+h2*DZ+Z)*R;
+      const ex=x-u,ez=z-v,bx=y-u,bz=t-v,A=bx*ez-ex*bz;
+      if(A<.3)continue;
+      const x0=Math.max(0,Math.ceil(Math.min(u,x,y))),x1=Math.min(W-1,Math.max(u,x,y));
+      const z0=Math.max(0,Math.ceil(Math.min(v,z,t))),z1=Math.min(H-1,Math.max(v,z,t));
+      const dy=(h1-h0)/A,dz=(h2-h0)/A;
+      for(let q=z0;q<=z1;q++){
+        let px=(q-v)*bx-(x0-u)*bz,pz=(x0-u)*ez-(q-v)*ex;
+        for(let r=x0;r<=x1;r++,px-=bz,pz+=ez)if(px>=0&&pz>=0&&px+pz<=A){
+          const h=(h0+dy*px+dz*pz+Y)*256,at=q*W+r;
+          if(h>top[at])top[at]=h;
+        }
+      }
+    }
+  }
+  return (x,y,z)=>{
+    const u=Math.round((x+y*DX+X)*R),v=Math.round((z+y*DZ+Z)*R);
+    // Allow for the slope across a cell so pitched roofs do not shade themselves.
+    return y>=-Y&&u>=0&&u<W&&v>=0&&v<H&&top[v*W+u]>(y+Y+.38)*256;
+  }
+}
 class Kit{
   constructor(){this.ch=new Map();this.m=new T.Matrix4();this.st=[];this.rnd=RNG(77);this.lamps=[];this.single=null;this.sub=1.7;this.ry=0;this.o=[0,0,0];this.vox=true}
   buf(x,z,two){if(this.single)return this.single;const k=(Math.floor(x/CH)+50)*1000+Math.floor(z/CH)+50+(two?1e6:0);let b=this.ch.get(k);if(!b){b=new Buf(256);b.ix=new Faces();b.two=two;this.ch.set(k,b)}return b}
@@ -157,9 +190,10 @@ class Kit{
     const dk=c.map(v=>v*.1);this.box(x,y+y1,z+r*.86,m*.95,r*.55,r*.3,dk,0,{vox:false});this.quad([x-m*.55,y+y1+r*.5,z+r*1.02],[x+m*.55,y+y1+r*.5,z+r*1.02],[x+m*.02,y+y1+r*3.2,z+r*1.015],[x-m*.02,y+y1+r*3.2,z+r*1.015],c.map(v=>v*1.12),mat);this.box(x,y+y1-r*.16,z+r*.9,m*1.1,r*.16,r*.34,c.map(v=>v*1.1),mat,{vox:false});
     if(vox)this.vbox(x,y,z,r*1.7,h,r*1.7);return this}
   lamp(x,y,z,c=0xffb060,i=1,r=9){const p=this.P(x,y,z);this.lamps.push({x:p[0],y:p[1],z:p[2],r,c:lin(c).map(v=>v*i)})}
-  bake(prog){ // per-vertex AO + lamps
+  bake(dir=G.NIGHTS[0].dir){ // per-vertex AO + lamps
     const dirs=[];for(let i=0;i<13;i++){const y=1-(i+.5)/13*.93,r=Math.sqrt(1-y*y),t=i*2.39996;dirs.push([Math.cos(t)*r,y,Math.sin(t)*r])}
     const A=this.air||VX.d,X0=VX.x0,Y0=VX.y0,Z0=VX.z0,NX=VX.nx,NY=VX.ny,NZ=VX.nz,S=(x,y,z)=>{const i=(x-X0)*2|0,j=(y-Y0)*2|0,k=(z-Z0)*2|0;if(i<0||j<0||k<0||i>=NX||j>=NY||k>=NZ)return 0;const q=(j*NZ+k)*NX+i;return A[q>>3]>>(q&7)&1};/* air: a finer idea of what is stone, if the city has one */
+    const shade=roofLight(this.ch.values(),dir);
     const all=[...this.ch.values()];const lh=new Map();for(const l of this.lamps){for(let a=Math.floor((l.x-l.r)/12);a<=Math.floor((l.x+l.r)/12);a++)for(let b=Math.floor((l.z-l.r)/12);b<=Math.floor((l.z+l.r)/12);b++){const k=a*1000+b;(lh.get(k)||lh.set(k,[]).get(k)).push(l)}}
     // Reuse the 13 directions only for identical packed normals.
     const keys=new Int32Array(128).fill(-1),a=new Float64Array(128*39);
@@ -173,7 +207,9 @@ class Kit{
           else if(S(ox+dx*2.1,oy+dy*2.1,oz+dz*2.1))occ+=.55;else if(S(ox+dx*3.6,oy+dy*3.6,oz+dz*3.6))occ+=.35;}
         lao=clamp(1.08-occ/13*1.12,.12,1);
         ll[0]=ll[1]=ll[2]=0;const L=lh.get(Math.floor(x/12)*1000+Math.floor(z/12));if(L)for(const l of L){const dx=l.x-x,dy=l.y-y,dz=l.z-z,dd=dx*dx+dy*dy+dz*dz;if(dd<l.r*l.r){const D=Math.sqrt(dd)+.001;let at=1-dd/(l.r*l.r);at=at*at/(1+dd*.09);const n=Math.max(0,(nx*dx+ny*dy+nz*dz)/D)*.75+.25;let v=1;const st=Math.min(8,D/.6|0);for(let q=1;q<st;q++){const t=q/st*(D-.7);if(t>.5&&S(ox+dx/D*t,oy+dy/D*t,oz+dz/D*t)){v=.12;break}}for(let c=0;c<3;c++)ll[c]+=l.c[c]*at*n*v}}}
-        b.nr[i*4+3]=lao*127;for(let c=0;c<3;c++)b.l[i*4+c]=clamp(Math.sqrt(ll[c]/4))*255}};
+        // AO stays in the magnitude. Its spare sign bit holds the distant shadow, with no extra buffer.
+        const dim=!b.two&&b.layered!=='den'&&nx*dir[0]+ny*dir[1]+nz*dir[2]>0&&shade(x+nx*.13,y+ny*.13,z+nz*.13);
+        b.nr[i*4+3]=lao*(dim?-127:127);for(let c=0;c<3;c++)b.l[i*4+c]=clamp(Math.sqrt(ll[c]/4))*255}};
     let i=0;return{total:all.length,step(){if(i<all.length){one(all[i++]);return i/all.length}return 1}}}
   // Six transfers for the entire city, with no unused capacity.
   pack(){let n=0,m=0,wide=false;const chunks=[];
