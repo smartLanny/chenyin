@@ -185,12 +185,16 @@ G.adapt=ms=>{const A=AD;if(G.sv.q!==0)return;/* every frame that long: far too m
 const sx=V3(),sy=V3();
 G.frame=function(dt){let k=1;if(slowT>0){slowT-=dt;k=slowK}G.dt=dt*k;if(!G.paused){G.stepSim(dt*k);dynTick(dt*k);U.uT.value+=dt*k}else if(G.menuCam&&G.P){U.uT.value+=dt;G.P.pose(dt);for(const b of G.bells)if(hyp(b.x-G.P.x,b.z-G.P.z)<5)b.bm.visible=b.bn.visible=false}
   if(G.menuCam&&G.P&&G.P.ghost)G.P.ghost.visible=false;
-  if(G.mode==='game'&&G.P){camGame(dt);if(!G.paused)G.ui.tick(dt)}else camMenu(dt);
+  const playing=G.mode==='game'&&G.P;
+  if(playing)camGame(dt);else camMenu(dt);
+  // Project the lock and health bars through this frame's lens, before TAA jitter.
+  G.cam.updateProjectionMatrix();G.cam.updateMatrixWorld();
+  if(playing&&!G.paused)G.ui.tick(dt);
   const f=G.focus||look;if(!G.paused)G.fxTick(dt*k);
   // sun follows, snapped to shadow texels so edges do not crawl
   const s=G.sun,ext=G.mode==='title'?56:G.mode==='select'?14:24;const cam=s.shadow.camera;if(cam.right!==ext){cam.left=cam.bottom=-ext;cam.right=cam.top=ext;cam.updateProjectionMatrix()}const o=tmp.copy(look);if(G.mode==='game'){o.x-=Math.sin(cy)*8;o.z-=Math.cos(cy)*8}fwd.copy(G.sunDir);sx.set(fwd.z,0,-fwd.x).normalize();sy.crossVectors(fwd,sx);const tx=ext*2/s.shadow.mapSize.x;const a=Math.round(o.dot(sx)/tx)*tx,b=Math.round(o.dot(sy)/tx)*tx,c=o.dot(fwd);tgt.set(0,0,0).addScaledVector(sx,a).addScaledVector(sy,b).addScaledVector(fwd,c);s.target.position.copy(tgt);s.position.copy(tgt).addScaledVector(fwd,62);s.target.updateMatrixWorld();s.updateMatrixWorld();
   const fu=G.fin.uniforms,p=G.P;const ig=p&&G.mode==='game';if(ig&&p.hurtT>hv0+.05)hvK=.72;hv0=ig?p.hurtT:0;hvK*=Math.exp(-5.5*dt);/* a blow is a flash at the edge, gone before the next decision */fu.hurt.value=damp(fu.hurt.value,ig?Math.max(hvK,p.hp<p.hpM*.3&&!p.dead?.3:0):0,16,dt);fu.desat.value=damp(fu.desat.value,ig&&p.dead?.75:slowT>0&&ig?.35:.05,6,dt);fu.ab.value=damp(fu.ab.value,slowT>0&&ig?.03:0,8,dt);
-  G.cam.updateProjectionMatrix();G.cam.updateMatrixWorld();FR.setFromProjectionMatrix(FM.multiplyMatrices(G.cam.projectionMatrix,G.cam.matrixWorldInverse));G.render();G.audio.tick()};
+  FR.setFromProjectionMatrix(FM.multiplyMatrices(G.cam.projectionMatrix,G.cam.matrixWorldInverse));G.render();G.audio.tick()};
 function loop(t){requestAnimationFrame(loop);const gap=t-lt||16,ms=Math.min(100,gap);lt=t;if(document.hidden||G.lost||G.dead||G.manual)return;G.meter(gap);if(G.mode==='game'||!G.warmLeft())G.adapt(ms);G.frame(Math.min(.05,ms/1000));G.warmTick()}
 // ---- boot
 async function boot(){
