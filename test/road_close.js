@@ -1,6 +1,6 @@
 // [PIC=1 WIDE=1] node test/road_close.js — real lines and the triangle budget for each model.
 const {start}=require('./n'),assert=require('node:assert/strict');
-const budget={shang:25979,lao:21950,zhuz:21980};
+const budget={shang:25979,lao:21950,zhuz:21980,gao:13520};
 (async()=>{
   const wide=!!process.env.WIDE,r=await start(wide?{w:844,h:390}:{}),images=[],errors=[],prefix='road_close'+(wide?'_w':'');
   r.p.on('pageerror',e=>errors.push(e.message));

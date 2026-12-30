@@ -60,9 +60,26 @@ f.mk=function(s,R){const h=G.hum(s),P=h.o,c=P.c,L=h.L,wy=1.196;P.face='qiao';
     h.lock(RP,v=>.0170+.0030*Math.sin(v*TAU*18),{n:36,m:4,d:.9,c:(u,v)=>ST.map(x=>x*(((v*18+u*2)%1)<.5?1.14:.62)),...FLAT,bone:B.ch});
     h.lock([[0,1.594,.100],[0,1.570,.114],[0,1.540,.118]],v=>.013+.005*Math.sin(v*PI),{n:4,m:5,d:.7,c:ST.map(x=>x*1.02),...FLAT,bone:B.ch})}
   // ---- hair: short, uncombed, hanging out from under the hat behind the ears
-  h.sph([0,1,0]);{const c0=h.sc,N=34,hy=[1.836,1.792,1.818,1.734,1.800,1.824,1.812,1.716,1.774,1.690,1.730,1.676,1.712,1.668,1.702,1.676,1.708,1.670];
-    h.grid(N,4,(u,v,i,j)=>{const k=Math.min(i,N-i),a=lerp(1.02,-PI-1.02,u)+.05*Math.sin(i*2.7)*v,yb=hy[k]+(i>N/2?.010*Math.sin(i*3):0),y=lerp(1.866,yb,v),q=nz([Math.cos(a),clamp((y-c0[1])/.095,-.75,1.2),Math.sin(a)]),r=h.sph(q)+lerp(.010,.021,smooth(4,9,k))+(i&1?.004:-.003)*v,p=[c0[0]+q[0]*r,y,c0[2]+q[2]*r],w=y<1.76?(1.76-y)/.09:0;p[0]*=1-.05*w;if(k>7)p[2]+=.006*w;return p},{flip:true,c:(u,v)=>hex(HAIR).map(x=>x*(.72+.5*hash2(Math.round(u*N),3))*(1.05-.2*v)),mat:M.hair,uv:(u,v)=>[(u*4)%1,v]});
-    for(const g of[-1,1])for(const[x,y,z,x1,y1,z1,w]of[[.082,1.856,.060,.103,1.716,.056,.013],[.090,1.850,-.004,.112,1.684,-.020,.018]])h.lock([[g*x,y,z],[g*((x+x1)/2+.010),(y+y1)/2,(z+z1)/2],[g*(x1+.006*Math.sin(y1*90+g)),y1+.008*g,z1]],w,{n:3,m:3,c:HAIR,d:.3,up:[g,.2,0]})}
+  h.sph([0,1,0]);{const c0=h.sc,N=48,hair=hex(HAIR);
+    // Keep a continuous underlayer under the brim. Only the thin outer strands reach the neck.
+    const root=(u,v,extra=0)=>{
+      const k=Math.min(u,1-u),a=lerp(1.02,-PI-1.02,u)+.025*Math.sin(u*61)*v;
+      const yb=1.825-.125*smooth(.14,.36,k)-.026*Math.sin(k*PI*5)*smooth(.04,.12,k)*(1-smooth(.13,.22,k))+.004*Math.sin(u*67);
+      const y=lerp(1.866,yb,v),q=nz([Math.cos(a),clamp((y-c0[1])/.095,-.75,1.2),Math.sin(a)]),r=h.sph(q)+lerp(.010,.020,smooth(.09,.24,k))+extra;
+      const t=smooth(1.76,1.65,y);return[(c0[0]+q[0]*r)*(1-.08*t),y,c0[2]+q[2]*r+.009*t]
+    };
+    h.grid(N,5,(u,v)=>root(u,v),{flip:true,c:(u,v)=>hair.map(x=>x*(.77+.25*hash2(Math.round(u*N),3))*(1-.16*v)),mat:M.hair,uv:(u,v)=>[(u*4)%1,v]});
+    for(let i=0;i<52;i++){
+      const j=hash2(i,6),k=hash2(i,7),a=(i+.5+.34*j)/52;
+      h.grid(2,5,(u,t)=>{
+        const q=a+.013*(u*2-1)*Math.sin(.47+t*2.64)+.024*(k-.5)*t;
+        return root(q,lerp(.14,1.06+.20*j,t),.0035+.004*Math.sin(t*PI)*(u===.5?1:.45))
+      },{flip:true,c:hair.map(x=>x*(.76+.47*k)),mat:M.hair,uv:(u,v)=>[j*.77+.22*u,v*.84,1]})
+    }
+    for(const g of[-1,1])for(let i=0;i<6;i++){
+      const t=i/5,z=.065-.083*t,y=1.732-.039*t+.023*(hash2(i,g)-.5);
+      h.lock([[g*.083,1.856,z-.005],[g*(.099+.005*t),1.79,z],[g*(.099+.005*t+.005*Math.cos(i)),y,z+.005*Math.sin(i)]],v=>(.006+.002*t)*(1-v*.98),{n:4,m:3,c:HAIR,d:.24,up:[g,.2,0]})
+    }}
   // ---- a stiff strip of white paper before his face, from the hat to the mouth
   h.grid(4,4,(u,v,i,j)=>{const x=(u*2-1);return[x*.0600,lerp(1.875,1.712,v)+(j===4?[.003,-.003,.002,-.002,-.003][i]:0),.186-.012*x*x-.010*(1-v)]},{flip:true,c:(u,v)=>hex(0xc2bcb2).map(x=>x*(.95+.05*Math.sin(u*9+v*13))*(1-.30*(v<.2))),mat:M.glow/* a little light of its own, or the hat's shadow swallows it */,uv:()=>[0,0,0],bone:B.hd});
   // ---- the hat: bamboo skin over a frame of sixteen ribs
