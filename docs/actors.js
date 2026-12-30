@@ -347,6 +347,7 @@ class Actor{
     else if(S==='bow'){P=this.t<this.aT*.72?G.BOW:(!this.form&&this.def.idle||G.IDLE[wp]);k=this.t<this.aT*.72?5:7}
     else if(S==='act'){P=this.aP||G.REACH;k=9}
     else if(S==='atk'){const m=this.mv,[ph,u]=this.phase(this.vl);
+      if(this.isP&&this.id==='zhu'&&m===this.M.C)o.lampBrace=ph===2?smooth(.94,.39,u):1;
       // Keep the original edge through the last sweep, including its contact frame.
       if(this.fid==='jiang'&&m===this.M.L[0]&&this.t>=this.wt+m.ac/this.sp+dt)o.scytheReturn=true;
       if(ph===0){if(this.mon&&!m.bash){const lf=this.wt-this.t;P=G.windPose(m.k,smooth(.1,1,u)+.55*smooth(.17,.05,lf)+(this.late?.8*smooth(.45,.7,u):0),u>.55?Math.sin(this.t*46)*.012*u:0);k=lf<.17?20:Math.min(12,2.1/this.wt+1.7)}else{P=m.bash?G.BASHA:G.KIND[m.k].A;k=20/Math.max(.5,this.wt*4)+6}}else if(ph===1){P=m.bash?G.BASH:m.rings&&this.isP?G.KIND.p.E:G.poseAt(m.k,1,EASE.o(u));if(m.rev)P.hr=[0,lerp(-.6,TAU*m.rev+.2,u),0];k=m.ac>.6?9:46}else{P=u>.55&&m.rc>.25?(!this.form&&this.def.idle||G.IDLE[wp]):settle(m.bash?G.BASH:G.KIND[m.k].E,u/.55);k=u>.55?7:16}if(this.sj&&this.air>.05)o.air=this.air}
