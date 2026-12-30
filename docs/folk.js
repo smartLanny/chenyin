@@ -5,7 +5,7 @@ const FILL=[1.1,.86,.6],LIST=[],A0=V3(),live=new Map(),P0=G.POSE0;let TK=null,tk
 // {id,n,k,at,r,verb,when,tick,talk}. see design/parallel.md
 G.folk=o=>{const i=LIST.findIndex(q=>q.id===o.id);if(i>=0)LIST.splice(i,1);LIST.push({r:2.4,verb:'说话',when:()=>true,...o});return o};
 G.folkAt=id=>{const f=live.get(id);return f?f.a:null};G.folks=LIST;
-const drop=(id,f)=>{const a=f.a;G.scene.remove(a.mesh);if(a.ghost)G.scene.remove(a.ghost);if(a.cape)G.scene.remove(a.cape.mesh);if(a.trail)G.scene.remove(a.trail.m);if(f.ob)f.ob.r=-9;live.delete(id)};
+const drop=(id,f)=>{const a=f.a;G.scene.remove(a.mesh);if(a.ghost)G.scene.remove(a.ghost);if(a.cape)G.scene.remove(a.cape.mesh);if(a.trail)G.scene.remove(a.trail.m);f.release();live.delete(id)};
 const dropAll=()=>{for(const[id,f]of[...live])drop(id,f)};
 const mix=(p,h,c)=>{const r={...p};r.hd=[p.hd[0]+h[0],p.hd[1]+h[1],p.hd[2]];r.c=[p.c[0],p.c[1]+c,p.c[2]];return r};
 // the same person every time, and nobody is modelled twice
@@ -14,9 +14,9 @@ const come=o=>{const[x,y,z,w]=o.at(),L=G.actors,n=L.length,a=new G.Actor(o.k,{x,
   a.mon=true;a.act=true;a.npc=1;a.name=o.n;a.up=0;a.yaw=a.homeYaw=w;a.hy=0;a.hp_=0;a.state='free';a.lk=0;
   // head and shoulders follow whoever comes near, the pose is the one asked for
   a.posK=()=>{const b=a.say&&(typeof a.say==='string'?G[a.say]:a.say)||a.ip||G.IDLE[a.def.wp||'none'];return[mix(b,[a.hx||0,a.hy*.72],a.hy*.24),b.k||7]};
-  return{a,o,ob:G.addOb(x,y,z,.42,2),x,y,z}};
+  return{a,o,release:G.tempOb(x,y,z,.42,2),x,y,z}};
 const step=(M,dt)=>{const p=M.p;for(const o of LIST){let f=live.get(o.id);const on=!M.rush&&o.when(M);if(!on){if(f)drop(o.id,f);continue}const q=o.at(),d=hyp(q[0]-p.x,q[2]-p.z);if(!f){if(d<58&&Math.abs(q[1]-p.y)<24){f=come(o);live.set(o.id,f)}else continue}else if(d>66){drop(o.id,f);continue}
-    const a=f.a;if(Math.abs(q[0]-f.x)+Math.abs(q[2]-f.z)>.02){f.ob.r=-9;f.ob=G.addOb(q[0],q[1],q[2],.42,2);f.x=q[0];f.z=q[2]}a.x=q[0];a.y=q[1];a.z=q[2];if(a.homeYaw!==q[3]){a.homeYaw=q[3];if(G.cine())a.yaw=q[3]}
+    const a=f.a;if(Math.abs(q[0]-f.x)+Math.abs(q[2]-f.z)+Math.abs(q[1]-f.y)>.02){f.release();f.release=G.tempOb(q[0],q[1],q[2],.42,2);f.x=q[0];f.y=q[1];f.z=q[2]}a.x=q[0];a.y=q[1];a.z=q[2];if(a.homeYaw!==q[3]){a.homeYaw=q[3];if(G.cine())a.yaw=q[3]}
     const on2=TK&&TK.a===a,ang=Math.atan2(p.x-a.x,p.z-a.z),want=on2||d<6&&!p.dead&&!G.cine()&&Math.abs(p.y-a.y)<2;let off=angDiff(a.homeYaw,ang);const turn=on2?clamp(off-Math.sign(off)*Math.min(Math.abs(off),.55),-2.6,2.6):0;a.yaw=dampAng(a.yaw,a.homeYaw+turn,3.2,dt);off=angDiff(a.yaw,ang);
     a.hy=damp(a.hy,want&&Math.abs(off)<1.9?clamp(off,-1.05,1.05):0,on2?6:3,dt);a.hx=damp(a.hx||0,want?clamp((a.y+1.45*a.s-(p.y+1.5))*.14,-.2,.25):0,4,dt);a.t+=dt;if(o.tick)o.tick(a,M,dt);a.pose(dt)}};
 // ---------- the words
@@ -41,7 +41,8 @@ G.sayEnd=end;
 box.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;e.preventDefault();next()});
 addEventListener('keydown',e=>{if(!TK||G.paused)return;if(TK.ask&&TK.done){if(/^Digit[1-9]$/.test(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)tc.children[+e.code[5]-1]?.click();return}if((e.code==='Enter'||e.code==='Space')&&tc.contains(document.activeElement))return}if(['Space','Enter','KeyJ','KeyE'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)next()}},true);
 // ---------- hooks
-G.hook('run',dropAll);G.hook('prop',M=>{if(!M){if(live.size)dropAll();if(TK)end()}});
+// City-scoped tick hooks stop immediately on departure, so clean up before laying the next road.
+G.hook('leave',()=>{if(TK)end();dropAll()},'*');
 G.hook('tick',(M,dt)=>{step(M,dt);const T=TK;if(!T)return;const p=M.p;T.t+=dt;if(p.dead||p.hurtT>0||M.fight){end();return}
   if(!T.done){const c=T.s[T.n-1],w='，、；：'.includes(c)?.11:'。？！…'.includes(c)?.2:.034;T.w=(T.w||0)+dt;while(T.w>w&&T.n<T.s.length){T.w-=w;T.n++;if(T.n%2&&T.a&&!'，。、？！…'.includes(T.s[T.n-1]))G.sfx&&G.sfx.murmur&&G.sfx.murmur(T.a);break}T.on.data=T.s.slice(0,T.n).join('');T.off.textContent=T.s.slice(T.n).join('');if(T.n>=T.s.length)fin()}});
 G.hook('look',(M,p,act,nr)=>{if(TK||G.threat())return null;for(const f of live.values())if(nr(f.a,f.o.r,1.8))return{k:'folk',n:typeof f.o.verb==='function'?f.o.verb(M):f.o.verb,f:()=>{if(p.state!=='free')return;const q=f.o.talk(M,f.a);if(q)G.say(Array.isArray(q)?q:[q],{a:f.a,n:f.o.n})}};return null});
