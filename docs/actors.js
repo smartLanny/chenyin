@@ -506,6 +506,6 @@ G.combatTick=function(dt){
     if(dead){if(s.end)s.end();else if(G.focus&&hyp(s.x-G.focus.x,s.z-G.focus.z)<34)G.burst(s.x,s.y,s.z,5,3,c,{life:.25,size:.09});if(s.by.isP&&G.run)G.noise(s.x,s.y,s.z,4.5);G.shots.splice(i,1)}}
   // the voices the dead leave behind drift to whoever felled them
   const p=G.P;for(let i=G.notes.length-1;i>=0;i--){const n=G.notes[i];n.t+=dt;if(n.y>n.gy+.55||n.vy>0){n.vy-=14*dt;n.y+=n.vy*dt;const x=n.x+n.vx*dt,z=n.z+n.vz*dt;const g=G.ground(x,z,n.gy,.8,.8);if(g!==null){n.x=x;n.z=z;n.gy=g}if(n.y<n.gy+.55){n.y=n.gy+.55;n.vy=0}}
-    if(n.t>.6&&p&&!p.dead){const dx=p.x-n.x,dy=p.y+1.1-n.y,dz=p.z-n.z,d=hyp(dx,dy,dz),v=Math.min(d,(5+n.t*9)*dt);n.x+=dx/d*v;n.y+=dy/d*v;n.z+=dz/d*v;if(d<.55){G.run.gain(n.v);G.sfx&&G.sfx.note(n.v);G.spark(n.x,n.y,n.z,0,0,0,.2,.8,[1.2,1.6,1.4],2);G.notes.splice(i,1)}}}
+    if(n.t>.6&&p&&!p.dead){const dx=p.x-n.x,dy=p.y+1.1-n.y,dz=p.z-n.z,d=hyp(dx,dy,dz),v=Math.min(d,(5+n.t*9)*dt);n.x+=dx/d*v;n.y+=dy/d*v;n.z+=dz/d*v;if(d<.55){if(n.paid)G.ui.gain();else G.run.gain(n.v);G.sfx&&G.sfx.note(n.v);G.spark(n.x,n.y,n.z,0,0,0,.2,.8,[1.2,1.6,1.4],2);G.notes.splice(i,1)}}}
 };
 }

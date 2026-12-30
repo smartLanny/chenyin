@@ -164,7 +164,7 @@ class Run{
   save(){if(this.rush){this.rush.time+=this.time;this.time=0;return}this.R.time=(this.R.time||0)+this.time;this.time=0;this.keepAt();G.save()}
   // ---- body and gear
   refit(){const R=this.R,p=this.p;this.sheet=G.sheetFor(this.id,R);G.applySheet(p,this.sheet);p.tier=G.tierOf(this.id,G.roadLv(R));p.curse=R.curse;const look=G.lookOf(R.eq);if(JSON.stringify(look)!==JSON.stringify(p.palK))p.dress(look)}
-  gain(n){n=Math.round(n*(1+(this.sheet.sl||0)));this.R.souls+=n;G.ui.gain(n)}
+  gain(n,count=1){n=Math.round(n*(1+(this.sheet.sl||0)))*count;this.R.souls+=n;G.ui.gain(n)}
   // what the curse he carries does to the next blow
   curseK(o,q){const c=this.R.curse,p=this.p;let k=1;if(c==='rite'&&p.rite>0&&!q.shock){k*=1.3;p.rite=0}return k}
   onHit(by,o,d,q){if(this.R.curse==='hunger'){by.hp=Math.min(by.hpM,by.hp+d*(q.exec?.0:q.shock?.03:.065)+(q.exec===2?by.hpM*.15:0));this.hitT=0}if(q.exec===2&&this.sheet.xh)by.hp=Math.min(by.hpM,by.hp+by.hpM*this.sheet.xh);if(!by.lock&&G.sv.auto&&!q.shock&&!q.echo&&o.hp>0&&!(this.noLock>0)&&!G.covered(by,o))G.setLock(o,1)}
@@ -182,7 +182,10 @@ class Run{
   burnDoll(){const R=this.R,p=this.p;if(R.more>0)R.more--;else{R.inv=R.inv.filter(i=>i!=='doll');for(const k of['ring','ring2'])if(R.eq[k]==='doll')R.eq[k]=null;this.refit()}G.after(.35,()=>{for(let i=0;i<40;i++)G.spark(p.x+(Math.random()-.5)*.7,p.y+.2+Math.random()*.9,p.z+(Math.random()-.5)*.7,(Math.random()-.5)*.6,.8+Math.random()*1.6,(Math.random()-.5)*.6,.9+Math.random()*.8,.1+Math.random()*.16,i%3?[2.2,1.1,.35]:[.5,.45,.4],i%3?0:1,{dr:.4,a:.8});G.light(p.x,p.y+.8,p.z,[2.2,1.1,.4],7,1.4,1.4)})}
   bossDown(B){const R=this.R,v=B.a,D=B.D;this.fight=false;G.shots.length=G.shocks.length=0;G.slow(.2,1.3);G.setLock(null);G.audio.section('result');G.sfx&&G.sfx.bossDie();for(const k of B.kin)if(!k.dead)k.lieDown&&k.lieDown();this.after=2.4;this.fell=B;if(D.k==='bao'){this.after=0;G.after(1.15,()=>G.endFall(this,B))}
     if(this.rush){this.rush.won?.();this.save();return}
-    R.boss[B.id]=1;R.bt=R.bt||{};R.bt[B.id]=R.bt[B.id]||Math.round(R.time+this.time);if(B.id==='mu'){R.bossT=R.bossT||R.bt.mu;R.bossD=R.bossD??R.deaths}for(let i=0;i<30;i++)G.dropNote(v.x+(Math.random()-.5)*3,v.y,v.z+(Math.random()-.5)*3,Math.max(1,Math.round(v.def.notes*(1+R.cyc*.35)/30)));
+    R.boss[B.id]=1;R.bt=R.bt||{};R.bt[B.id]=R.bt[B.id]||Math.round(R.time+this.time);if(B.id==='mu'){R.bossT=R.bossT||R.bt.mu;R.bossD=R.bossD??R.deaths}
+    // The win and its reward share one save. Round each note before multiplying, as on pickup.
+    const n=Math.max(1,Math.round(v.def.notes*(1+R.cyc*.35)/30));this.gain(n,30);
+    for(let i=0;i<30;i++)G.dropNote(v.x+(Math.random()-.5)*3,v.y,v.z+(Math.random()-.5)*3,n,{paid:true});
     if(D.curse&&!this.settled(D.curse))this.remAt={c:D.curse,x:v.x,y:v.y,z:v.z};G.emit('down',this,B.id);this.save()}
   enrage(a){G.ringFx(a.x,a.y,a.z,1,13,1,a.glow,2);G.shakeAt(a,.55);G.sfx&&G.sfx.rage(a);G.ui.toast(a.D?a.D.word:'')}
   startBoss(id){const B=this.bs[id];if(this.fight||!B||B.a.dead)return;if(!this.rush)(this.R.sb||(this.R.sb={}))[id]=1;this.B=B;this.boss=B.a;this.fight=true;B.a.ai.start?B.a.ai.start():B.a.ai.cd=1.5;G.audio.section('boss');G.sfx&&G.sfx.rage(B.a);G.ui.banner(this.rush&&!this.rush.only?this.rush.label():'',B.D.n||B.a.name,this.rush?B.D.line:this.R.cyc?'第 '+(this.R.cyc+1)+' 轮':B.D.line);B.a.ai.intro?B.a.ai.intro():G.introCam(B.a)}
