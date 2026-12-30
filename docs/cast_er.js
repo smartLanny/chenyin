@@ -175,23 +175,25 @@ f.mk=function(s){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,d=P.dim,ey=c[4][1],hy=
   // ---- the crown: a gilt band, over it an open work of cloud curls, tongues of fire round its rim. a green stone and a small sword in front, a pin across
   {const px=.001461,Y0=y=>L.eye[1]+(240-y)*px,cz=L.ear[2]-.008,GL=0xd9ab5c,GD=0xa87a38,O={bone:B.hd,mat:M.metal,uv:gilt};
     // a: angle, front PI/2; t: up the wall, 1 at the rim
-    const on=(a,t,e=0)=>{const x=Math.cos(a),z=Math.sin(a),k=Math.pow(Math.max(0,t),1.25),rx=lerp(74,108,k)*px+e,rz=lerp(84,102,k)*px+e;return[x*rx,Y0(163-13*z+9*x*x-t*86),cz+z*rz]};
+    const on=(a,t,e=0)=>{const x=Math.cos(a),z=Math.sin(a),k=Math.pow(Math.max(0,t),1.25),rx=lerp(69,106,k)*px+e,rz=lerp(82,101,k)*px+e;return[x*rx,Y0(163-13*z+9*x*x-t*86),cz+z*rz]};
     const upv=(v,p)=>nz([p[0],.1,p[2]-cz]);
-    h.grid(40,5,(u,v,i,j)=>{const[t,e]=[[-.13,-.004],[-.12,.004],[-.03,.0065],[.05,.0035],[.055,-.003],[.055,-.004]][j];return on(u*TAU,t,e)},{close:true,flip:true,c:(u,v)=>dim3(GL,.9+.1*v),...O});
+    h.grid(40,5,(u,v,i,j)=>{const[t,e]=[[-.13,-.004],[-.12,.004],[-.03,.0065],[.05,.0035],[.055,-.003],[.055,-.004]][j];return on(u*TAU,t,e)},{close:true,c:(u,v)=>dim3(GL,.9+.1*v),...O});
     for(const t of[-.12,.04])h.lock(Array.from({length:41},(_,i)=>on(i/40*TAU,t,.0045)),()=>.0046,{c:0xe6bf78,d:.8,m:4,n:40,up:upv,...O});
+    // A low scalloped band joins the lower cloud scrolls.
+    h.grid(48,2,(u,v)=>{const a=u*TAU,t=lerp(.018,.41-.068*Math.cos(a*12),v);return on(a,t,-.001+.004*Math.sin(v*PI))},{close:true,c:(u,v)=>dim3(0xcd9a51,.82+.25*v),...O});
     // curls: they roll in from a stalk that stands on the band. s: which way
-    const curl=(a,t,r,s,cc=GL)=>{const P=[];for(let i=0;i<=10;i++){const g=i/10,w=PI*(-.55+2.75*g),q=r*(1-.80*Math.pow(g,.8));P.push(on(a+s*Math.cos(w)*q/(82*px),t+Math.sin(w)*q/(92*px),.004+.007*g))}h.lock(P,g=>.0066*(1-.25*g)*r/.018,{c:cc,d:.8,m:t<.3?4:3,n:t<.3?9:8,up:upv,...O})};
-    const n=8;for(let i=0;i<n*2;i++){const a=PI2+(i+.5)/(n*2)*TAU;if(Math.abs(angDiff(a,PI2))<.2)continue;const s=i<n?1:-1;curl(a,.20,.0215,s);curl(a+s*.10,.46,.0205,-s,0xe2b86c);if(i%2)curl(a-s*.08,.70,.0165,s,0xe2b86c)}
+    const curl=(a,t,r,s,cc=GL)=>{const P=[];for(let i=0;i<=10;i++){const g=i/10,w=PI*(-.55+2.75*g),q=r*(1-.80*Math.pow(g,.8));P.push(on(a+s*Math.cos(w)*q/(82*px),t+Math.sin(w)*q/(92*px),.004+.007*g))}h.lock(P,g=>.0105*(1-.27*g)*r/.021,{c:cc,d:.75,m:4,n:10,up:upv,...O})};
+    const n=6;for(let i=0;i<n*2;i++){const a=PI2+(i+.5)/(n*2)*TAU,s=i<n?1:-1;curl(a,.21,.026,s);curl(a+s*.13,.53,.024,-s,0xe2b86c)}
     // tongues of fire: an S that runs out to a point, tall ones between short ones
-    const fire=(a,t0,l,b,w,out=.012)=>{const P=[];for(let i=0;i<=8;i++){const g=i/8;P.push(on(a+b*(.20*g-.15*Math.sin(g*TAU*.92)),t0+l*g,.002+out*g*g))}h.lock(P,g=>w*(.55+.75*Math.sin(Math.min(1,g*1.5)*PI))*Math.pow(1-g,.55)+.0004,{c:(u,v)=>dim3(GL,.95+.2*(v??0)),d:.42,m:4,n:8,up:upv,...O})};
+    const fire=(a,t0,l,b,w,out=.012)=>{const P=[];for(let i=0;i<=8;i++){const g=i/8;P.push(on(a+b*(.20*g-.15*Math.sin(g*TAU*.92)),t0+l*g,.002+out*g*g))}h.lock(P,g=>w*(.81+.65*Math.sin(Math.min(1,g*1.5)*PI))*Math.pow(1-g,.50)+.0011,{c:(u,v)=>dim3(GL,.99+.18*(v??0)),d:.58,m:4,n:8,up:upv,...O})};
     // all of them lean away from the sword
     for(const s of[1,-1])[[.28,.34,.98,.0135],[.50,.40,.70,.0110],[.76,.30,.84,.0135],[1.02,.36,.62,.0110],[1.28,.24,.86,.0135],[1.58,.34,.62,.0110],[1.86,.26,.84,.0135],[2.16,.36,.60,.0110],[2.46,.28,.80,.0135],[2.80,.34,.62,.0110]].forEach(([d,t0,l,w])=>fire(PI2-s*d,t0,l,-s,w));
     // the sword: a rib down the middle, on a base of three curls
     const z0=cz+84*px,sw=(y,x,d)=>[x,Y0(y),lerp(z0+.004,z0-.046,clamp((140-y)/111))+d],SW=[[118,.0125],[104,.0150],[50,.0180],[38,.0165],[14,.0004]];
     for(const f of[1,-1])h.grid(2,4,(u,v,i,j)=>{const[y,w]=SW[j];return sw(y,(i-1)*w*f,i===1?f*.0065*(j<4?1:0):0)},{flip:false,c:(u,v)=>dim3(0xd9ac60,i2(u)),...O});
     for(const s of[1,-1]){curl(PI2-s*.19,.34,.0190,s,0xe2b86c);curl(PI2-s*.15,.10,.0140,-s,0xe2b86c)}
-    const dome=(c0,r,cc,o)=>h.grid(12,4,(u,v)=>{const a=u*TAU,e=v*PI2;return[c0[0]+Math.cos(a)*Math.cos(e)*r[0],c0[1]+Math.sin(a)*Math.cos(e)*r[1],c0[2]+Math.sin(e)*r[2]]},{close:true,flip:false,c:cc,bone:B.hd,...o});
-    const g0=[0,Y0(121),z0+.010];dome([0,g0[1],g0[2]-.004],[.0185,.0195,.008],0xc99a4e,{mat:M.metal,uv:gilt});dome(g0,[.0128,.0138,.011],0x5f8a78,{mat:M.metal,uv:()=>[.3,.6,1]});
+    const dome=(c0,r,cc,o)=>h.grid(12,4,(u,v)=>{const a=u*TAU,e=v*PI2;return[c0[0]+Math.cos(a)*Math.cos(e)*r[0],c0[1]+Math.sin(a)*Math.cos(e)*r[1],c0[2]+Math.sin(e)*r[2]]},{close:true,flip:true,c:cc,bone:B.hd,...o});
+    const g0=[0,Y0(121),z0+.021];dome([0,g0[1],g0[2]-.004],[.0185,.0195,.008],0xc99a4e,{mat:M.metal,uv:gilt});dome(g0,[.0128,.0138,.011],0x5f8a78,{mat:M.metal,uv:()=>[.3,.6,1]});
     // the pin, a lotus bud at each end
     const yp=Y0(176),zp=cz-.004;h.lock([[-.190,yp,zp],[0,yp,zp],[.190,yp,zp]],()=>.0056,{c:GL,d:1,m:6,n:2,up:[0,1,0],...O});
     for(const s of[1,-1]){const BD=[[.172,.0060],[.176,.0100],[.182,.0085],[.190,.0150],[.200,.0178],[.212,.0165],[.224,.0095],[.234,.0004]];h.grid(12,7,(u,v,i,j)=>{const a=u*TAU,r=BD[j][1]*(1+(j>2&&j<7?.10*Math.cos(a*6):0));return[s*BD[j][0],yp+Math.sin(a)*r,zp+Math.cos(a)*r]},{close:true,flip:s>0,c:(u,v)=>dim3(0xd0a356,.85+.2*Math.cos(u*TAU*6)),...O})}}
