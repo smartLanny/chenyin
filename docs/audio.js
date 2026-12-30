@@ -3,14 +3,21 @@
 {
 let ac=null,master,mus,sfx,rev,noiseB,wOrg,wPrin,wReed,windG,windF;const S=G.sfx={};const A=G.audio={on:false,vm:.8,vs:.9};
 const mtof=m=>440*Math.pow(2,(m-69)/12);
-A.start=function(){if(ac){if(ac.state!=='running')ac.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{ac=A.ac=new C({latencyHint:'interactive'})}catch(e){return}
+let away=false;
+const hidden=()=>away||document.hidden||G.dead;
+// Always queue the matching resume. A quick tab switch can return before suspend() settles.
+A.suspend=async()=>{if(ac&&ac.state!=='closed')try{await ac.suspend()}catch(e){}};
+A.resume=async()=>{if(ac&&!hidden()&&ac.state!=='closed')try{await ac.resume()}catch(e){}};
+addEventListener('pagehide',()=>{away=true;A.suspend()});
+addEventListener('pageshow',()=>{away=false;A.resume()});
+A.start=function(){if(hidden())return;if(ac){if(ac.state!=='running')A.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{ac=A.ac=new C({latencyHint:'interactive'})}catch(e){return}
   master=ac.createGain();const cp=ac.createDynamicsCompressor();cp.threshold.value=-9;cp.knee.value=8;cp.ratio.value=6;cp.attack.value=.002;cp.release.value=.16;master.connect(cp);cp.connect(ac.destination);
   mus=ac.createGain();sfx=ac.createGain();rev=ac.createConvolver();const rg=ac.createGain();rg.gain.value=.9;const sr=ac.sampleRate,n=sr*3.1|0,ir=ac.createBuffer(2,n,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<n;i++){const t=i/n;const k=.55-.5*t;lp+=((Math.random()*2-1)-lp)*k;d[i]=lp*Math.pow(1-t,2.6)*(i<sr*.012?i/(sr*.012):1)*.55}}rev.buffer=ir;rev.connect(rg);rg.connect(master);mus.connect(master);sfx.connect(master);A.vol();
   noiseB=ac.createBuffer(1,sr*2,sr);const nd=noiseB.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
   const pw=a=>ac.createPeriodicWave(new Float32Array(a.length+1),new Float32Array([0,...a]));wOrg=pw([1,.55,.12,.3,.02,.08,.01,.16]);wPrin=pw([1,.7,.45,.38,.2,.16,.1,.12,.06,.05,.03,.04]);wReed=pw([.7,.8,.9,.75,.6,.5,.42,.3,.25,.2,.15,.12,.1,.07,.05]);
   // wind bed
   const w=ac.createBufferSource();w.buffer=noiseB;w.loop=true;windF=ac.createBiquadFilter();windF.type='bandpass';windF.frequency.value=340;windF.Q.value=1.4;windG=ac.createGain();windG.gain.value=.05;w.connect(windF);windF.connect(windG);windG.connect(master);w.start();
-  A.on=true;A.next=ac.currentTime+.1;A.step=0;if(ac.state!=='running')ac.resume()};
+  A.on=true;A.next=ac.currentTime+.1;A.step=0;if(ac.state!=='running')A.resume()};
 A.vol=()=>{if(mus){mus.gain.cancelScheduledValues(0);mus.gain.value=A.vm*.62;sfx.gain.value=A.vs*.95}};
 const env=(g,t,a,p,d,s=0,r=0)=>{g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(p,t+a);if(s){g.gain.setTargetAtTime(p*s,t+a,d/3);g.gain.setTargetAtTime(.0001,t+a+r,.09)}else g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
 const osc=(type,f,t,dur,out)=>{const o=ac.createOscillator();if(typeof type==='string')o.type=type;else o.setPeriodicWave(type);o.frequency.setValueAtTime(Math.min(f,16000),t);if(f<16000)o.connect(out);o.start(t);o.stop(t+dur);return o};

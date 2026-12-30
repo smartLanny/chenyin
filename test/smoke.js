@@ -23,6 +23,15 @@ const GAME = require('./smoke.game');
     console.log(name, '载入', ((Date.now() - t0) / 1000).toFixed(1) + 's');
     const shot = async k => {
       const f = path.join(TMP, `smoke-${name}-${k}.jpg`);
+      // The progress bar alone has enough contrast to pass the colour test below.
+      // Let the crossfade finish and check what the player can actually see.
+      const visible = await p.waitForFunction(k => {
+        const loading = document.getElementById('load');
+        if (!G.ready || G.dead || G.lost || +getComputedStyle(loading).opacity > .01) return false;
+        return k === 'title' ? G.mode === 'title' && !!document.querySelector('#scr.on [data-a=sel]')
+          : G.mode === 'game' && !!G.P && !G.cine() && !G.paused && !document.querySelector('#hud.off');
+      }, k, { timeout: 15000 }).catch(() => null);
+      if (!visible) fail(k + ' 的画面还没有显示');
       await p.screenshot({ path: f, type: 'jpeg', quality: 85 });
       // 画面不能是一片纯色：缩小后看亮度的差别
       const sd = await p.evaluate(async src => {
@@ -39,7 +48,7 @@ const GAME = require('./smoke.game');
     await shot('title');
     const t1 = Date.now();
     try { await GAME.enter(p); } catch (e) { fail('进不了游戏 ' + e.message.slice(0, 900)); }
-    console.log(name, '点进游戏', ((Date.now() - t1) / 1000).toFixed(1) + 's');
+    if (!bad.some(x => x.startsWith(name + ': 进不了游戏'))) console.log(name, '点进游戏', ((Date.now() - t1) / 1000).toFixed(1) + 's');
     await p.waitForTimeout(4000);
     await shot('play');
     const over = await p.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight]);

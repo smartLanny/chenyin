@@ -156,7 +156,7 @@ async function boot(){const bar=$('load').querySelector('i'),pr=x=>{bar.style.tr
   if(G.cityCulling)G.cityCulling();
   G.audio.vm=G.sv.vm;G.audio.vs=G.sv.vs;await pr(.08);if(!await city){G.buildWorld();await pr(.45);const b=G.kit.bake();let q=0;while(q<1){const t=performance.now();while(q<1&&performance.now()-t<40)q=b.step();await pr(.45+q*.35)}}
   for(const m of G.kit.meshes())G.scene.add(m);G.kit=null;await pr(.84);G.initFx();buildDyn();G.buildNav();await pr(.92);
-  G.applyQ();addEventListener('resize',G.resize);addEventListener('orientationchange',()=>setTimeout(G.resize,250));addEventListener('pagehide',()=>{if(G.mode==='game'&&G.run)G.run.save()});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G.mode==='game'&&G.run)G.run.save();if(G.mode==='game'&&!G.paused)G.ui.pause();G.audio.ac&&G.audio.ac.suspend()}else G.audio.ac&&G.audio.ac.resume()});
+  G.applyQ();addEventListener('resize',G.resize);addEventListener('orientationchange',()=>setTimeout(G.resize,250));addEventListener('pagehide',()=>{if(G.mode==='game'&&G.run)G.run.save()});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G.mode==='game'&&G.run)G.run.save();if(G.mode==='game'&&!G.paused)G.ui.pause();G.audio.suspend()}else G.audio.resume()});
   try{await Promise.race([document.fonts.load('40px CY','沉音').then(()=>document.fonts.load('16px CYT','归钟')),new Promise(r=>setTimeout(r,1500))])}catch(e){}
   G.ui.title();G.frame(.016);await G.warmUp(x=>{bar.style.transform=`scaleX(${.94+x*.06})`});await pr(1);$('load').classList.add('done');G.ready=true;requestAnimationFrame(loop);
   // the recorded sounds come after the picture
