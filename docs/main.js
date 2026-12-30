@@ -120,7 +120,7 @@ const order=[];let nearT=0;
 function sim(dt){G.time+=dt;G.tokens=0;for(const a of G.actors)if(a.mon&&!a.boss&&a.state==='atk')G.tokens++;const M=G.run;
   if(M&&G.mode==='game'){if(G.cine())G.cineTick(dt);else G.readInput(dt);nearT-=dt;if(nearT<0){nearT=.25;const p=G.P;for(const a of G.actors)if(a.mon)a.act=hyp(p.x-a.x,p.z-a.z)<50&&Math.abs(p.y-a.y)<14}}else demoTick(dt);
   G.navTick();const count=G.actors.length;for(let i=0;i<count;i++)order[i]=G.actors[i];
-  for(let i=0;i<count;i++){const a=order[i];order[i]=null;if(G.actors[i]!==a&&!G.actors.includes(a))continue;if(a.emerge>0){a.emerge-=dt*1.1;a.own.uDis.value=clamp(a.emerge)}if(a.mon&&!a.act&&a.state!=='dead'&&M){a.mesh.visible=false;a.vis=false;a.trail.m.visible=false;continue}if(a.gone&&a.mon){continue}if(a.ai){a.ai.tick(dt);if(a.mon)G.around(a,dt);if(G.actors[i]!==a&&!G.actors.includes(a))continue}a.tick(dt)}
+  for(let i=0;i<count;i++){const a=order[i];order[i]=null;if(G.actors[i]!==a&&!G.actors.includes(a))continue;if(a.emerge>0){a.emerge-=dt*1.1;a.own.uDis.value=clamp(a.emerge)}if(a.mon&&!a.act&&a.state!=='dead'&&M){a.mesh.visible=false;a.vis=false;a.trail.m.visible=false;if(a.cape){a.cape.mesh.visible=false;a.cape.init=false}continue}if(a.gone&&a.mon){continue}if(a.ai){a.ai.tick(dt);if(a.mon)G.around(a,dt);if(G.actors[i]!==a&&!G.actors.includes(a))continue}a.tick(dt)}
   G.combatTick(dt);if(M&&G.mode==='game')M.tick(dt)}
 let pr;
 function buildDyn(){G.buildProps();

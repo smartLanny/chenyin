@@ -2,7 +2,7 @@
 // Timings are median microseconds per group of Hang layers on one actor, following five warmup rounds.
 // BASE is a local copy of cast_xun.js made before the change. Both versions see the same posed rig.
 const {start}=require('./n'),fs=require('fs'),assert=require('node:assert/strict');
-const ids=(process.env.IDS||'xun,jiang,shi,du,zhu').split(','),sets=(process.env.SETS||'bare,plate').split(',');
+const ids=(process.env.IDS||'xun,jiang,shi,du,zhu').split(','),sets=(process.env.SETS||'bare,helm,plate,heavy').split(',');
 const runs=+(process.env.BENCH||0),batch=+(process.env.BATCH||110);
 (async()=>{
   const r=await start({w:300,h:350});

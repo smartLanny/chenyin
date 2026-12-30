@@ -186,7 +186,7 @@ function expandSkin({ix,moves,count}){
     if(x===y||x===z||y===z)continue;
     ix[m++]=x;ix[m++]=y;ix[m++]=z}
   return ix.slice(0,m)}
-if(typeof importScripts==='function'){
+if(typeof importScripts==='function'&&typeof G==='undefined'){
   self.onmessage=({data})=>{const a=data.moves?[expandSkin(data)]:reduceSkin(data);
     self.postMessage(a,a.filter(Boolean).map(v=>(v.moves||v).buffer))}
 }else{
@@ -198,7 +198,10 @@ class Skin{constructor(dim){this.d=Object.assign({},DIM,dim);this.k=new G.Kit();
   p(b0,fn,b1=b0,wf){const s=this.k.single.n;fn(this.k);const e=this.k.single.n;for(let i=s;i<e;i++){const p=this.k.single.p;const w=wf?clamp(wf(p[i*3],p[i*3+1],p[i*3+2])):0;this.b.push(b0,b1,w)}return this}
   // limb between two joints with a soft blend at the end joint
   limb(b0,b1,x,y0,y1,z,rad,c,mat,seg=9){const L=y0-y1,n=rad.length;return this.p(b0,k=>k.lathe(x,y1,z,rad.map((r,i)=>[r,L*i/(n-1)]),seg,c,mat,{cap:true,j:0}),b1,(px,py)=>smooth(y1+.09,y1-.01,py)*.5)}
-  mesh(){if(this.hum)G.toRest(this);const g=this.k.single.geo();g.setAttribute('aB',new T.BufferAttribute(new Float32Array(this.b),3));if(this.hum){g.hum=this.hum.o;g.hbk=this.hum.bk}const m=G.skinMat(NB);const me=new T.Mesh(g,m.m);me.customDepthMaterial=m.d;me.castShadow=me.receiveShadow=true;me.frustumCulled=false;me.userData=m.own;return me}}
+  mesh(inRestPose=false){
+    if(this.hum&&!inRestPose)G.toRest(this);
+    const g=this.k.single.geo(),bones=this.b instanceof Float32Array?this.b:new Float32Array(this.b);
+    g.setAttribute('aB',new T.BufferAttribute(bones,3));if(this.hum){g.hum=this.hum.o;g.hbk=this.hum.bk}const m=G.skinMat(NB);const me=new T.Mesh(g,m.m);me.customDepthMaterial=m.d;me.castShadow=me.receiveShadow=true;me.frustumCulled=false;me.userData=m.own;return me}}
 G.Skin=Skin;
 // The first request builds a progression. Replay unused levels only when needed.
 const detail=[.0031,.0046,.0071,.0107],depth=[.0014,.00285,.0049,.0115,.021],uses=new WeakMap(),waiting=[],identity=new T.Matrix4(),eyePos=V3();
@@ -209,7 +212,7 @@ function submit(){
   if(!waiting.length){timer=setTimeout(halt,4000);return}
   try{if(!worker){worker=new Worker(G.src?G.src('rig.js'):'rig.js');worker.onerror=e=>{e.preventDefault();fail()};worker.onmessageerror=fail;
     worker.onmessage=({data})=>{clearTimeout(timer);
-      for(let i=0;i<data.length;i++){const a=data[i];job.q.levels[job.slot+i]=a&&!a.moves?new T.BufferAttribute(a,1):a}
+      if(!job.q.stale)for(let i=0;i<data.length;i++){const a=data[i];job.q.levels[job.slot+i]=a&&!a.moves?new T.BufferAttribute(a,1):a}
       job=null;submit()}}
     job=waiting.shift();
     const {p,b,c,l,n,ix,want}=job.q;
@@ -238,7 +241,14 @@ function setup(r){installed=true;const draw=r.renderBufferDirect;
     if(v&&v.id===g.id&&!k&&!g.groups.length&&g.drawRange.start===0&&g.drawRange.count===Infinity){
       const q=bounds.get(g),i=!q?0:cam===G.sun.shadow.camera?v.sun:cam!==G.cam?0:o===G.P?.ghost?v.ghost:s===G.scene?v.eye:r.getRenderTarget()===G.rt.vel?v.vel:0,a=i?q.levels?.[i-1]:null;
       if(i&&!a?.isBufferAttribute)request(q,i-1,u);
-      else if(a&&g.index===q.ix){g.index=a;try{return draw.call(this,cam,s,g,m,o,k)}finally{g.index=q.ix}}}
+      else if(a&&g.index===q.ix){
+        // Expand an adjacent colour level before the .95/.81 crossing. Never wait for
+        // the worker or start a simplification here. Predict only for the colour pass.
+        if(i<=detail.length&&!job&&!waiting.length){
+          const next=i>1&&v.peak*detail[i-1]>.75?i-2:i<detail.length&&v.peak*detail[i]<1?i:-1;
+          if(next>=0&&q.levels[next]?.moves)request(q,next,u)
+        }
+        g.index=a;try{return draw.call(this,cam,s,g,m,o,k)}finally{g.index=q.ix}}}
     return draw.call(this,cam,s,g,m,o,k)}}
 function choose(px,last,levels){
   const start=levels===depth?detail.length:0;
@@ -265,6 +275,12 @@ function select(m,u,g,q,play,scale){
   v.eye=q.extra||m===G.P?.mesh||z<(v.eye?4.5:5.5)?0:choose(v.peak,v.eye,detail)}
 // Bound each bone once in bind space. Blended vertices stay inside the union's box.
 const bounds=new WeakMap();
+// A wardrobe change can evict a skin while its reduced indices are still in the worker queue.
+function forgetSkin({target:g}){
+  const q=bounds.get(g);if(!q)return;
+  q.stale=true;bounds.delete(g);
+  for(let i=waiting.length-1;i>=0;i--)if(waiting[i].q===q)waiting.splice(i,1)
+}
 function bindBoxes(g,n){const {position:p,aB:b}=g.attributes;if(!p||p.itemSize!==3||!b||b.itemSize!==3||p.count!==b.count)return null;
   const a=Array.from({length:n},()=>new T.Box3()),v=V3(),out=[];
   for(let i=0;i<b.count;i++){const j=b.getX(i),k=b.getY(i),w=b.getZ(i);if(!a[j]||!a[k]||!(w>=0&&w<=1))return null;
@@ -283,7 +299,7 @@ G.fitSkins=function(){
   let q=bounds.get(g);if(!q||q.count!==u.length||q.p!==p||q.b!==b||q.pv!==p.version||q.bv!==b.version||q.c!==c||q.l!==l||q.n!==n||q.ix!==ix||q.cv!==c?.version||q.lv!==l?.version||q.nv!==n?.version||q.iv!==ix?.version){
     // Depth-only passes may still thin a mesh whose colour needs more attributes.
     const extra=Object.keys(g.attributes).filter(k=>!plain.includes(k));
-    q={count:u.length,p,b,c,l,n,ix,custom:g.groups.length>0||extra.some(k=>m.customDepthMaterial?.vertexShader?.includes(k)),extra:extra.length,cv:c?.version,lv:l?.version,nv:n?.version,iv:ix?.version,pv:p.version,bv:b.version,a:bindBoxes(g,u.length/3)};bounds.set(g,q)}
+    q={count:u.length,p,b,c,l,n,ix,custom:g.groups.length>0||extra.some(k=>m.customDepthMaterial?.vertexShader?.includes(k)),extra:extra.length,cv:c?.version,lv:l?.version,nv:n?.version,iv:ix?.version,pv:p.version,bv:b.version,a:bindBoxes(g,u.length/3)};bounds.set(g,q);g.addEventListener('dispose',forgetSkin)}
   if(!q.a?.length){if(u)uses.delete(u);m.frustumCulled=false;continue}box.makeEmpty();let scale=0;
   for(const {j,c,h} of q.a){const x=u[j],y=u[j+1],z=u[j+2];
     // Rig.upload writes a rotation times a diagonal scale.

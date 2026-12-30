@@ -148,7 +148,7 @@ class Run{
   bossOf(v){for(const k in this.bs)if(this.bs[k].a===v)return this.bs[k];return null}
   save(){if(this.rush){this.rush.time+=this.time;this.time=0;return}this.R.time=(this.R.time||0)+this.time;this.time=0;this.keepAt();G.save()}
   // ---- body and gear
-  refit(){const R=this.R,p=this.p;this.sheet=G.sheetFor(this.id,R);G.applySheet(p,this.sheet);p.tier=G.tierOf(this.id,G.roadLv(R));p.curse=R.curse;const look=G.lookOf(R.eq);if(JSON.stringify(look)!==JSON.stringify(p.palK)){p.palK=look;const g=G.charGeo(this.id,look);p.mesh.geometry=g.geo;p.ghost.geometry=g.geo;p.dropClone()}}
+  refit(){const R=this.R,p=this.p;this.sheet=G.sheetFor(this.id,R);G.applySheet(p,this.sheet);p.tier=G.tierOf(this.id,G.roadLv(R));p.curse=R.curse;const look=G.lookOf(R.eq);if(JSON.stringify(look)!==JSON.stringify(p.palK))p.dress(look)}
   gain(n){n=Math.round(n*(1+(this.sheet.sl||0)));this.R.souls+=n;G.ui.gain(n)}
   // what the curse he carries does to the next blow
   curseK(o,q){const c=this.R.curse,p=this.p;let k=1;if(c==='rite'&&p.rite>0&&!q.shock){k*=1.3;p.rite=0}return k}

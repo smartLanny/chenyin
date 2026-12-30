@@ -26,15 +26,33 @@ const execQ=(a,x)=>({dy:x.ly+(x.boss?.62:x.def.quad?.34:.72)*x.s*1.05-(a.ly+(a.i
 const A0=V3(),A1=V3(),S0=s=>s==='atk'||s==='broken'||s==='dead'||s==='down';
 // Folk can leave without Actor.remove. Only release per-instance buffers.
 const dropCape=({target})=>target.traverse(m=>{if(m.geometry&&(m.material===G.capeMat||m.material.defines?.WORN/* er and heng wear a cloth of their own weave */))m.geometry.dispose()});
-const dropTrail=({target})=>target.geometry.dispose();
+const dropTrail=({target})=>{target.geometry.dispose();target.material.dispose()};
+const dropGhost=({target})=>target.material.dispose();
 class Actor{
   constructor(id,o={}){this.uid=uid++;this.id=id;const c=G.makeChar(id,o.pal,o.seed??uid);Object.assign(this,{rig:c.rig,mesh:c.mesh,cape:c.cape,def:c.def,pal:c.pal});this.mon=!!G.MONSTERS[id];this.fid=c.def.base||id;this.boss=!!c.def.boss;this.duel=!!c.def.duel;this.up=0;this.name=o.name||c.def.n;this.isP=!!o.isP;this.M=this.M0=G.MOVES[id];this.form=0;if(c.def.tether)this.tie=new G.Tether(this);this.s=c.def.scale||1;this.r=c.def.r||.38;this.glow=GLOW[id];
-    G.scene.add(c.mesh);if(c.cape)G.scene.add(c.cape.mesh);this.trail=new G.Trail();G.scene.add(this.trail.m);if(this.isP){const gh=this.ghost=new T.Mesh(c.mesh.geometry,G.ghostMat(c.mesh.userData,c.mesh.userData.nb));gh.frustumCulled=false;gh.renderOrder=1;G.scene.add(gh);c.mesh.renderOrder=2;if(c.cape)c.cape.mesh.renderOrder=2}
+    G.scene.add(c.mesh);if(c.cape)G.scene.add(c.cape.mesh);this.trail=new G.Trail();G.scene.add(this.trail.m);if(this.isP){const gh=this.ghost=new T.Mesh(c.mesh.geometry,G.ghostMat(c.mesh.userData,c.mesh.userData.nb));gh.addEventListener('removed',dropGhost);gh.frustumCulled=false;gh.renderOrder=1;G.scene.add(gh);c.mesh.renderOrder=2;if(c.cape)c.cape.mesh.renderOrder=2}
     if(c.cape)c.cape.mesh.addEventListener('removed',dropCape);this.trail.m.addEventListener('removed',dropTrail);
     this.own=c.mesh.userData;if(!this.mon)this.own.uTelC.value.set(...this.glow.map(v=>v*1.25+.15));this.own.uTone.value=this.isP?1.12:.86;this.b={dmg:1,atk:1,sp:1,rg:1,res:1,pK:1,dodge:1,low:0,bleed:0};this.poB=0;this.dr=0;this.load=1;this.healM=0;this.res=0;this.dealt=0;this.reset(o.x||0,o.y||0,o.z||0,o.yaw||0);
     if(this.isP||this.boss)this.rig.step=k=>G.sfx&&G.sfx.step(this,k);list.push(this)}
   reset(x,y,z,yaw){this.walkThru=0;this.rl=0;if(this.tie){this.morph(0);this.tie.snap=true}if(this.cape)this.cape.init=false;if(!this.sheet){this.hpM=Math.round(this.def.hp*(this.hpK||1));this.stM=100}Object.assign(this,{x,y,z,yaw,po:0,state:'free',t:0,mv:null,ci:0,cT:0,buf:null,bT:0,inv:0,stD:0,kx:0,kz:0,vf:0,vs:0,vx:0,vz:0,mx:0,mz:0,hs:0,ln:0,cg:0,cgL:0,lay:0,xb:null,spT:0,opn:0,pop:0,hU:0,tag:'',heals:this.healM,dead:false,gone:false,hurtT:0,lastBy:null,air:0,dis:0,flash:0,ly:y,cnt:0,bkT:0,iron:0,dbl:0,sprint:false,tired:false,poC:this.poB,poD:0,ex:false,ash:0,eyeO:0,eyeT:0,wedge:0,still:0,noCape:0,bl:0,flN:0,flG:0,sj:null,barT:0,guardK:0,tg:null,faceT:null,orb:0,prn:0,jx:[0,0,0],jv:[0,0,0],hsA:0,back:false,bpf:0,up:0,dpv:0,gN:0,hb:null,hv:null,rite:0,lm:null});this.hp=this.hpM;this.stam=this.stM;this.own.uDis.value=0;this.own.uFlash.value.w=0;this.trail.on=false;this.mesh.visible=true;if(this.cape)this.cape.init=false;for(const f of this.rig.feet){f.on=0;f.wx=f.wz=null/* both feet start where they will stand, not one on the other */}if(this.clone)this.dropClone();return this}
   remove(){this.ringOff();G.scene.remove(this.mesh);if(this.ghost)G.scene.remove(this.ghost);if(this.cape)G.scene.remove(this.cape.mesh);G.scene.remove(this.trail.m);this.dropClone();const i=list.indexOf(this);if(i>=0)list.splice(i,1)}
+  // The body comes from the shared cache. The hanging cloth belongs to this actor alone.
+  dress(look){
+    const head=look.hd!==this.palK.hd;
+    this.palK=look;this.pal={...G.parts.PAL[this.id],...look};
+    const g=G.charGeo(this.id,look);
+    this.mesh.geometry=this.ghost.geometry=g.geo;
+    if(g.geo.hum)G.rigHuman(this.rig);
+    if(head&&this.def.cape){
+      if(this.cape)G.scene.remove(this.cape.mesh);
+      this.cape=G.makeCape(this.def,this.rig,this.pal);
+      if(this.cape){
+        const m=this.cape.mesh;m.renderOrder=this.mesh.renderOrder;
+        m.addEventListener('removed',dropCape);G.scene.add(m)
+      }
+    }
+    this.dropClone()
+  }
   get alive(){return!this.dead}
   get poM(){return this.def.po||40}
   // ---- intents
