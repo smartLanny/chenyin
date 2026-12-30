@@ -323,14 +323,22 @@ class Actor{
     // someone standing about, well away and out of the picture: no pose, no triangles
     if(this.vis&&fd>15&&!this.isP&&!this.boss&&this.state==='free'&&G.mode==='game'&&!G.cine()&&!G.seen(this.x,this.y+1,this.z,3.2*Math.max(1,this.s||1)+fd*.05))this.vis=false;this.mesh.visible=this.vis;if(this.ghost)this.ghost.visible=this.vis&&!this.dead&&G.mode==='game'&&this.state!=='blink'&&!(G.run&&G.run.riding);if(this.cape)this.cape.mesh.visible=this.vis&&!this.noCape&&this.own.uDis.value<.4;this.rig.eyeO=this.eyeO;if(this.id==='guard')this.rig.umT=this.umb>0||S0(this.state)?0:1;if(!this.vis){this.trail.m.visible=false;return}
     const wp=(this.def.wp||'none')+(this.form?'2':''),S=this.state,car=this.walkThru&&!(G.run&&G.run.enter);/* carried by a basket, a cable, a coffin, a boat: he stands. only through the wind does he walk by himself */let P=(!this.form&&this.def.idle||G.IDLE[wp]),k=11,o={lean:this.def.lean};const sp=S==='free'||S==='heal'||S==='guard'?this.mvd||0:0;
-    if(S==='free'){if(sp>1.6*this.s)P=G.RUN[wp];if(this.up>.5)P=G.UMBG;if(this.brace)P=G.GUARD;if(this.sprint)o.lean=(o.lean||.16)+.16;k=12}
+    if(this.isP){
+      o.backRoll=S==='evade'&&this.back&&(this.ev==='roll'||this.ev==='heavy');
+      const g=this.fl;
+      if(g?.t==='s'&&(S==='free'||S==='atk'||o.backRoll)&&!car&&!this.sj&&!g.nd&&g.br!==2&&Math.abs(g.y1-g.y0)>=.3&&
+         G.inF(g,this.x,this.z)&&Math.abs(G.yF(g,this.x,this.z)-this.y)<.01)o.stair=g
+    }
+    if(S==='free'){if(this.isP){o.pace=true;o.reverse=this.mx*this.vx+this.mz*this.vz<-.1}
+      if(sp>1.6*this.s)P=G.RUN[wp];if(this.up>.5)P=G.UMBG;if(this.brace)P=G.GUARD;if(this.sprint)o.lean=(o.lean||.16)+.16;k=12}
     else if(S==='heal'){P=G.HEAL;k=12}
     else if(S==='guard'){P=this.gT>0?G.GUARDH:G.GUARD;k=this.gT>0?40:26}
     else if(S==='gun'){P=G.gunPose(this);k=this.t<.12?44:this.t<.2?60:14}
     else if(S==='parry'){P=this.t<.05?G.PARRY0:this.t<.3?G.PARRY1:(!this.form&&this.def.idle||G.IDLE[wp]);k=this.t<.3?36:9}
     else if(S==='blink'){P=G.DG1;k=30;o.slide=.8;o.sd=[0,1]}
     else if(S==='flash'){P=G.KIND.t.E;k=60;o.slide=.9;o.sd=[0,1]}
-    else if(S==='exec'){[P,k]=this.E.key(this.t,this.xq||execQ(this,this.xt));const h=this.E.hop&&this.E.hop(this.t);if(h!=null){o.hop=h;o.sd=[0,-1]}}
+    else if(S==='exec'){[P,k]=this.E.key(this.t,this.xq||execQ(this,this.xt),this.isP?dt:0);
+      const h=this.E.hop&&this.E.hop(this.t);if(h!=null){o.hop=h;o.sd=[0,-1];if(this.isP)o.launch=h*.4}}
     else if(S==='charge'){const M=this.M,u=clamp(this.cg/M.cf),v=this.cgL?clamp((this.cg-M.cf)*3):0;P=G.chargePose((this.cgL?M.H2:M.H).k,this.cgL?.35+.55*v:u*.8,u>.6?Math.sin(G.time*52)*.008*(u-.5)*2:0);k=this.cgL?24:13}
     else if(S==='reel'){P=this.wedge?G.KIND.o.E:this.t<.55?G.OPEN:G.HURT;k=this.t<.55?34:8;if(this.wedge)o.lean=.1+.05*Math.sin(this.t*22)}
     else if(S==='held'){const bx=this.hb&&this.hb.def.box;P=bx?G.EATEN:G.CHOKE;k=this.t<.15?40:14;o.hang=bx?Math.sin(this.t*15)*.34:Math.sin(this.t*13)*.25*Math.exp(-this.t)+.05}
@@ -338,8 +346,11 @@ class Actor{
     else if(S==='stance'){P=G.STANCE;k=9}
     else if(S==='bow'){P=this.t<this.aT*.72?G.BOW:(!this.form&&this.def.idle||G.IDLE[wp]);k=this.t<this.aT*.72?5:7}
     else if(S==='act'){P=this.aP||G.REACH;k=9}
-    else if(S==='atk'){const m=this.mv,[ph,u]=this.phase(this.vl);if(ph===0){if(this.mon&&!m.bash){const lf=this.wt-this.t;P=G.windPose(m.k,smooth(.1,1,u)+.55*smooth(.17,.05,lf)+(this.late?.8*smooth(.45,.7,u):0),u>.55?Math.sin(this.t*46)*.012*u:0);k=lf<.17?20:Math.min(12,2.1/this.wt+1.7)}else{P=m.bash?G.BASHA:G.KIND[m.k].A;k=20/Math.max(.5,this.wt*4)+6}}else if(ph===1){P=m.bash?G.BASH:m.rings&&this.isP?G.KIND.p.E:G.poseAt(m.k,1,EASE.o(u));if(m.rev)P.hr=[0,lerp(-.6,TAU*m.rev+.2,u),0];k=m.ac>.6?9:46}else{P=u>.55&&m.rc>.25?(!this.form&&this.def.idle||G.IDLE[wp]):settle(m.bash?G.BASH:G.KIND[m.k].E,u/.55);k=u>.55?7:16}if(this.sj&&this.air>.05)o.air=this.air}
-    else if(S==='evade'){const E=EV[this.ev],u=this.t/E.T;const loc=angDiff(this.yaw,this.da);
+    else if(S==='atk'){const m=this.mv,[ph,u]=this.phase(this.vl);
+      // Keep the original edge through the last sweep, including its contact frame.
+      if(this.fid==='jiang'&&m===this.M.L[0]&&this.t>=this.wt+m.ac/this.sp+dt)o.scytheReturn=true;
+      if(ph===0){if(this.mon&&!m.bash){const lf=this.wt-this.t;P=G.windPose(m.k,smooth(.1,1,u)+.55*smooth(.17,.05,lf)+(this.late?.8*smooth(.45,.7,u):0),u>.55?Math.sin(this.t*46)*.012*u:0);k=lf<.17?20:Math.min(12,2.1/this.wt+1.7)}else{P=m.bash?G.BASHA:G.KIND[m.k].A;k=20/Math.max(.5,this.wt*4)+6}}else if(ph===1){P=m.bash?G.BASH:m.rings&&this.isP?G.KIND.p.E:G.poseAt(m.k,1,EASE.o(u));if(m.rev)P.hr=[0,lerp(-.6,TAU*m.rev+.2,u),0];k=m.ac>.6?9:46}else{P=u>.55&&m.rc>.25?(!this.form&&this.def.idle||G.IDLE[wp]):settle(m.bash?G.BASH:G.KIND[m.k].E,u/.55);k=u>.55?7:16}if(this.sj&&this.air>.05)o.air=this.air}
+    else if(S==='evade'){const E=EV[this.ev],u=this.t/E.T;if(this.isP&&(!this.back||this.ev==='hop'))o.launch=this.t;const loc=angDiff(this.yaw,this.da);
       if(this.ev==='roll'||this.ev==='heavy'){const hv=this.ev==='heavy',s=clamp((u-.05)/.69),sg=this.back?-1:1;P=u<.1?G.RO0:u<.6?(hv&&this.id==='shi'?G.RO1H:G.RO1):u<(hv?.93:.82)?(hv&&this.id==='shi'?G.RO2H:G.RO2):(!this.form&&this.def.idle||G.IDLE[wp]);k=u<.1?30:u<.6?34:u<.82?18:hv?7:11;o.tuck=smooth(.02,.16,u)*(1-smooth(.58,.78,u));o.tum=sg*TAU*(hv?lerp(s,s*s*(3-2*s),.85):s*.45+s*s*(3-2*s)*.55);o.tz=this.side*(hv?.3:.16);o.gr=smooth(.03,.14,u)*(1-smooth(.66,.77,u));if(u>=.78)o.tum=null;o.fw=1}
       else{const sl=Math.sin(loc),cl=Math.cos(loc);P=u<.13?G.DG0:u<.6?G.stepPose(sl,cl):u<.86?G.DG2:(!this.form&&this.def.idle||G.IDLE[wp]);k=u<.13?38:u<.6?26:u<.86?20:12;o.hop=u;o.sd=[sl,cl]}}
     else if(S==='leap'){if(this.walkThru){k=8;if(!car)P=G.GUARD;else if(!P.lh&&this.rig.noGrip){/* the free hand is put where it hangs. let go of, it would drop there in one frame */const r=this.rig,d=r.d;P={...P,lh:r.shArm?[d.shw+.07,-.32,.25]:[d.shw+.1,-(d.ul+d.fl)*.86,.1]}}}else{const dr=this.lp&&this.lp.drag;P=this.flyP||(this.mon||dr?G.HURT:G.FLY);k=14;o.air=dr?.12:.3+this.air}}
