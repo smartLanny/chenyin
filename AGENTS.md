@@ -133,6 +133,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 十二场连战 | `rush_route`（老记录和跨城）、`night_touch`（小屏滑动）、`night_save`（暂停、三选一和刷新）、`rush`、`rush_bell` |
 | 打开菜单的第一帧 | `mouse_menu`（反复锁定鼠标，选择出现时立刻点击，最后一次封住诅咒） |
 | 锁定圈和犬的血条 | `reticle`。跑过二郎身边再划向犬，逐帧读取屏幕上的位置 |
+| 跑动时的金边 | `edges`（市集跑动转镜头三十帧，`PIC=1` 出图）、`edge_lines`（连线、孤点与相邻两点） |
 | 三角形数量 | `perf` |
 
 `fb` 是电脑模拟的玩家打头目：`node test/fb.js <头目> <角色> <水平 0 到 1> <等级> <场数>`。头目代号：`hounds` 二郎，`mu` 穆，`heng` 衡，`shades` 五影，`xiao` 骁，`feng` 皋，`robe` 百衣，`bell` 抱钟人，`bandit` 掘冢客·伍。悬关的五丁·末用 `node test/xuan_boss.js ding xun .7 9 3`，悬棺匠·楔把 `ding` 换成 `xie`。同一套设定每次的胜负会有出入，看几场的平均。

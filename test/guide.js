@@ -11,5 +11,11 @@ for(const id of['xun','shi','jiang','du','zhu']){await r.go(id,{souls:5000,death
  await stand();await r.ev('G.ui.level(()=>{window.bk=1;G.ui.close()})');await r.run(1.2);await r.p.keyboard.press('2');await r.p.keyboard.press('Enter');await r.p.keyboard.press('Escape');await r.run(.3);ck('keys '+id,await r.ev('window.bk===1&&!G.paused&&!Object.hasOwn(G.P,"pose")'));
  const up=await r.ev(()=>{let m=0;const g=G.YING.rig;for(const c of g.ch)for(let i=1;i<=c.n;i++)if(c.N[i].p.y>c.N[i-1].p.y)m++;return m});ck('chain up '+up,!up);
  ck('saved '+id,await r.ev(id=>JSON.parse(localStorage.getItem('chenyin.save.v2')).road[id].guide.n>=12,id))}
+ if(process.env.PIC){
+   await stand();await r.run(.55);await r.ev(()=>{G.keyIn.press('e');G.keyIn.rel('e')});await r.run(1.2,60);
+   ck('closeup',await r.ev('!!G.talking'));await r.shot('guide-close');
+   await r.p.setViewportSize({width:844,height:390});await r.ev(()=>{G.ui.fit();G.resize()});await r.run(.6);
+   await r.shot('guide-wide')
+ }
  // walks through the city still finds her out of the way: far off nothing is drawn or broken
  console.log('bad',bad,'errors',er.slice(0,4));if(bad||er.length)process.exitCode=1;await r.b.close()})().catch(e=>{console.log(e);process.exit(1)});
