@@ -477,6 +477,11 @@ G.robeMat=()=>{const m=G.clothMat();m.defines.QUILT=1;Object.assign(m.uniforms,{
 G.fadeMat=()=>{const m=G.worldMat();m.defines={CAPE:1,FADE:1};m.uniforms.uFade={value:1};return m};
 // Three sizes for everybody: each length of the bone list is a program of its own, and the rows left over stay empty.
 G.NBS=[18,39,74];
+// Blend by distance without taking the alpha channel away from the ink pass.
+G.roadFade=(m,t)=>{
+  m.transparent=true;m.visible=t>0;m.blending=T.CustomBlending;
+  m.blendSrc=T.ConstantAlphaFactor;m.blendDst=T.OneMinusConstantAlphaFactor;m.blendAlpha=t*t
+};
 G.skinMat=(nb)=>{const NB=G.NBS.find(n=>n>=nb)??nb,own={uB:{value:Array.from({length:NB*3},()=>new T.Vector4())},uFlash:{value:new T.Vector4(1,1,1,0)},uRim:{value:V3(.25,.32,.36)},uDis:{value:0},uTone:{value:1},uTel:{value:0},uTelC:{value:V3(2.3,.42,.13)},uTelM:{value:0},uPeel:{value:0},uInk:{value:0},uRip:{value:0},uLit:{value:0},uNear:{value:0},uFace:{value:null},uFr:{value:new T.Vector4(1,1,0,0)}};
   // Skin alpha is at least 1 outside the giant sleeve cut. Share one program across both draw queues.
   const m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:Object.assign(lightU(),U,own),lights:true,alphaToCoverage:true,defines:{SKIN:1,NB,SWAY:1},side:T.DoubleSide});

@@ -378,6 +378,17 @@ class Actor{
   pose(dt){const f=G.focus,fd=f?hyp(this.x-f.x,this.z-f.z):0;this.vis=!this.gone&&!this.hide&&fd<52;
     // someone standing about, well away and out of the picture: no pose, no triangles
     if(this.vis&&fd>15&&!this.isP&&!this.boss&&this.state==='free'&&G.mode==='game'&&!G.cine()&&!G.seen(this.x,this.y+1,this.z,3.2*Math.max(1,this.s||1)+fd*.05))this.vis=false;this.mesh.visible=this.vis;if(this.ghost)this.ghost.visible=this.vis&&!this.dead&&G.mode==='game'&&this.state!=='blink'&&!(G.run&&G.run.riding);if(this.cape)this.cape.mesh.visible=this.vis&&!this.noCape&&this.own.uDis.value<.4;this.rig.eyeO=this.eyeO;if(this.id==='guard')this.rig.umT=this.umb>0||S0(this.state)?0:1;if(!this.vis){this.trail.m.visible=false;return}
+    // The simulation samples its 50 m boundary only four times a second.
+    // Keep the ink in alpha. Draw idle road enemies over the water reflections, before warnings.
+    if(this.f0){
+      const m=this.mesh.material;
+      if(fd>42&&f===G.P&&G.mode==='game'&&!this.boss&&!this.lord&&!this.cape&&!this.hid&&!this.trap&&!this.f0.o.ph&&this.state==='free'&&!this.ai?.tg&&!this.own.uDis.value){
+        this.mesh.renderOrder=2.5;G.roadFade(m,1-smooth(42,50,fd))
+      }else if(this.mesh.renderOrder===2.5){
+        this.mesh.renderOrder=0;m.transparent=false;m.visible=true;m.blending=T.NormalBlending;
+        m.blendSrc=T.SrcAlphaFactor;m.blendDst=T.OneMinusSrcAlphaFactor;m.blendAlpha=0
+      }
+    }
     const wp=(this.def.wp||'none')+(this.form?'2':''),S=this.state,car=this.walkThru&&!(G.run&&G.run.enter);/* carried by a basket, a cable, a coffin, a boat: he stands. only through the wind does he walk by himself */let P=(!this.form&&this.def.idle||G.IDLE[wp]),k=11,o={lean:this.def.lean};const sp=S==='free'||S==='heal'||S==='guard'?this.mvd||0:0;
     if(this.isP){
       o.backRoll=S==='evade'&&this.back&&(this.ev==='roll'||this.ev==='heavy');
