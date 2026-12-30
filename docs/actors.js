@@ -77,8 +77,24 @@ class Actor{
     else if(S==='charge'){const H=HEFT[(this.cgL?this.M.H2:this.M.H).k]||NOHEFT,e=clamp(this.cg/this.M.cf)*(BULK[this.fid]||1)*1.15;a=H[0]*e;b=H[2]*e;c=H[4]*e;k=14}
     const V=R.wv||(R.wv=[0,0,0],R.wl=R.wd=R.wf=0,R.wv),n=Math.min(6,Math.ceil(dt*k/.45)),h=Math.min(dt,.1)/n;/* a mass on a spring, so that it starts and stops like one */for(let i=0;i<n;i++){V[0]+=((a-R.wl)*k*k-2*z*k*V[0])*h;V[1]+=((b-R.wd)*k*k-2*z*k*V[1])*h;V[2]+=((c-R.wf)*k*k-2*z*k*V[2])*h;R.wl+=V[0]*h;R.wd+=V[1]*h;R.wf+=V[2]*h}if(!a&&Math.abs(R.wl)+Math.abs(R.wd)+Math.abs(R.wf)<.002&&Math.abs(V[0])<.01)R.wl=R.wd=R.wf=V[0]=V[1]=V[2]=0}
   phase(v=0){const m=this.mv,t=this.t+v,ac=m.ac/this.sp,rc=m.rc/this.sp;return t<this.wt?[0,t/this.wt]:t<this.wt+ac?[1,(t-this.wt)/ac]:[2,(t-this.wt-ac)/rc]}
-  begin(m,tag){this.mv=this.lm=m;this.tag=tag;this.state='atk';if(this.mon)this.tint(m);this.ap=this.mon?0:G.apOf(this.id,tag,m);this.tkI=0;this.kR=0;this.swung=false;if(!LT[tag])this.ln=0;this.t=0;this.hit=new Set();this.gapM=new Map();this.vol=0;this.did=0;this.tele=0;this.sp=this.b.atk;this.late=!!m.hold&&Math.random()<.4;this.wt=m.wu/this.sp*(this.late?1+m.hold:1);this.vl=Math.min((m.vl??(this.mon?VLM:VL)[m.k]??.04)*(this.mon?1:G.BASE[this.id].vk||1)/this.sp,this.wt*.6);this.atkN=(this.atkN||0)+1;this.sj=null;if(m.morph){this.morph(m.morph>0?1:0);this.mph=1;G.sfx&&G.sfx.morph(this,m.morph>0)}const far=m.far||(m.proj?13:m.jump?m.jump+2:6);const lk=this.lock&&!this.lock.dead&&hyp(this.lock.x-this.x,this.lock.z-this.z)<Math.max(far,9)?this.lock:null;const tg=lk||this.pick(far);this.tg=tg;
-    if(tg)this.aim=Math.atan2(tg.x-this.x,tg.z-this.z);else if(hyp(this.mx,this.mz)>.2)this.aim=Math.atan2(this.mx,this.mz);else this.aim=this.yaw;
+  strikeTarget(R){
+    const a=this.pick(R);
+    return this.isP&&a&&G.ask('aimAhead',this,a)?null:a
+  }
+  begin(m,tag){this.mv=this.lm=m;this.tag=tag;this.state='atk';if(this.mon)this.tint(m);this.ap=this.mon?0:G.apOf(this.id,tag,m);this.tkI=0;this.kR=0;this.swung=false;if(!LT[tag])this.ln=0;this.t=0;this.hit=new Set();this.gapM=new Map();this.vol=0;this.did=0;this.tele=0;this.sp=this.b.atk;this.late=!!m.hold&&Math.random()<.4;this.wt=m.wu/this.sp*(this.late?1+m.hold:1);this.vl=Math.min((m.vl??(this.mon?VLM:VL)[m.k]??.04)*(this.mon?1:G.BASE[this.id].vk||1)/this.sp,this.wt*.6);this.atkN=(this.atkN||0)+1;this.sj=null;if(m.morph){this.morph(m.morph>0?1:0);this.mph=1;G.sfx&&G.sfx.morph(this,m.morph>0)}
+    const far=m.far||(m.proj?13:m.jump?m.jump+2:6),lk=this.lock&&!this.lock.dead?this.lock:null,d=lk?hyp(lk.x-this.x,lk.z-this.z):Infinity;
+    let tg=d<Math.max(far,9)?lk:null,line=null;
+    // Use the same near edge as pick(). Beyond assist range, keep only the bearing of a reachable lock.
+    const q=m.proj;
+    if(!tg&&lk&&this.isP&&q&&(q.kind==='soul'||q.kind==='hook')&&G.hostile(this,lk)&&!lk.hid
+        &&Math.abs(lk.y-this.y)<=2.6&&d-lk.r<=SHOT_OFFSET*this.s+q.sp*q.ttl+q.r
+        &&!G.covered(this,lk)&&!G.ask('aimAhead',this,lk)){
+      if(d-lk.r<=far)tg=lk;
+      else if(shotFits(lk,shotY(this)))line=lk
+    }
+    if(!tg&&!line)tg=this.strikeTarget(far);
+    this.tg=tg;const aim=tg||line;
+    if(aim)this.aim=Math.atan2(aim.x-this.x,aim.z-this.z);else if(hyp(this.mx,this.mz)>.2)this.aim=Math.atan2(this.mx,this.mz);else this.aim=this.yaw;
     this.trail.m.material.uniforms.c.value.set(...hue(this,this.glow).map(v=>v*(this.isP?.5:.34)));
     let L=m.lun||0;if(tg&&L>0){const d=hyp(tg.x-this.x,tg.z-this.z)-tg.r-this.r-.5*this.s;L=m.lun>6&&this.mon?clamp(d+2.5,3,L):m.thru?clamp(d+tg.r*2+2.2,3,L):clamp(d,0,L+(this.isP?.4:0))}/* what comes at you covers seven tenths of what its table says: the fights were weighed on shorter steps */this.lun=this.mon&&L<=6?L*.7:L;
     if(m.jump){const to=tg&&hyp(tg.x-this.x,tg.z-this.z)<m.jump+1&&Math.abs(tg.y-this.y)<5?{x:tg.x-Math.sin(this.aim)*1.4*this.s,y:tg.y,z:tg.z-Math.cos(this.aim)*1.4*this.s}:{x:this.x+Math.sin(this.aim)*4,y:this.y,z:this.z+Math.cos(this.aim)*4};const g=G.ground(to.x,to.z,to.y,1.2,1.2);this.sj=g===null?{x:this.x,y:this.y,z:this.z}:{x:to.x,y:g,z:to.z};this.sj.x0=this.x;this.sj.y0=this.y;this.sj.z0=this.z}
@@ -95,7 +111,7 @@ class Actor{
   // held: after a light it branches at once, from standing it gathers
   heavy(){if(this.state==='charge')return true;if(!this.canCancel('atk'))return false;const x=this.victim()||this.mark();if(x){this.hU=1;x.state==='broken'?this.exec(x):this.stab(x);return true}if(this.stam<=0)return false;
     const M=this.M,n=this.state==='atk'&&LT[this.tag]||this.cT>0?this.ln:0;this.hU=1;this.ci=0;if(n>0&&M.K){const m=M.K[n>1?1:0];this.spend(m.st);this.begin(m,'K');return true}
-    this.state='charge';this.t=0;this.cgL=0;this.cg=this.orb>0?Math.max(0,M.cf-.2):0;this.mv=null;this.tg=this.lock||this.pick(7);if(this.tg&&this.faceT==null)this.yaw=Math.atan2(this.tg.x-this.x,this.tg.z-this.z);G.sfx&&G.sfx.gather(this);return true}
+    this.state='charge';this.t=0;this.cgL=0;this.cg=this.orb>0?Math.max(0,M.cf-.2):0;this.mv=null;this.tg=this.lock||this.strikeTarget(7);if(this.tg&&this.faceT==null)this.yaw=Math.atan2(this.tg.x-this.x,this.tg.z-this.z);G.sfx&&G.sfx.gather(this);return true}
   // the finger is still down while a light is being drawn back: turn it into the heavy one
   toHeavy(){if(this.state!=='atk'||this.tag!=='L'||this.t>=this.wt)return false;const c=this.ci;this.stam=Math.min(this.stM,this.stam+this.mv.st);this.state='free';this.cT=.1;if(this.heavy())return true;this.state='atk';this.ci=c;return false}
   near(R){const t=this.lock&&!this.lock.dead?this.lock:this.pick(R+1);return!!t&&hyp(t.x-this.x,t.z-this.z)-t.r<R}
