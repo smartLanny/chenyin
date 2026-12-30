@@ -158,6 +158,11 @@ if(G.VIC)G.VIC.xie={open:t=>[mix(Math.sin(t*3.2)*.5+.5,{c:[.05,0,0],h:[0,-.02,0]
  on(x,a,i,fin){x.rig.world(1,0,.2,.2,V1);const n=fin?34:9;for(let q=0;q<n;q++){const h=RD()*TAU,v=1.4+RD()*(fin?4.2:2.2);G.spark(V1.x+(RD()-.5)*.5,V1.y+(RD()-.5)*.8,V1.z+(RD()-.5)*.5,Math.sin(h)*v,1.2+RD()*3,Math.cos(h)*v,.8+RD()*.6,.08+RD()*(fin?.18:.1),q%4?[.62,.48,.32]:[.80,.76,.66],1,{g:11,a:.95,dr:.8,fl:x.y+.03})}G.dust(x.x,x.y,x.z,fin?14:4,2.4,1);if(fin)G.shakeAt(x,.35)}};
 // ------------------------------------------------------------------ the fight. it is on no map, and nobody counts it
 const won=M=>!!M.R.boss.xie;
+// Only the night of fights closes the passage to the lift. The story still lets you walk out.
+const veil={b:'xie',x:-.5,y:FY,z:5.8,a:0,w:2.8,r:1};
+G.CITIES.xuan.winds.push(veil);
+// The shared path graph is built before the next fight is known.
+G.hook('props',()=>{G.windOn(veil,false);veil.k=0;veil.m.visible=false},'xuan');
 G.BOSSES.xie={id:'xie',city:'xuan',ord:-.5,k:'xie',dK:1,x:.3,y:FY,z:-10.9,yaw:PI,c:[0,C.z],in:[0,FY,3.2,PI],back:[-.6,FY,7.6],line:'他挂上去的，他又一根一根割断了',word:'棺材里有人在敲',down:'轮到他挂上去了',rem:[0,FY,C.z],open:1,lazy:1,hide:1,sr:7.1,qr:15,view:'den',cut:[0,C.z,8.7,0,1],due:(M,p)=>!M.rush&&(D.in(p)||LF.ph===2/* from the coffin one sees him at it, small, at the end of the way in */)};
 Object.assign(G.ITEMS,{wuzixie:{id:'wuzixie',slot:'ring',n:'无字楔',w:1,wg:.5,d:'一口棺材一根楔，楔上写名字。这根他留给自己，没写。敌人被打跪以后，要多跪一半的时间'}});
 Object.assign(G.ICOND||{},{wuzixie:[['f','#a07f58','M19 13H45L35 58H30Z'],['f','#7c6350','M34 13H45L35 58H33Z'],['f','#5a4030','M16 7H48V15H16Z'],['f','#cfc7b4','M26 20H37L35.500 35H28.500Z'],['s','#a89a78',3.4,'M22 41C28 45 37 45 42 41M23 46C29 50 36 50 40 46'],['k',1.3,'M24 20L28 38M41 20L36 40'],['g',1.4,'M19 10H40']]});
@@ -178,10 +183,10 @@ G.hook('look',(M,p,act,nr)=>{if(M.rush||!won(M)||M.R.xie===2||hoist||lidT&&lidT<
 // ------------------------------------------------------------------ what gives him away before anybody has seen the hole
 let tk=2.4,tn=0;const hears=(M,k)=>{G.sfx&&G.sfx.wood({x:D.hole.x,y:D.hole.y+1,z:20},k)};
 {const t0=G.ui.toast;G.ui.toast=function(s,...o){const r=t0.call(this,s,...o),M=G.run;if(G.city==='xuan'&&M&&!M.rush&&!won(M)&&typeof s==='string'&&s.startsWith('上面没人应'))for(const x of[1.9,2.45,3.0])G.after(x,()=>{if(G.run!==M)return;hears(M,.9);if(x===3)G.ui.toast('半中腰，有人敲了三下')});return r}}
-G.hook('tick',(M,dt)=>{if(M.rush)return;const p=M.p,B=M.bs.xie;if(!(B&&!B.a.dead))swing(dt,null,p);push(p);
+G.hook('tick',(M,dt)=>{const p=M.p,B=M.bs.xie;if(M.rush&&!B)return;if(!(B&&!B.a.dead))swing(dt,null,p);push(p);
   // struck off his box, he comes down like anything else
   {const a=B&&B.a,g=a&&a.state!=='ride'&&!a.sj?G.ground(a.x,a.z,a.y,.5,9)??FY:0;if(g&&(a.fv>0||a.y>g+.6)&&a.y>g){a.fv=(a.fv||0)+22*dt;a.y=Math.max(g,a.y-a.fv*dt);if(a.y<=g){a.fv=0;G.dust(a.x,g,a.z,14,3,1);G.shakeAt(a,.4);G.sfx&&G.sfx.thump(a,1)}}else if(a)a.fv=0}
-  if(!won(M)&&!M.fight&&!D.known()&&p.y<13&&hyp(p.x-D.hole.x,p.z-24)<11&&!(p.x*p.x>60&&p.z<20)){if((tk-=dt)<0){hears(M,.42);tk=++tn%3?.62:7.5}}},'xuan');
+  if(!M.rush&&!won(M)&&!M.fight&&!D.known()&&p.y<13&&hyp(p.x-D.hole.x,p.z-24)<11&&!(p.x*p.x>60&&p.z<20)){if((tk-=dt)<0){hears(M,.42);tk=++tn%3?.62:7.5}}},'xuan');
 G.hook('prop',(M,dt)=>{if(!D.own||!CO[0].m)return;show(dt);const s=state(M),up=hoist?EASE.io(clamp((hoist-.5)/5)):s===2?1:0;if(hoist&&(hoist+=dt)){const h=hoist;if(h>.5&&h<5.6&&(D.cr=(D.cr||0)-dt)<0){D.cr=.5;G.sfx&&G.sfx.wood({x:0,y:FY+4,z:BX[2]},.35);G.sfx&&G.sfx.chain&&G.sfx.chain({x:0,y:FY+6,z:BX[2]},.35)}if(h>6){hoist=0;G.sfx&&G.sfx.gate();G.ui.toast('绞盘松开了。棺材能停在半中腰了')}}
   const y=lerp(TOP,HY,up),x=lerp(BX[0],0,up),z=lerp(BX[2],D.beams[1]-1.7,up),yw=BX[3],w=up>0?Math.sin(G.time*1.1)*.025*up:0;D.own.position.set(x,y,z);D.own.rotation.set(0,yw,w);D.ownR.visible=up>0;D.ownR.position.set(x,y,z);D.ownR.rotation.set(0,yw,w);
   if(lidT&&lidT<9)lidT+=dt;const l=s?lidT?EASE.io(clamp((lidT-.05)/1.3)):1:0;if(lidT>1.35&&lidT-dt<=1.35){G.sfx&&G.sfx.knock&&G.sfx.knock({x,y:TOP,z});G.dust(x,TOP+.7,z,8,1.6,.6)}

@@ -21,7 +21,6 @@ const paint=id=>{Object.assign(G.NIGHTS[0],NIGHT[id]);if(G.stg)G.stg.set(...STAG
 // ---- a road remembers which city it is in
 const cityOf=id=>{const c=G.road(id).city;return G.CITIES[c]?c:'que'};
 {const s0=ui.start;ui.start=id=>{const c=cityOf(id);if(c===G.city)return s0(id);G.setMode('title');return G.toCity(c).then(()=>s0(id))}}
-{const f=ui.rushMenu;ui.rushMenu=()=>{if(G.city==='que')return f();G.setMode('title');G.toCity('que').then(f)}}
 // go to the other city. at: where the feet land
 // not in the middle of a step: whoever asked is still being moved
 let going=0;
