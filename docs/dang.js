@@ -126,7 +126,7 @@ class Dang{
     if(ed>1.7){a.mx=dx/d;a.mz=dz/d}else a.mx=a.mz=0}
 };
 // ---- brought to his knees: down on his hands like the thing he was made as. the last blow takes a tine off him
-const D0=Q([-.34,-.86,.52],[-.1,-.8,.6],[.34,-.86,.52],[.86,0,0],{hr:[.24,0,0],hd:[-.34,.12,.1],h:[0,-.5,-.04],fw:1.5}),D1=Q([-.62,-.5,-.1],[-.4,-.7,.3],[.4,-.86,.42],[-.24,.3,.16],{hr:[-.1,.1,0],hd:[-.5,-.5,.3],h:[0,-.44,-.2],fw:1.6}),VT=V3();
+const D0=Q([-.34,-.86,.52],[-.1,-.8,.6],[.34,-.86,.52],[.76,0,0],{hr:[.24,0,0],hd:[.18,.12,.1],h:[0,-.5,-.18],fw:1.5}),D1=Q([-.62,-.5,-.1],[-.4,-.7,.3],[.4,-.86,.42],[-.24,.3,.16],{hr:[-.1,.1,0],hd:[-.5,-.5,.3],h:[0,-.44,-.2],fw:1.6}),VT=V3();
 const mixd=(j,o)=>{const r={...D0};for(const n in o)r[n]=D0[n].map((v,i)=>v+o[n][i]*j);return r};
 if(G.VIC)G.VIC.dang={open:t=>[mixd(Math.sin(t*5)*.5+.5,{c:[-.05,0,0],h:[0,.02,0]}),8],
  ex(t,H){let i=-1;for(let q=0;q<H.length;q++)if(t>=H[q][0])i=q;if(i<0)return[D0,12];const e=t-H[i][0],L=i===H.length-1,j=Math.max(0,1-e/(L?.7:.24));if(L)return j>.25?[D1,j>.85?55:14]:[D0,7];const s=i%2?1:-1;return[mixd(j,{c:[-.2,.22*s,.1*s],hd:[-.2,.5*s,.16*s],h:[0,.05,-.12]}),j>.6?55:15]},
