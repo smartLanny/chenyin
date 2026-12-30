@@ -14,21 +14,32 @@ const looks=m=>[m.type,m.side,m.transparent,m.blending,m.alphaToCoverage,m.polyg
 function ways(){
   r=G.r;gl=r.getContext();keep=new T.Group();const D=dot(),C=dot(1),L=[],B=[],had=new Set(),P=r.properties,sc=G.scene;
   const add=(g,m,d,cast=true)=>{const q=new T.Mesh(g,m);q.frustumCulled=q.visible=false;q.castShadow=cast;q.receiveShadow=true;if(d)q.customDepthMaterial=d;keep.add(q);L.push(q);return q};
+  // Keep the same atlas, shadow and lighting uniforms when a draw needs a separate material.
+  function shared(m){
+    const u=m.uniforms;if(u)m.uniforms={};
+    const c=m.clone();if(u)m.uniforms=c.uniforms=u;
+    return c
+  }
   const w={
     // somebody's body: how many bones, or who; edit changes the shader the way his own file does
     skin(who,edit,more){const s=G.skinMat(+who||G.MONSTERS[who].bones||18);if(edit)edit(s.m);add(more?dot(0,more):D,s.m,s.d);return s},
+    // The driver may build a new pipeline for a blend state even with the same program.
+    road(who,edit){
+      const s=w.skin(who,edit),m=shared(s.m);
+      G.roadFade(m,.5);add(D,m,null,false);return s
+    },
     stone(m,more){add(more?dot(0,more):D,m)},
     cloth(m){add(C,m)},
     // a shape that takes long to work out
     body(k,pal,seed){B.push([k,pal,seed])},
     // an effect that is there but hidden. its settings are shared, the material is a copy that stays
-    show(o){o.traverse(q=>{const m=q.material;if(!m||!(q.isMesh||q.isPoints))return;const k=looks(m);if(had.has(k))return;had.add(k);const u=m.uniforms;if(u)m.uniforms={};const c=m.clone();if(u)m.uniforms=c.uniforms=u;
+    show(o){o.traverse(q=>{const m=q.material;if(!m||!(q.isMesh||q.isPoints))return;const k=looks(m);if(had.has(k))return;had.add(k);const c=shared(m);
       // No posts or hulls in the title scene? A zero-instance draw is skipped
       // by the renderer. Prime one copy without touching the live draw count.
       let g=q.geometry;
       if(g.isInstancedBufferGeometry&&g.instanceCount===0){g=g.clone();g.instanceCount=1}
       const a=add(g,c,q.customDepthMaterial,q.castShadow);if(q.isPoints){a.isMesh=false;a.isPoints=true}})}};
-  for(const n of G.NBS)if(n<74){const s=w.skin(n);add(D,G.ghostMat(s.own),null,false)}
+  for(const n of G.NBS)if(n<74){const s=w.road(n);add(D,G.ghostMat(s.own),null,false)}
   add(D,G.worldMat());add(D,G.fadeMat());w.cloth(G.clothMat());w.cloth(G.capeMat||(G.capeMat=G.wornMat()));{const t=new G.Trail();add(D,t.m.material,null,false)}
   G.emit('warm',w);
   // whatever stands in the city and has not been drawn yet
