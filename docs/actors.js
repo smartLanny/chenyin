@@ -2,6 +2,20 @@
 'use strict';
 {
 const T=THREE;
+// A distant idle fighter may cast into the picture even with his back to the camera.
+// Keep the rig live and omit only cloth outside both views, with room for the next frame.
+const clothArea=new T.Sphere();
+function stepCloth(a,dt,fd){
+  const c=a.cape;
+  if(fd>25&&a.mon&&a.state==='free'&&!a.ai?.tg&&!a.mvd&&G.mode==='game'&&!G.cine()&&G.castsHere){
+    const r=4*Math.max(1,a.s||1)+fd*.04;
+    clothArea.center.set(a.x,a.y+1,a.z);clothArea.radius=r;
+    if(!G.seen(a.x,a.y+1,a.z,r)&&!G.castsHere(clothArea)){
+      c.mesh.visible=false;c.init=false;return
+    }
+  }
+  c.step(Math.min(dt,.034))
+}
 const PALE=[.95,.9,.8],LAMP=[.9,.82,.7],GLOW={xun:[.55,1.4,1.9],shi:[1.8,1.15,.4],jiang:[1.9,.42,.6],zhu:[1.15,.85,2.1],du:[.98,1.1,1.5],husk:[1.6,.7,.4],piper:[.8,1.6,1.1],drum:[2,.8,.35],hound:[2,.8,.4],mu:[2.6,1,.3],bao:[2.2,1.3,.5],yan:[2.4,1.7,.8],heng:[.95,1.1,1.5],er:[2.1,1.5,.6],xiao:[1.3,1.4,1.6],zhi:[2.2,1.2,.4],guard:[1.5,1.4,1.2],bearer:[1.8,1,.5]};
 G.GLOW=GLOW;const BRASS=[2.1,1.5,.6];
 // Straight shots use the same origin and height tolerance when aiming and flying.
@@ -406,7 +420,7 @@ class Actor{
     const c=Math.cos(this.yaw),s=Math.sin(this.yaw);const vf=car?0:this.walkThru?2.6:sp>.05?(this.vx*s+this.vz*c):0,vs=sp>.05?(this.vx*c-this.vz*s):0;
     // squash the visual step on stairs
     this.ly=S==='leap'||this.sj?this.y:this.dpv>0?Math.max(this.y,this.ly-(this.dpv+=34*dt)*dt):Math.abs(this.ly-this.y)>1.2?this.y:damp(this.ly,this.y,20,Math.max(dt,.0001));if(this.dpv>0&&this.ly<=this.y+.01){this.dpv=0;G.dust(this.x,this.y,this.z,12,3,.9);G.shakeAt(this,.4)}
-    {const m=this.mv,b=S==='atk'&&m&&m.bash||S==='exec'&&this.id==='shi'&&this.t<.42;this.bsK=damp(this.bsK||0,b?.55:0,b?22:9,dt);this.rig.gd=Math.max(this.guardK,this.bsK,this.brK=damp(this.brK||0,this.brace&&S==='free'?.8:0,12,dt))}if(this.posK){const q=this.posK(S,dt);if(q){P=q[0];k=q[1]}}if(dt>.001){this.rig.setPose(P,dt,k);this.heft(S,dt)}const fl=this.def.float?this.def.float+Math.sin(G.time*1.4)*.06:0;let up=0;if(this.pop>0&&S==='down'){const q=this.t/(.3+this.pop*.22);if(q<1)up=this.pop*4*q*(1-q)}let ox=0,oz=0;if(S==='held'&&this.hb){if(this.hb.def.box)up=(.1+.05*Math.sin(this.t*14.5))*smooth(0,.16,this.t);else if(!this.hb.gripAt){this.hb.rig.world(5,0,-.1,.06,A0);up=clamp(A0.y-1.36*this.s-this.y,0,2.2)*smooth(0,.3,this.t)}}if(this.ex&&this.pop2>0){up=this.pop2;ox=this.pox||0;oz=this.poz||0;o.hang=this.swg||0}if(this.hs>0&&this.hsA){const q=Math.sin(G.time*118+this.uid)*.055*Math.min(1,this.hs/this.hsA)*clamp(this.hsA*12,.5,1.4)*(this.boss?1.4:1)*(this.isP?.5:1),y0=this.yaw+.6;ox+=Math.cos(y0)*q;oz-=Math.sin(y0)*q}{const j=this.jx,w=this.jv,h=Math.min(dt,.03);if(h>.001)for(let i=0;i<3;i++){w[i]+=(-430*j[i]-25*w[i])*h;j[i]=clamp(j[i]+w[i]*h,-.6,.6)}this.rig.J=j}o.dry=!car&&(!!this.sj||this.air>.05||S==='leap');o.car=car;o.up=up;this.rig.solve(this.x+ox,this.ly+fl+up,this.z+oz,this.yaw,vf,vs,dt,o);if(this.cape&&dt>.001)this.cape.step(Math.min(dt,.034));if(this.tie)this.tie.step(Math.min(dt,.034));
+    {const m=this.mv,b=S==='atk'&&m&&m.bash||S==='exec'&&this.id==='shi'&&this.t<.42;this.bsK=damp(this.bsK||0,b?.55:0,b?22:9,dt);this.rig.gd=Math.max(this.guardK,this.bsK,this.brK=damp(this.brK||0,this.brace&&S==='free'?.8:0,12,dt))}if(this.posK){const q=this.posK(S,dt);if(q){P=q[0];k=q[1]}}if(dt>.001){this.rig.setPose(P,dt,k);this.heft(S,dt)}const fl=this.def.float?this.def.float+Math.sin(G.time*1.4)*.06:0;let up=0;if(this.pop>0&&S==='down'){const q=this.t/(.3+this.pop*.22);if(q<1)up=this.pop*4*q*(1-q)}let ox=0,oz=0;if(S==='held'&&this.hb){if(this.hb.def.box)up=(.1+.05*Math.sin(this.t*14.5))*smooth(0,.16,this.t);else if(!this.hb.gripAt){this.hb.rig.world(5,0,-.1,.06,A0);up=clamp(A0.y-1.36*this.s-this.y,0,2.2)*smooth(0,.3,this.t)}}if(this.ex&&this.pop2>0){up=this.pop2;ox=this.pox||0;oz=this.poz||0;o.hang=this.swg||0}if(this.hs>0&&this.hsA){const q=Math.sin(G.time*118+this.uid)*.055*Math.min(1,this.hs/this.hsA)*clamp(this.hsA*12,.5,1.4)*(this.boss?1.4:1)*(this.isP?.5:1),y0=this.yaw+.6;ox+=Math.cos(y0)*q;oz-=Math.sin(y0)*q}{const j=this.jx,w=this.jv,h=Math.min(dt,.03);if(h>.001)for(let i=0;i<3;i++){w[i]+=(-430*j[i]-25*w[i])*h;j[i]=clamp(j[i]+w[i]*h,-.6,.6)}this.rig.J=j}o.dry=!car&&(!!this.sj||this.air>.05||S==='leap');o.car=car;o.up=up;this.rig.solve(this.x+ox,this.ly+fl+up,this.z+oz,this.yaw,vf,vs,dt,o);if(this.cape&&dt>.001)stepCloth(this,dt,fd);if(this.tie)this.tie.step(Math.min(dt,.034));
     const u=this.own.uFlash.value;this.flash=Math.max(0,this.flash-(G.dt||dt)*8);if(this.flash<=.02)this.held=0;{const m=this.mv,on=S==='atk'&&this.mon&&m,e=on?this.wt+m.ac/this.sp:0;const tel=on?(this.t<e?smooth(this.wt*.2,this.wt*.9,this.t)*(this.wt-this.t<.17&&this.t<this.wt?1.7:1):Math.max(0,1-(this.t-e)*6)):0;if(this.mon)this.own.uTel.value=damp(this.own.uTel.value,tel,30,G.dt||dt)}if(this.flash>.02)this.held?u.set(1.5,1.05,.4,this.flash*.7):u.set(1.5,1.2,.85,this.flash*(this.boss?.42:this.isP?.55:.4));else u.w=0;
     const g=this.glow,ch=S==='charge'?(this.cgL?1.5:clamp(this.cg/this.M.cf)):S==='atk'&&this.tag==='H2'&&this.t<this.wt+this.mv.ac/this.sp?1.3:0;if(!this.mon)this.own.uTel.value=damp(this.own.uTel.value,ch>1.4?1.05+.3*Math.sin(G.time*30):ch>1?1.2:ch*ch*.45,24,G.dt||dt);this.tipAt(1,A0);this.tie&&this.form?this.tie.at(.7,A1):this.rig.world(15,0,this.rig.wi.mid,this.rig.wi.mz||0,A1);if(this.fid==='zhu')G.mageTick(this,dt);const act=S==='exec'&&this.E&&!this.tie&&this.E.hits.some(h=>this.t>h[0]-.12&&this.t<h[0]+.08)||S==='atk'&&this.def.wp&&this.mv.re>0&&this.t>this.wt-this.vl&&this.t<this.wt-this.vl+this.mv.ac/this.sp+.04&&this.mv.k!=='p'&&this.mv.k!=='b';this.trail.tick(dt,act,A0,A1,this.x,this.z);
     if(this.isP&&!this.dead)G.light(this.x,this.ly+2.9,this.z+.9,LAMP,6.2,0,.62);

@@ -32,11 +32,16 @@ function sweep(cam){swept=true;const p=view.setFromProjectionMatrix(vp.multiplyM
     if(dot[i]>0)for(let j=0;j<6;j++)if(dot[j]<0){const b=p[j],q=clip[planes];
       q.normal.copy(a.normal).multiplyScalar(-dot[j]).addScaledVector(b.normal,dot[i]);if(q.normal.lengthSq()<1e-12)continue;
       q.constant=b.constant*dot[i]-a.constant*dot[j];q.normalize().constant+=pad;planes++}}}
+function lit(sphere){
+  for(let i=0;i<planes;i++)if(clip[i].distanceToPoint(sphere.center)<-sphere.radius)return false;
+  return true
+}
 G.cityCulling=()=>{const shadow=G.sun.shadow.getFrustum(),test=shadow.intersectsObject,sphere=new T.Sphere(),before=G.scene.onBeforeRender;
+  G.castsHere=s=>!swept||shadow.intersectsSphere(s)&&lit(s);
   G.scene.onBeforeRender=function(r,s,c){before.apply(this,arguments);if(G.fitSkins)G.fitSkins.call(this);sweep(c)};
   shadow.intersectsObject=function(m){if(!test.call(this,m))return false;
     sphere.copy(m.boundingSphere||m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
-    for(let i=0;i<planes;i++)if(clip[i].distanceToPoint(sphere.center)<-sphere.radius)return false;return true}};
+    return lit(sphere)}};
 // Tiny strips on the horizon otherwise cost a draw apiece. Keep the baked bytes.
 function batches(meshes){const out=[],groups=[];
   for(const m of meshes){const g=m.geometry,n=g.attributes.position.count;if(m.userData.layered||g.index.count>960||n>65535){out.push(m);continue}
