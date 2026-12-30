@@ -86,6 +86,7 @@ const ev=()=>G.P.load===0?'闪':'滚';
 // [name, words, when it may appear, when it is learnt, which of the city's own lessons it stands for]
 const LS=[
  ['ex',()=>'他跪倒了。靠近，按红键处决',p=>G.actors.some(a=>a.mon&&a.state==='broken'&&!a.dead&&hyp(a.x-p.x,a.z-p.z)<6),()=>I.c.x,'ex'],
+ ['pull',()=>'现在按红键反击',p=>I.pullTo>G.time&&p.cnt>0,()=>false],
  ['hl',()=>'按“息”回血。别在敌人跟前喝',p=>p.hp<p.hpM*.62&&p.heals>0,()=>I.c.h],
  ['go',()=>'推左侧摇杆，往外走',()=>1,()=>I.c.mv>2.6,'go'],
  ['bs',()=>'他背对着你。轻推摇杆靠近，在他背后按红键',()=>{const a=near('back',9);return a&&!a.ai.tg},()=>I.c.b||(()=>{const f=I.foes.back;return !f.a||f.a.dead||f.a.ai.tg})(),'bs'],
@@ -172,6 +173,11 @@ G.hook('tick',(M,dt)=>{if(inside()&&M===I.M&&M.fight&&!I.shut){I.shut=1;/* nobod
   if(!inside()&&!M.rush&&!C&&!(G.cine()&&G.cine().boat)&&M.R.intro!==1){const on=M.p.z>121;if(on&&!V)land(M);else if(!on&&V&&!M.p.dead)away(M)}if(!inside()||M!==I.M)return;const p=M.p,q=I.q;I.t+=dt;brickTick(dt);if(C)return;
   if(I.lose>0&&(I.lose-=dt)<=0){lost();return}if(p.dead)return;breath(p);
   if(p.state!=='evade'&&p.state!=='free'){/* what the skill was answered with */const s=p.state;if(s==='exec')I.c.ok=1}if(p.cnt>1||p.orb>0||p.gT>0)I.c.ok=1;
+  // Jiang's lesson asks for a pull. A hook may hit someone else or find no landing.
+  const ward=I.foes.ward.a;
+  if(p.id==='jiang'&&!q.les?.sk&&p.cnt>0&&ward?.state==='leap'&&ward.lastBy===p){
+    (q.les||(q.les={})).sk=1;I.pullTo=G.time+p.cnt
+  }
   // lamps, each with somebody's oil in it
   for(let i=1;i<3;i++)if(!I.lit[i]){const l=S.lamps[i];if(p.z<l.z+1.4&&Math.abs(p.y-l.y)<1.2){I.lit[i]=1;q.l=i;p.hp=p.hpM;p.heals=p.healM;G.sfx&&G.sfx.flare&&G.sfx.flare(p,.5);G.ringFx(l.x,l.y,l.z,.3,4,1.1,FIRE,.4);G.light(l.x,l.y+1.5,l.z,FIRE,9,1.2,2.4);ui.toast(i===1?'长明灯亮了。倒下会在灯下醒来':'长明灯亮了');M.save()}}
   // the wall across the way out
