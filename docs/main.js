@@ -2,6 +2,7 @@
 'use strict';
 {
 const T=THREE,U=G.U,$=i=>document.getElementById(i);G.time=0;G.ts=1;G.tokens=0;G.paused=false;G.mode='load';
+const quiet=matchMedia('(prefers-reduced-motion: reduce)');
 let sh=0,slowT=0,slowK=1;G.shake=k=>{sh=Math.min(.8,Math.max(sh,k))};G.shakeAt=(a,k)=>{const f=G.focus;if(f){const d=hyp(a.x-f.x,a.z-f.z);if(d<26)G.shake(k*(1-d/26))}};G.slow=(k,t)=>{slowK=k;slowT=t};
 // a blow leans on the lens for a moment, the way it went
 const kk=V3(),kv=V3();let zp=0;G.kick=(x,z,k,zo=0)=>{const l=hyp(x,z)||1;kv.x+=x/l*k*5.2;kv.z+=z/l*k*5.2;kv.y-=k*1.1;zp=Math.min(1.2,zp+zo*.62)};
@@ -133,13 +134,44 @@ function camGame(dt){const p=G.P,M=G.run,land=innerWidth>innerHeight;lkT+=dt;if(
 let mt=0;
 function camMenu(dt){mt+=dt;U.uCut.value=0;U.uAr.value.w=0;U.uTg.value.w=0;const c=G.cam,land=innerWidth>innerHeight;
   if(G.mode==='title'){const a=mt*.035;c.fov=land?38:56;const x=Math.sin(a)*46-6,y=20+Math.sin(a*.7)*5,z=108+Math.cos(a)*10;c.position.set(x,y,z);tgt.set(-2+Math.sin(a*.8)*5,land?31:20,-26);c.lookAt(tgt);look.set(0,8,30)}
-  else{const st=G.stg;G.light(st.x+2.4,st.y+2.5,st.z+3.2,[1.7,1.5,1.25],9,0,1.15);G.light(st.x-2.3,st.y+2.7,st.z-1.9,[.7,1.05,1.7],7,0,1.5);G.light(st.x+2.2,st.y+1.6,st.z-2.2,[1.6,.8,.4],6,0,1);c.fov=land?32:44;const a=.28+Math.sin(mt*.25)*.1;if(land){c.position.set(st.x+Math.sin(a)*7.4+2.0,st.y+1.7,st.z+Math.cos(a)*7.4);tgt.set(st.x+1.9,st.y+1.2,st.z)}else{const q=7;c.position.set(st.x+Math.sin(a)*q,st.y+1.5,st.z+Math.cos(a)*q);tgt.set(st.x,st.y-.28,st.z)}c.lookAt(tgt);look.copy(st)}}
+  else{const st=G.stg;G.light(st.x+2.4,st.y+2.5,st.z+3.2,[1.7,1.5,1.25],9,0,1.15);G.light(st.x-2.3,st.y+2.7,st.z-1.9,[.7,1.05,1.7],7,0,1.5);G.light(st.x+2.2,st.y+1.6,st.z-2.2,[1.6,.8,.4],6,0,1);// Aim at the available part of the screen, even if the list of moves changes height.
+    const v=G.stageView||{x:land?.25:.5,y:land?.51:.23,size:land?.55:.36};
+    const a=quiet.matches?.3:.30+Math.sin(mt*.23)*.085;
+    const w=innerWidth,h=innerHeight,hero=stA,action=dmT>0;
+    if(hero){
+      const x=hero.x-st.x,z=hero.z-st.z;
+      stX=damp(stX,x,12,dt);stZ=damp(stZ,z,12,dt)
+    }
+    const distance=7.4,extent=2.12*(hero?.s||1),ch=extent*.49;
+    stZoom=damp(stZoom,action?1.18:1,5,dt);
+    c.fov=2*Math.atan(extent*stZoom/(2*distance*v.size))*180/PI;
+    c.position.set(st.x+stX+Math.sin(a)*distance,st.y+ch+.57,st.z+stZ+Math.cos(a)*distance);
+    tgt.set(st.x+stX,st.y+ch,st.z+stZ);c.lookAt(tgt);look.copy(st);
+    c.setViewOffset(w,h,w*(.5-v.x),h*(.5-v.y),w,h)
+  }}
 G.stg=V3(...(G.city==='xuan'?[0,33,-44]:[0,44,-127]));
-let stA=null,dmT=0;const clearStage=()=>{if(stA){stA.remove();stA=null}};
-G.stage=(id,pal)=>{clearStage();G.focus=G.stg;stA=new G.Actor(id,{pal,x:G.stg.x,y:G.stg.y,z:G.stg.z,yaw:.3});stA.palK=pal;stA.curse=null;dmT=0};
+let stA=null,dmT=0,stYaw=.3,stX=0,stZ=0,stZoom=1;
+// Do not let a queued second wave, black sun or echo survive its actor on the stage.
+G.clearActions=()=>{
+  G.shots.length=G.shocks.length=G.echoes.length=0;
+  G.dropLater();G.dropTide();G.dropSun();G.clearFx()
+};
+const clearStage=()=>{
+  if(G.cam?.view?.enabled)G.cam.clearViewOffset();
+  if(stA){stA.remove();stA=null}
+  stYaw=.3;stX=stZ=0;stZoom=1
+};
+G.turnStage=angle=>{
+  const a=stA;if(!a||G.mode!=='select')return;
+  if(dmT>0||a.state!=='free'||hyp(a.x-G.stg.x,a.z-G.stg.z)>.12){
+    a.reset(G.stg.x,G.stg.y,G.stg.z,.3);dmT=stX=stZ=0;G.clearActions()
+  }
+  stYaw+=angle;a.faceT=stYaw
+};
+G.stage=(id,pal)=>{if(stA)G.clearActions();clearStage();G.focus=G.stg;stA=new G.Actor(id,{pal,x:G.stg.x,y:G.stg.y,z:G.stg.z,yaw:.3});stA.palK=pal;stA.curse=null;dmT=0};
 // the fighter on the select screen shows a move when it is tapped
-G.demo=k=>{const a=stA;if(!a)return;a.reset(G.stg.x,G.stg.y,G.stg.z,.3);G.shots.length=G.shocks.length=0;dmT=3.2;a.dmk=k;a.dmn=0;a.sk=0};
-function demoTick(dt){const a=stA;if(!a)return;if(dmT<=0){if(a.guardK<.01&&a.state==='free'){const d=hyp(a.x-G.stg.x,a.z-G.stg.z);if(d>.1){a.mx=(G.stg.x-a.x)/Math.max(d,1)*.8;a.mz=(G.stg.z-a.z)/Math.max(d,1)*.8}else{a.mx=a.mz=0;a.faceT=.3}}return}
+G.demo=k=>{const a=stA;if(!a)return;stYaw=.3;stX=stZ=0;a.reset(G.stg.x,G.stg.y,G.stg.z,.3);G.clearActions();dmT=3.2;a.dmk=k;a.dmn=0;a.sk=0};
+function demoTick(dt){const a=stA;if(!a)return;if(dmT<=0){if(a.guardK<.01&&a.state==='free'){const d=hyp(a.x-G.stg.x,a.z-G.stg.z);if(d>.1){a.mx=(G.stg.x-a.x)/Math.max(d,1)*.8;a.mz=(G.stg.z-a.z)/Math.max(d,1)*.8}else{a.mx=a.mz=0;a.faceT=stYaw}}return}
   dmT-=dt;a.sk-=dt;a.stam=a.stM;a.faceT=null;a.mx=a.mz=0;const M=a.M;if(a.dmk==='s'){if(a.id==='shi'){a.hold=dmT>1.4;if(a.dmn===0){a.skill();a.dmn=1}if(dmT<1.9&&a.dmn===1){a.gT=.25;a.dmn=2;G.burst(a.x+.2,a.y+1.2,a.z+.8,12,6,[2.1,1.5,.6],{life:.3,size:.09,kind:3});G.sfx&&G.sfx.block(a)}if(dmT<1.45&&a.dmn===2){a.state='free';a.begin(M.C,'L');a.dmn=3}}
     else if(a.dmn===0){a.dmn=1;a.yaw=.3;a.skill();if(a.id==='xun'||a.id==='zhu')dmT=1.2}
     else if(a.id==='zhu'&&a.dmn===1&&a.t>.2&&a.state==='ward'){a.dmn=2;a.orb=1;a.state='free';G.swallowFx(a,a.x+.3,a.y+1.3,a.z+.7);G.sfx&&G.sfx.swallow(a);dmT=1.8}else if(a.id==='zhu'&&a.dmn===2&&dmT<1.45){a.dmn=3;a.begin(M.C,'C')}}
@@ -150,10 +182,6 @@ function demoTick(dt){const a=stA;if(!a)return;if(dmT<=0){if(a.guardK<.01&&a.sta
   if(a.dmc&&a.cgL&&a.state==='charge'){a.dmc=0;a.release()}}
 // tapped twice and then held, and for the ferryman out to the chain and back
 const demoSeq=id=>{const M=G.MOVES[id],l=M.L.map(m=>[m,'L']);return id==='du'?[l[0],l[1],[M.K[0],'K'],[M.alt.L[1],'L'],[M.alt.K[0],'K']]:[l[0],l[1],[M.K[1],'K'],['H2']]};
-G.clearActions=()=>{
-  G.shots.length=G.shocks.length=G.echoes.length=0;
-  G.dropLater();G.dropTide();G.dropSun();G.clearFx()
-};
 const wipe=()=>{G.emit('leave',G.run);clearStage();G.cineOff();while(G.actors.length)G.actors[0].remove();G.run=null;G.P=null;G.clearActions();G.navClear();G.clearHaz()};
 G.setMode=m=>{G.mode=m;G.paused=false;G.menuCam=false;G.ui.hud(m==='game');mt=m==='title'?mt:0;slowT=0;U.uGlow.value=1;if(m==='title'||m==='select'){wipe();U.uFogY.value=-1.4;G.applyNight(G.NIGHTS[0]);if(m==='title'){if(G.sv.ends)G.setDawn(1,1);else U.uFogK.value=.0026}for(const w of G.winds)w.m.visible=false;G.audio.section('title');G.focus=m==='title'?V3(0,8,30):G.stg}};
 G.startRun=(id,rush)=>{wipe();G.mode='game';G.menuCam=false;sh=0;hot=0;intro=0;mk=0;placeT=0;vw=[...(innerWidth>innerHeight?VIEWL:VIEW).go];G.run=new G.Run(id,rush);G.bootLooks.clear();G.focus=G.P;G.ui.hud(true);G.snapCam();G.audio.section('hunt')};
@@ -183,7 +211,7 @@ let lt=0;/* five steps of sharpness: drawn at DPR, gathered up to OUT; the last 
 // a tablet has two or three times the pixels of a phone and much the same chip. there each step also has a most for the whole picture, in millions of pixels: drawn, gathered. phones stay well under all of them
 const touch=matchMedia('(pointer:coarse)').matches,PX=touch?[3.2,2,1.45,1,.65]:[3.2,2.5,1.9,1.35,.9],OPX=touch?[3.2,2.7,2.2,1.7,1.25]:[3.2,3.2,3.2,3.2,3.2],most=L=>Math.sqrt(1e6*L[dprI]/(innerWidth*innerHeight)),first=()=>touch&&innerWidth*innerHeight>6e5?2:1;let dprI=first();
 const dp=()=>window.devicePixelRatio||1,outD=()=>G.taa.on?Math.min(dp(),OUT[dprI],most(OPX)):Math.min(dp(),DPR0[dprI],most(PX)*1.15),maxD=()=>G.taa.on?Math.min(outD(),DPR[dprI],most(PX)):outD();G.level=()=>dprI;
-G.resize=()=>{const w=innerWidth,h=innerHeight;G.setSize(w,h,maxD(),outD())};
+G.resize=()=>{if(G.mode==='select')G.ui.fitStage?.();const w=innerWidth,h=innerHeight;G.setSize(w,h,maxD(),outD())};
 const shMap=s=>{const m=G.sun.shadow;if(m.mapSize.x!==s){m.mapSize.set(s,s);if(m.map){m.map.dispose();m.map=null}}};
 G.applyQ=()=>{const q=G.sv.q;G.taa.on=G.taa.ok&&G.sv.aa!==0;dprI=q===1?0:q===2?4:G.sv.ql>=0&&G.sv.ql<5?G.sv.ql|0:first();shMap(dprI>2?1024:1536);G.resize()};
 // down when one frame in five comes late, one step up when they have all been on time for a while and nobody is fighting. a stutter while something loads does not count,
