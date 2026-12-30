@@ -90,7 +90,7 @@ f.mk=function(s){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,Z=G.sew(h),{bump,mul,m
   const kb=.292*H;h.cut('shell',{keep:v=>v.arm>.4?-1:Math.min(v.y-kb,.42*H-v.y),sub:1,where:v=>v.y<.332*H&&v.y>.306*H,c:v=>mul(BROWN,Z.low(v.y)-.30*bump(v.y,kb+.006,.018)-.12*bump(v.y,.40*H,.03)),off:v=>{const y=v.y/H;return .004+.030*bump(y,.322,.020)+.020*bump(y,.365,.035)*(1+.35*Math.sin(v.a*3+y*60))+.006*Math.sin(v.a*5+Math.sin(y*90)*1.5)*bump(y,.33,.03)}});
   // the wrapped shins: dark cloth, pale bands over it, a cane down the outside
   for(const q of[9,12])h.wrap(q,[.310,.285,.250,.215,.175,.130,.090,.050].map(y=>[y*H,.0045]),{seg:10,c:(u,v)=>mul(WRAPD,Z.low(lerp(.31,.05,v)*H))});
-  for(const q of[9,12]){const o=q===9?0:PI;for(const[y,w,t]of[[.289,.0085,.1],[.270,.0070,-.1],[.208,.0105,.06],[.158,.0085,-.08],[.128,.0060,.1],[.088,.0075,-.06]]){const w0=w*H;h.wrap(q,[[y*H+w0,.005],[y*H+w0*.5,.0105],[y*H-w0*.6,.0100],[y*H-w0,.004]],{seg:8,c:mul(BAND,Z.low(y*H)),dy:a=>t*.05*Math.sin(a+o)})}
+  for(const q of[9,12]){const o=q===9?0:PI;for(const[y,w,t]of[[.289,.0085,.1],[.270,.0070,-.1],[.208,.0105,.06],[.158,.0085,-.08],[.128,.0060,.1],[.088,.0075,-.06]]){const w0=w*H;h.wrap(q,[[y*H+w0,.005],[y*H+w0*.5,.0135],[y*H-w0*.6,.0130],[y*H-w0,.004]],{seg:10,c:mul(BAND,Z.low(y*H)),dy:a=>t*.05*Math.sin(a+o)})}
     const S=[],a0=h.P(q,.284*H,o+(o?-.15:.15),.020),a1=h.P(q,.082*H,o+(o?-.15:.15),.022);for(let i=0;i<=4;i++)S.push(a0.map((x,k)=>lerp(x,a1[k],i/4)+(k?0:Math.sign(x)*.006*Math.sin(i/4*PI))));tube(S,t=>.0088*(1+.25*bump(t*3-Math.round(t*3),0,.1)),BAMB,M.skin,h.wt(q,{}),{m:5,n:9,c:(u,v)=>mul(BAMB,Z.low(lerp(.5,.15,v))*(1-.3*bump((v*3)%1,.95,.12)))});
     for(const y of[.262,.205])h.wrap(q,[[y*H+.006,.018],[y*H-.006,.018]],{seg:5,a0:o-.42+(o?-.15:.15),a1:o+.42+(o?-.15:.15),c:TAN,mat:M.skin,th:.004})}
   // straw shoes: ribs over the toe, a pale cloth inside
@@ -116,8 +116,8 @@ f.mk=function(s){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,Z=G.sew(h),{bump,mul,m
   {const z=h.P(1,wy,PI2,.025)[2],b=B.hip,D=mul(LEA,.86);for(const[P,w]of[[[[-.030,.004,-.004],[-.012,.012,.012],[.012,.007,.016],[.030,-.004,-.003]],.013],[[[.026,.012,-.002],[.004,.002,.017],[-.012,-.012,.014],[-.022,-.022,.004]],.010]])h.lock(P.map(([x,y,q])=>[x,wy+y,z+q]),t=>w*(.75+.25*Math.sin(t*PI)),{c:D,mat:M.skin,uv:null,d:.55,up:[0,0,1],m:6,n:7,bone:b});
    for(const[P,w]of[[[[-.012,-.010,.012],[-.030,-.038,.015],[-.036,-.078,.019],[-.032,-.112,.024]],.0105],[[[.010,-.008,.012],[.020,-.036,.014],[.019,-.070,.018],[.026,-.092,.021]],.0100]])h.lock(P.map(([x,y,q])=>[x,wy+y,z+q]),t=>w*(.85+.15*t),{c:LEA,mat:M.skin,uv:null,d:.25,up:[0,0,1],m:5,n:7,bone:[B.hip,B.tR,.12]})}
   // ---- straps: two of bamboo cloth that carry the tray, two of linen crossed on the breast
-  for(const q of[1,-1]){const A=q>0?a=>a:a=>PI-a;const je=y=>.013*bump(y*H,wy+.065,.065),A2=q>0?a=>a:a=>PI-a;Z.over(q*.068*H,-.42,PI-.25,.0115,.020,{c:TAN,mat:M.skin,th:.005,n:17});
-    h.strap(1,[...[[.060,.738],[.063,.714],[.073,.688]].map(([x,y])=>[ax(1,q*x*H,y*H),y*H,je(y)+.001]),[A2(.22),.668*H,.013],[A2(-.25),.664*H,.012],[A2(-.72),.668*H,.011],[A2(-1.05),.685*H,.010]],.0115,{e:.0145,c:TAN,mat:M.skin,th:.005,n:14,m:2});
+  for(const q of[1,-1]){const je=y=>.013*bump(y*H,wy+.065,.065),A2=q>0?a=>a:a=>PI-a;Z.over(q*.060*H,-.34,PI-.25,.0115,.0135,{c:TAN,mat:M.skin,th:.005,n:19});
+    h.strap(1,[...[[.059,.759],[.059,.744],[.060,.727],[.061,.700],[.062,.680]].map(([x,y])=>[ax(1,q*x*H,y*H),y*H,je(y)+.001]),[A2(.40),.666*H,.018],[A2(-.25),.664*H,.012],[A2(-.72),.668*H,.011],[A2(-1.05),.685*H,.010]],.0115,{e:.0170,c:TAN,mat:M.skin,th:.005,n:20,m:2,bone:B.ch});
     h.strap(1,on([[q*.062,.806],[q*.044,.787],[q*.022,.764],[0,.741],[-q*.030,.709],[-q*.056,.676],[-q*.076,.646]].map(([x,y])=>[x*H,y*H,je(y)*.6+.002+.004*(q+1)*.5+.004*bump(y,.775,.025)])),.0125,{e:.0150,c:CREAM,th:.004,n:18,m:2})}
   // ---- a cloth round the neck, two turns, higher behind than before
   {const fr=a=>Math.pow(.5+.5*Math.sin(a),2.6),R=(hi,lo,w,e,ph,k)=>h.ring(a=>lerp(hi,lo,fr(a))*H+.004*Math.cos(a+ph),t=>w*(1+.12*Math.sin(t*TAU*2+ph)),{ease:e,d:.52,n:22,m:6,f:(u,t)=>1+.12*Math.sin(u*TAU*3+t*TAU+ph),c:(u,t)=>mul(0xd5c1ac,k*(.86+.14*Math.sin(u*TAU*3+t*TAU+ph)))});R(.874,.850,.018,.003,.4,.92);R(.865,.838,.018,.006,2.1,1);R(.856,.825,.017,.007,3.9,.95)}
@@ -159,16 +159,31 @@ f.mk=function(s){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,Z=G.sew(h),{bump,mul,m
   h.held(1,K=>{K.box(0,.030,0,.030,.030,.030,0x6e4a2c,M.wood,{j:0});K.box(0,.055,0,.060,.165,.072,WOOD,M.skin,{j:0,tp:.95});K.box(-.0305,.075,0,.003,.120,.020,0x1c1512,0,{j:0});K.box(.0305,.075,0,.003,.120,.020,0x1c1512,0,{j:0});for(const y of[.056,.200])K.box(0,y,0,.066,.014,.078,DARK,M.skin,{j:0})});
   // ---- hair: combed up from all sides into a knot on the crown
   const kc=h.at(0,.0735,-.018),tie=[0,kc[1]-.014*U,kc[2]+.002*U];
-  Z.hood(ln,{to:tie,c:mul(HAIR,.88),t0:.12,nu:40,nv:6,edge:.45,off:(d,p)=>.0045+.0030*smooth(L.top[1]-.004*U,L.top[1]-.03*U,p[1])+.0070*bump(p[1],L.eye[1]+.026*U,.030*U)*smooth(.055*U,.03*U,p[2]-L.ear[2])+.003*smooth(0,-.03*U,p[2]-L.ear[2])});
+  Z.hood(ln,{to:tie,c:mul(HAIR,.88),t0:.12,nu:64,nv:9,edge:.38,rough:.0018,sink:1,thin:mix(HAIR,sk,.45),off:(d,p)=>.0045+.0030*smooth(L.top[1]-.004*U,L.top[1]-.03*U,p[1])+.0070*bump(p[1],L.eye[1]+.026*U,.030*U)*smooth(.055*U,.03*U,p[2]-L.ear[2])+.003*smooth(0,-.03*U,p[2]-L.ear[2])});
   // the locks of the nape begin out on the round of the hair, so that it runs down into them without a step
   const hc=(h.sph([0,1,0]),h.sc),out=(a,y,e)=>{const Y=L.eye[1]+y*U;let t=0,r=.09*U;for(let i=0;i<8;i++){t=Math.asin(clamp((Y-hc[1])/r,-1,1));r=h.sph([Math.sin(a)*Math.cos(t),Math.sin(t),Math.cos(a)*Math.cos(t)])+e*U}return[Math.sin(a)*Math.cos(t)*r/U,y,(hc[2]+Math.cos(a)*Math.cos(t)*r-L.ear[2])/U]};
-  for(const q of[-1,1]){const S=(P,w,k)=>{if(P[1][1]<-.015){const a=Math.atan2(P[1][0],P[1][2]+(L.ear[2]-hc[2])/U),g=.006*(k||0);P=[out(a,.012+g,.0115),out(a,-.010+g,.0195),...P.slice(1)]}h.wisp(P.map(([x,y,z])=>[q*x,y,z]),w,k?HAIR2:HAIR,{n:P.length>4?5:4,m:4})};
+  for(const q of[-1,1]){const S=(P,w,k=0)=>{if(P[1][1]<-.015){const a=Math.atan2(P[1][0],P[1][2]+(L.ear[2]-hc[2])/U),g=.006*k;P=[out(a,.012+g,.0105),out(a,-.010+g,.0140),...P.slice(1)]}
+    for(const v of [0,1])h.wisp(P.map(([x,y,z],i)=>{const t=i/(P.length-1),e=v?1:-1;return[q*(x*(1-.07*t*t)+e*w*.42),y+(v?.005:-.002)*t*t,z-.22*w*e+.004*t*t]}),w*(v?.48:.60),k!==v?HAIR2:HAIR,{n:P.length>4?7:5,m:3,d:.20})};
     // thin at the temple, some curling out over the ear, the rest down behind it to the cloth
     S([[.036,.034,.044],[.0425,.020,.040],[.0425,.002,.032],[.0410,-.018,.030]],.0048);S([[.034,.030,.038],[.0430,.012,.030],[.0440,-.010,.024],[.0425,-.026,.0235]],.0042,1);S([[.030,.040,.050],[.0395,.028,.0475],[.0425,.010,.0425],[.0450,-.004,.0430]],.0030,1);
     S([[.040,.030,.008],[.0500,.017,.006],[.0560,.001,.008],[.0610,-.006,.014]],.0044);S([[.040,.026,-.006],[.0510,.008,-.008],[.0545,-.012,-.007],[.0610,-.022,-.001]],.0050,1);S([[.042,.016,-.012],[.0490,-.006,-.016],[.0500,-.028,-.014],[.0560,-.040,-.008]],.0048);
     S([[.038,.012,-.012],[.0465,-.018,-.017],[.0440,-.046,-.013],[.0375,-.071,-.006]],.0070,1);S([[.036,-.006,-.020],[.0460,-.028,-.024],[.0450,-.050,-.019],[.0505,-.064,-.012]],.0072);S([[.032,-.012,-.028],[.0410,-.036,-.031],[.0370,-.060,-.026],[.0320,-.086,-.018]],.0085);
     S([[.028,-.020,-.034],[.0355,-.042,-.037],[.0330,-.060,-.032],[.0370,-.072,-.028]],.0080,1);S([[.022,-.026,-.040],[.0270,-.046,-.042],[.0215,-.068,-.036],[.0230,-.088,-.031]],.0088);S([[.014,-.030,-.042],[.0180,-.050,-.0445],[.0125,-.068,-.040],[.0090,-.080,-.037]],.0085,1);S([[.004,-.030,-.043],[.0070,-.050,-.046],[.0065,-.070,-.041],[.0110,-.090,-.037]],.0088)}
-  Z.sweep([[.003,.0470,.0790,.0085],[.0090,.0498,.0775,.0095],[.0155,.0500,.0745,.0105],[.0220,.0475,.0700,.0115],[.0285,.0415,.0635,.0120],[.0340,.0320,.0540,.0125],[.0380,.0200,.0430,.0135],[.0405,.0165,.0300,.0145],[.0425,.0155,.0160,.0150],[.0430,.0060,.0020,.0150],[.0410,-.006,-.009,.0145],[.0350,-.018,-.018,.0140],[.0260,-.026,-.024,.0140],[.0160,-.031,-.028,.0140],[.0055,-.034,-.029,.0140]].map(([x,y,z,l])=>[h.at(x,y,z-L.ear[2]/U),l]),{to:tie,ax:[0,1,-.35],r:.013*U,w:.0082*U,n:5,c:[HAIR,HAIR2,mul(HAIR,.90)]});
+  // The strands follow the same curve as the cap. They sit up towards the crown and flatten at the temples.
+  for(let i=0;i<66;i++){
+    const j=hash2(i,3),k=hash2(i,5),c=mix(HAIR,HAIR2,k),u0=(i+.24*j)/66;
+    h.grid(2,9,(u,v)=>{
+      const t=.035+v*(.9+.055*j),w=.0092*(.35+.65*Math.sin(PI*v))*(.85+.30*k);
+      return Z.crown(u0+(u*2-1)*w+.004*Math.sin(PI*t*2+k*3),t,U*(.0003+(u===.5?.0018:.0004)*Math.sin(PI*v)))
+    },{flip:true,c:(u,v)=>mul(c,.94+.09*Math.sin(v*5+j*4)),mat:M.hair,uv:(u,v)=>[u0*.88+.09*u,v,1]})
+  }
+  // The few short ends that escape lie along the skin.
+  for(let i=-7;i<=7;i++){
+    const x=(i+.4*hash2(i,4))*.0043*U;let y=L.eye[1]+.04*U;
+    for(let j=0;j<4;j++)y-=ln({r:[x,y,h.face(x,y)]});
+    const d=(.001+.002*hash2(i,2))*U;
+    h.stroke([0,.3,.65,1].map(t=>[x+.0016*t*U*Math.sign(i),y-d+.0065*U*t]),t=>.00058*U*(.16+.84*t),mix(HAIR,sk,.35),.0008,M.skin)
+  }
   Z.knot(kc,.0255*U,HAIR,{sx:1.08,sy:.80});
   for(const[a,b,r,k]of[[.3,2.4,1.10,1],[2.7,4.4,1.12,0],[4.6,6.2,1.10,1]]){const Q=[];for(let i=0;i<=5;i++){const t=lerp(a,b,i/5),e=.6*Math.sin(i/5*PI)-.2;Q.push([kc[0]+Math.cos(t)*Math.cos(e)*.0275*U*r,kc[1]+Math.sin(e)*.022*U*r,kc[2]+Math.sin(t)*Math.cos(e)*.0255*U*r])}h.lock(Q,t=>.0050*U*Math.sin(PI*(.12+.76*t)),{c:k?HAIR2:HAIR,d:.5,up:(v,q)=>nz([q[0]-kc[0],q[1]-kc[1],q[2]-kc[2]]),n:7,m:4})}
   // ---- a cock's tail for the cock that no longer crows: long sickles, dark green, one of them the colour of morning
