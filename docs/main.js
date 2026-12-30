@@ -149,16 +149,37 @@ G.frame=function(dt){let k=1;if(slowT>0){slowT-=dt;k=slowK}G.dt=dt*k;if(!G.pause
   G.cam.updateProjectionMatrix();G.cam.updateMatrixWorld();FR.setFromProjectionMatrix(FM.multiplyMatrices(G.cam.projectionMatrix,G.cam.matrixWorldInverse));G.render();G.audio.tick()};
 function loop(t){requestAnimationFrame(loop);const gap=t-lt||16,ms=Math.min(100,gap);lt=t;if(document.hidden||G.lost||G.dead||G.manual)return;G.meter(gap);if(G.mode==='game'||!G.warmLeft())G.adapt(ms);G.frame(Math.min(.05,ms/1000));G.warmTick()}
 // ---- boot
-async function boot(){const bar=$('load').querySelector('i'),pr=x=>{bar.style.transform=`scaleX(${x})`;return new Promise(r=>setTimeout(r,16))};
-  const cv=$('c');cv.addEventListener('webglcontextlost',e=>{e.preventDefault();G.dead=true;const l=$('load');l.classList.add('dead');l.querySelector('p').textContent='画面中断了，请重新打开页面'});
-  const city=G.prepareCity&&G.prepareCity(x=>{bar.style.transform=`scaleX(${x})`});
-  try{G.initGfx(cv)}catch(e){$('load').querySelector('p').textContent='这个浏览器打不开 WebGL，换 Safari 或 Chrome 试试';throw e}
+async function boot(){
+  const cv=$('c'),load=$('load'),note=load.querySelector('p'),bar=load.querySelector('i');
+  // If the city worker reports early or falls back to a local bake, keep the progress already shown.
+  let shown=0;
+  const progress=x=>{if(x>shown){shown=x;bar.style.transform=`scaleX(${x})`}};
+  const pr=x=>{progress(x);return new Promise(r=>setTimeout(r,16))};
+  const failure=reason=>{G.dead=true;load.classList.add('dead');note.textContent=reason};
+  if(load.classList.contains('dead')){G.dead=true;return}
+  load.classList.remove('wait','slow');note.textContent='正在搭起阕城';
+  cv.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();failure('画面中断了，重新打开能回到上次的记录');
+    if(!G.lost&&G.mode==='game')G.run?.save();
+    G.audio.suspend()
+  });
+  const city=G.prepareCity&&G.prepareCity(progress);
+  try{G.initGfx(cv)}catch(e){failure('这个浏览器打不开 WebGL，换 Safari 或 Chrome 试试');console.error(e);return}
   if(G.cityCulling)G.cityCulling();
   G.audio.vm=G.sv.vm;G.audio.vs=G.sv.vs;await pr(.08);if(!await city){G.buildWorld();await pr(.45);const b=G.kit.bake();let q=0;while(q<1){const t=performance.now();while(q<1&&performance.now()-t<40)q=b.step();await pr(.45+q*.35)}}
   for(const m of G.kit.meshes())G.scene.add(m);G.kit=null;await pr(.84);G.initFx();buildDyn();G.buildNav();await pr(.92);
   G.applyQ();addEventListener('resize',G.resize);addEventListener('orientationchange',()=>setTimeout(G.resize,250));addEventListener('pagehide',()=>{if(G.mode==='game'&&G.run)G.run.save()});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G.mode==='game'&&G.run)G.run.save();if(G.mode==='game'&&!G.paused)G.ui.pause();G.audio.suspend()}else G.audio.resume()});
-  try{await Promise.race([document.fonts.load('40px CY','沉音').then(()=>document.fonts.load('16px CYT','归钟')),new Promise(r=>setTimeout(r,1500))])}catch(e){}
-  G.ui.title();G.frame(.016);await G.warmUp(x=>{bar.style.transform=`scaleX(${.94+x*.06})`});await pr(1);$('load').classList.add('done');G.ready=true;requestAnimationFrame(loop);
+  // The type can come down while the worker builds. Offline it is already in the page.
+  const pageFont=async()=>{
+    const link=document.getElementById('bookface');
+    if(link&&!link.sheet)await new Promise(ok=>{
+      const ready=()=>{if(link.sheet){link.removeEventListener('load',ready);ok()}};
+      link.addEventListener('load',ready);link.addEventListener('error',ok,{once:true})
+    });
+    await document.fonts.load('40px CY','沉音');await document.fonts.load('16px CYT','归钟')
+  };
+  try{await Promise.race([pageFont(),new Promise(ok=>setTimeout(ok,1500))])}catch{}
+  if(G.dead)return;note.textContent='正在点灯';G.ui.title();G.frame(.016);await G.warmUp(x=>progress(.94+x*.06));await pr(1);if(G.dead)return;load.classList.add('done');G.ready=true;requestAnimationFrame(loop);
   // the recorded sounds come after the picture
   const s=document.createElement('script');s.src='sfx.js'+(G.VER||'');s.onload=()=>{if(G.audio.on)G.audio.bank()};document.body.appendChild(s)}
 const hr=window.claude&&window.claude.hot;if(hr&&hr.snapshot)hr.snapshot(()=>({}));
