@@ -99,13 +99,13 @@ G.ext.build.push(({k,R,post,candles,rubble,tree,terr})=>{
     k.cyl(NICHE.x+1.3,NICHE.y,NICHE.z+1.2,.05,.04,2.5,6,WOOD,4,o);lantern(NICHE.x+1.05,NICHE.y+1.75,NICHE.z+1.1,.9)}
 
   // ---- the reed causeway: planks on driven stakes, broken here and there
-  const planks=(x0,z0,x1,z1,w,y=1,gap=0)=>{const l=hyp(x1-x0,z1-z0),a=Math.atan2(x1-x0,z1-z0);k.at(x0,y,z0,a,()=>{const n=Math.round(l/.34);for(let i=0;i<n;i++){const sh=(hash2(i,x0*3|0)-.5)*.3,sk=(hash2(i,7)-.5)*.018;k.at(sh,0,(i+.5)*l/n,sk,()=>k.box(0,-.09+(i%2)*.014,0,w+.5+hash2(i,3)*.35,.08,l/n-.045,[0x7d6a52,0x6d5b48,0x8a7860][i%3],4,{vox:false,j:.14}))}
-      for(const s of[-1,1])k.box(s*(w/2-.1),-.26,l/2,.16,.18,l,0x4d3d30,4,o);const m=Math.max(1,Math.round(l/2.9));for(let i=0;i<=m;i++)for(const s of[-1,1]){const h=i%3===1&&i<m&&!gap?1.05:-.06;k.cyl(s*(w/2+.24),-4.6,l*i/m,.09,.075,4.6+h,7,0x57483c,4,o)}
+  const planks=(x0,z0,x1,z1,w,y=1,gap=0)=>{const l=hyp(x1-x0,z1-z0),a=Math.atan2(x1-x0,z1-z0);k.at(x0,y,z0,a,()=>{const n=Math.round(l/.34);for(let i=0;i<n;i++){const sh=(hash2(i,x0*3|0)-.5)*.3,sk=(hash2(i,7)-.5)*.018;k.at(sh,0,(i+.5)*l/n,sk,()=>k.box(0,-.09+(i%2)*.014,0,w+.5+hash2(i,3)*.35,.08,l/n-.045,[0x7d6a52,0x6d5b48,0x8a7860][i%3],k.plank(),{vox:false,j:.14}))}
+      for(const s of[-1,1])k.box(s*(w/2-.1),-.26,l/2,.16,.18,l,0x4d3d30,k.plank(PI/2),o);const m=Math.max(1,Math.round(l/2.9));for(let i=0;i<=m;i++)for(const s of[-1,1]){const h=i%3===1&&i<m&&!gap?1.05:-.06;k.cyl(s*(w/2+.24),-4.6,l*i/m,.09,.075,4.6+h,7,0x57483c,4,o)}
       if(!gap)for(const s of[-1,1])for(let i=1;i+3<=m;i+=3)k.tube([0,.25,.5,.75,1].map(t=>[s*(w/2+.24),.98-Math.sin(t*PI)*.42,l*(i+t*3)/m]),.025,4,ROPE,4)});k.vbox(0,0,0,0,0,0)};
   planks(Q.x+.5,Q.z+.15,Q.ex-.5,Q.ez-.15,2.3);planks(-38.8,87,-33.2,87,5.4);planks(-36.2,84.7,-38.65,66.4,2.6);
   for(const r of RAFTS){const[a,b]=on(RAFT[0],r.s*1.1),[c,d]=on(RAFT[0],r.s*(RAFT[1]-1.4));planks(a,b,c,d,.9,1.01,1);
     // a flat raft with a paper house on it, lamp lit: seen from the far end of the bridge
-    k.at(r.x,1,r.z,Math.atan2(U[0],U[1]),()=>{for(let i=0;i<9;i++)k.tube([[(i-4)*.42,-.14,-1.95-(i%2)*.16],[(i-4)*.42,-.14,1.95+(i%3)*.1]],.2,8,[0x7a6848,0x8a7850,0x6e5e44][i%3],4,{cap:1});for(const z of[-1.2,1.2])k.box(0,.05,z,3.9,.07,.12,0x4d3d30,4,o);
+    k.at(r.x,1,r.z,Math.atan2(U[0],U[1]),()=>{for(let i=0;i<9;i++)k.tube([[(i-4)*.42,-.14,-1.95-(i%2)*.16],[(i-4)*.42,-.14,1.95+(i%3)*.1]],.2,8,[0x7a6848,0x8a7850,0x6e5e44][i%3],4,{cap:1});for(const z of[-1.2,1.2])k.box(0,.05,z,3.9,.07,.12,0x4d3d30,k.plank(),o);
       const e=-r.s;for(const[x,z]of[[1.55*e,-1.4],[1.55*e,1.4]])k.cyl(x,0,z,.05,.04,2.7,6,WOOD,4,o);k.quad(...(e>0?[[1.6,.2,1.4],[1.6,.2,-1.4],[1.6,2.5,-1.4],[1.6,2.5,1.4]]:[[-1.6,.2,-1.4],[-1.6,.2,1.4],[-1.6,2.5,1.4],[-1.6,2.5,-1.4]]),k.col(0xb9b09a,.04),7);k.rnd(); // One sheet, facing up so that it casts. The spare draw keeps the colour sequence.
       k.quad([-.75+e*.95,2.75,-1.7],[-.75+e*.95,2.75,1.7],[.75+e*.95,2.5,1.7],[.75+e*.95,2.5,-1.7],k.col(REED,.06),7);
       lantern(1.35*e,1.75,1.3,1,0x8fd68a);lantern(1.35*e,1.75,-1.3,.8,0x8fd68a)})}
