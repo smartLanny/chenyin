@@ -116,6 +116,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 素的后跳与越身 | `su_hop`（入口封住前后都试，一直到下一击） |
 | 交谈近景和路上的人物 | `road_close`、`seated`、`foe_cast shang,lao portrait idle,head` |
 | 二郎与纸犬 | `hounds_entry`（一级开门，先中迎门再横闪）、`hounds_recover`（直刺倒地后闪出）、`hounds_timing`（横扫回刀）、`hounds_cross`（人与犬先后命中，另测体力空、停顿、够不到） |
+| 空冢勾拽 | `first_hook`（绛钩中、空钩、拉错人、边缘和重试，再加 `TOUCH=1`） |
 | 三角形数量 | `perf` |
 
 `fb` 是电脑模拟的玩家打头目：`node test/fb.js <头目> <角色> <水平 0 到 1> <等级> <场数>`。头目代号：`hounds` 二郎，`mu` 穆，`heng` 衡，`shades` 五影，`xiao` 骁，`feng` 皋，`robe` 百衣，`bell` 抱钟人，`bandit` 掘冢客·伍。悬关的五丁·末用 `node test/xuan_boss.js ding xun .7 9 3`，悬棺匠·楔把 `ding` 换成 `xie`。同一套设定每次的胜负会有出入，看几场的平均。
