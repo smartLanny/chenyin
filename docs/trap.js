@@ -3,13 +3,15 @@
 'use strict';
 {
 const T=THREE,TR=G.TRAP={};
+// The arrival at this bell is also used by the crossing from 悬关.
+TR.quay=[-2.9,1,93.3,PI+.12];
 // ---- old roads: bells that are gone hand you to the nearest one that is left
 G.hook('place',(M,B)=>{const R=M.R;if(M.rush)return;const old={market:'quay',gallery:R.boss&&R.boss.mu?'hub':'quay'}[R.bell]||(G.bells.some(b=>b.id===R.bell)?null:'quay');
   if(old){if(R.bell==='gallery'&&R.boss.mu)R.doors.lang=1;R.bell=old;R.bells[old]=1;return M.place(G.bells.find(b=>b.id===old)),{x:M.p.x,y:M.p.y,z:M.p.z,yaw:M.p.yaw}}
   // the boat puts a new traveller down at the end of the landing
   if(B.id==='quay'&&!R.bells.quay){const q=G.HUB.pier;return{x:q[0],y:q[1],z:q[2],yaw:q[3]}}
   // a step to the side of it, so that the bell, the open box and whoever keeps the house are all in sight
-  if(B.id==='quay')return{x:-2.9,y:1,z:93.3,yaw:PI+.12}});
+  if(B.id==='quay'){const [x,y,z,yaw]=TR.quay;return{x,y,z,yaw}}});
 
 const dead=p=>!p||p.dead||p.gone;
 // ---- one mind for whoever lies in wait. o.ph says how
@@ -37,7 +39,9 @@ class Cross extends G.MonBrain{
   notice(){} // these two do not call for help and do not leave their post
   tick(dt){const a=this.a,p=G.P;if(a.dead||a.state!=='free')return;a.mx=a.mz=0;const d=p?hyp(p.x-a.x,p.z-a.z):99;if(!this.zone(p)&&!(d<3.2&&!dead(p))){a.faceT=a.homeYaw;this.on=0;this.cd=.6;if(a.hp<a.hpM&&G.time-(a.lastT||0)>8)a.hp=a.hpM;return}
     if(!this.on){this.on=1;G.sfx&&G.sfx.aggro(a);this.cd=a.o_s>0?.35:1.25}this.tg=p;a.faceT=Math.atan2(p.x-a.x,p.z-a.z);this.cd-=dt;
-    if(this.cd<0){if(d<2.6+a.r){a.begin(a.M.L[1],'L');this.cd=1.5}else{a.begin(this.m0||(this.m0={...a.M.L[0],tp:'他们朝你要去的地方吹。箭一出管就滚，离得远也可以往回走'}),'L');this.cd=1.86}}}
+    if(this.cd<0){if(d<2.6+a.r){a.begin(a.M.L[1],'L');this.cd=1.5}else{
+      // Heavier darts on the rafts only. Keep the original stagger and the time to reach the second lid.
+      const m=a.M.L[0];a.begin(this.m0||(this.m0={...m,proj:{...m.proj,p:m.proj.p??m.proj.d*.9,d:16},tp:'他们朝你要去的地方吹。箭一出管就滚，离得远也可以往回走'}),'L');this.cd=1.86}}}
 }
 G.FOES.filter(f=>f[5]&&f[5].ph==='cross').forEach((f,i)=>{const r=G.RAFTS[i];f[1]=r.x;f[2]=r.y;f[3]=r.z;f[4]=Math.atan2(-34-r.x,88-r.z)});
 TR.onReed=p=>p.x<-18.4&&p.x>-35.4&&p.z>85.4&&p.z<100&&Math.abs(p.y-1)<1.2;

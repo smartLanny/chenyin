@@ -2,7 +2,7 @@
 'use strict';
 {
 const{B,M}=G.parts,MO=G.MONSTERS,{nz}=G.sculpt,H=1.85,PI2=PI/2,f=MO.drum;
-f.dim=G.bodyDim('big',H);f.peel=0;f.cape=null;
+f.dim=G.bodyDim('big',H);f.peel=0;f.fixedLook=true;f.cape=null;
 const LAM=0x574f49,LAMD=0x2a221d,RUST=0x80614b,TIE=0x94704c,EDGE=0x876a4a,ROPE=0xa89170,CORD=0x876a4a,HOOD=0x5e6062,SKN=0xad9c8d,CUFF=0xc2ad95,STRP=0xb8a48b,BELT=0x66523f,SKT=0x5a4b40,TROU=0xc9b59d,DSK=0xb59b82,DRM=0x6d5644,BOOT=0x625d59,RA=M.skin;
 // bones past the usual 18 (17 is the drum): skirts as on 伍
 const DR=17,FR=18,BK=19,TL=20,TR=21,WL=22,WR=23,NB=24;
@@ -71,15 +71,21 @@ f.mk=function(s){const h=G.hum(s),P=h.o,c=P.c,L=h.L,E0=L.eye[1],bt=h.wt(1,{}),hb
     h.wrap(lb,[[.668*H,.004],[.664*H,.014],[.650*H,.021],[.6345*H,.0175],[.6335*H,.011],[.630*H,.018],[.612*H,.0215],[.597*H,.014],[.594*H,.004]],{seg:14,disp:(a,v)=>.0050*Math.sin(a*2+v*6+q)+.0025*Math.sin(a*5-v*5),dy:a=>.006*Math.sin(a+q),c:(u,v)=>dim3(CUFF,(Math.round(v*8)===4||v>.9?.55:1)*(1-.22*smooth(.4,1,Math.sin(u*TAU*2+v*9)))),mat:M.cloth})}
   // ---- trousers bunched over the greaves
   for(const q of[9,12]){h.wrap(q,[[.325*H,.002],[.295*H,.010],[.264*H,.027],[.246*H,.026],[.236*H,.012]],{seg:14,disp:(a,v)=>.006*Math.sin(a*3+v*5+q)*v,c:(u,v)=>dim3(TROU,(1-.28*smooth(.1,-.9,Math.sin(u*TAU*3+v*5+q)))*(v>.9?.7:1)),mat:M.cloth});
-    // greaves of plates, tied at the outer side behind
-    const sd=q===9?1:-1,cx=c[q][0],cz=c[10][2],GS=(a,y,e)=>h.P(q,y,a,.012+.004*smooth(.13*H,.10*H,y)+e),g0=sd>0?-PI2+.62:-PI2-.62,A=share(a=>GS(a,.17*H,0),g0+.10,g0+TAU-.10,13);
-    h.grid(14,4,(u,v)=>GS(u*TAU,lerp(.245*H,.085*H,v),-.006),{close:true,flip:true,c:dim3(BOOT,.8),mat:M.skin,uv:null,bone:q+1});rows(GS,A,[.243,.216,.189,.162,.135,.107].map(y=>y*H),{bone:q+1,cx,cz,lift:.010,id:q*7,cr:r=>dim3(LAM,1.12+.07*r)});
-    for(const y of[.2445,.1075])wire(h,Array.from({length:15},(_,i)=>GS(lerp(g0+.10,g0+TAU-.10,i/14),y*H,y>.2?.003:.0115)),.0058,{c:dim3(CORD,1.15),m:3,bone:q+1,up:[0,1,0]});for(const e of[.10,-.10])wire(h,[.243,.20,.15,.107].map(y=>GS(g0+e,y*H,.008)),.0056,{c:dim3(CORD,1.15),m:3,bone:q+1,up:outw(GS(g0,.17*H,0),cx,cz)});
-    for(const y of[.224,.128]){const p=GS(g0,y*H,.012),n=outw(p,cx,cz),T=[-n[2],0,n[0]],pt=(x,yy,z)=>[p[0]+T[0]*x+n[0]*z,p[1]+yy,p[2]+T[2]*x+n[2]*z];h.lock([pt(-.022,0,.002),pt(0,.001,.010),pt(.022,0,.002)],()=>.0075,{c:dim3(CORD,1.15),mat:RA,uv:null,m:4,n:3,d:.7,bone:q+1,up:n});for(const g of[1,-1])h.lock([pt(g*.004,0,.010),pt(g*.012,-.020,.011),pt(g*.010,-.042,.006)],()=>.0052,{c:dim3(CORD,1.15),mat:RA,uv:null,m:3,n:3,bone:q+1,up:n})}
+    // A half shell of small plates in front. Two cords go round the dark stocking and tie behind the calf.
+    const sd=q===9?1:-1,cx=c[q][0],cz=c[10][2],GS=(a,y,e)=>{const p=h.P(q,y,a,.005+e);return[cx+(p[0]-cx)*.86,y,cz+(p[2]-cz)*.94]};
+    const edge=.045,A=share(a=>GS(a,.17*H,0),edge,PI-edge,7),Y=[.243,.216,.189,.162,.135,.107],g0=-PI2+sd*.54;
+    h.grid(16,6,(u,v)=>GS(u*TAU,lerp(.245*H,.084*H,v),-.0015),{close:true,flip:true,c:dim3(BOOT,.72),mat:M.skin,uv:null,bone:q+1});
+    rows(GS,A,Y.map(y=>y*H),{bone:q+1,lift:.0025,st:0,id:q*7,cr:r=>dim3(LAM,1.16+.055*r)});
+    const sewn=(P,r)=>wire(h,P,r,{c:dim3(CORD,1.06),m:3,bone:q+1,up:[0,1,0]});
+    for(const y of Y)sewn(Array.from({length:12},(_,i)=>GS(lerp(edge,PI-edge,i/11),y*H,.006)),.0023);
+    for(const a of[edge,PI-edge])wire(h,Y.map(y=>GS(a,y*H,.003)),.0035,{c:CORD,m:3,bone:q+1,up:[1,0,0]});
+    for(const y of[.216,.135]){
+      sewn(Array.from({length:14},(_,i)=>GS(lerp(PI-edge,TAU+edge,i/13),y*H,.0025)),.0045);
+      for(const g of[1,-1])h.lock([GS(g0-.14*g,y*H,.002),GS(g0,y*H,.008),GS(g0+.18*g,y*H-.014,.009),GS(g0+.20*g,y*H-.034,.006)],t=>.0056-.0025*t,{c:CORD,mat:RA,uv:null,m:3,n:5,d:.7,bone:q+1,up:outw(GS(g0,y*H,0),cx,cz)})}
     // boots: soft leather, one flat sole
     const x0=c[q][0],z0=c[11][2],OUT=(a,k=1)=>{const sn=Math.sin(a),cs=Math.cos(a),t=(sn+1)/2;return[x0+Math.sign(cs)*Math.pow(Math.abs(cs),.82)*lerp(.050,.066,smooth(.05,.68,t))*k+sd*.012*smooth(.3,1,t),0,z0+lerp(-.090,.182,t)]},ft=p=>[q+1,q+2,smooth(.17,.09,p[1])];
-    const TT=[[.003,1.02,1.02],[.020,1.04,1.03],[.021,.98,.985],[.050,.99,.965],[.078,.90,.83],[.104,.80,.50],[.130,.76,.35],[.165,.80,.31],[.205,.85,.31]];
-    h.grid(16,TT.length-1,(u,v,i,j)=>{const a=u*TAU,p=OUT(a,TT[j][1]),z=p[2]-z0,w=j>5?.004*Math.sin(TT[j][0]*70+a*2):0;return[p[0]+Math.cos(a)*w,TT[j][0]+(j>4?.006*Math.sin(a*2+j):0),z0-.004+(z>0?z*TT[j][2]:z*lerp(1,.80,smooth(.03,.15,TT[j][0])))+Math.sin(a)*w]},{close:true,flip:false,c:(u,v)=>{const j=Math.round(v*8);return dim3(BOOT,j<2?.62:j===2?.5:(1.02+.10*Math.sin(j*2.4+u*TAU*2)+(j===4?.18*Math.max(0,Math.sin(u*TAU)):0))*(j>6?.9:1))},mat:M.skin,uv:null,bone:ft})}
+    const TT=[[.003,1.02,1.02],[.020,1.04,1.03],[.021,.98,.985],[.050,.99,.965],[.078,.90,.83],[.104,.74,.46],[.130,.66,.31],[.165,.65,.28],[.205,.67,.28]];
+    h.grid(16,TT.length-1,(u,v,i,j)=>{const a=u*TAU,p=OUT(a,TT[j][1]),z=p[2]-z0,w=j>5?.004*Math.sin(TT[j][0]*70+a*2):0;return[p[0]+Math.cos(a)*w,TT[j][0]+(j>4?.006*Math.sin(a*2+j):0),z0-.004+(z>0?z*TT[j][2]:z*lerp(1,.66,smooth(.03,.15,TT[j][0])))+Math.sin(a)*w]},{close:true,flip:false,c:(u,v)=>{const j=Math.round(v*8);return dim3(BOOT,j<2?.62:j===2?.5:(1.02+.10*Math.sin(j*2.4+u*TAU*2)+(j===4?.18*Math.max(0,Math.sin(u*TAU)):0))*(j>6?.9:1))},mat:M.skin,uv:null,bone:ft})}
   // ---- a brown skirt slit before and behind, over a darker one
   h.grid(28,2,(u,v)=>{const a=-PI2+u*TAU;return S(a,lerp(.55*H,.285*H,v),-.022+.006*Math.sin(a*9))},{close:true,flip:true,c:dim3(SKT,.55),bone:hb});
   for(const q of[1,-1]){const gp=v=>.02+.085*v*v;h.grid(26,5,(u,v,i,j)=>{const v1=[0,.25,.5,.75,.965,1][j],g=gp(v1),a=q>0?lerp(-PI2+g,PI2-g,u):lerp(PI2+g,PI2+PI-g,u);return S(a,lerp(.555*H,.262*H,v1),-.006+(.011*Math.sin(a*11+.7)+.005*Math.sin(a*23))*smooth(.15,1,v1)-(j===5?.004:0))},{flip:true,c:(u,v)=>{const g=gp(v),a=q>0?lerp(-PI2+g,PI2-g,u):lerp(PI2+g,PI2+PI-g,u);return dim3(SKT,(1-.26*smooth(.2,-.9,Math.sin(a*11+.7))*smooth(.1,.6,v))*(v>.93?.82:1))},bone:hb});

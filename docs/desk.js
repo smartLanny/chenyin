@@ -13,12 +13,12 @@ const W=[['推左侧摇杆走动，拖右侧空处转视角','WASD 走动，移�
  ['点“弹”','按右键'],['“弹”','右键'],['“挡”','右键'],['“钩”','右键'],['“吞”','右键'],['“铳”','右键'],['“闪”','空格'],['“滚”','空格'],['按“绝”','按 F '],['按“息”','按 R '],
  ['点一下，看这一夜','按空格，看这一夜'],['点一下，归钟会','按空格，归钟会'],['点一下，长明灯会','按空格，长明灯会'],['再点一下跳过','再按一下跳过'],['<br>建议戴耳机，关掉静音键','<br>建议戴耳机']],M=new Map(W),RX=new RegExp(W.map(w=>w[0]).join('|'),'g');
 // a line that is written again every frame gets one wording, a page that stays gets both, and the style sheet shows the right one
-G.words=(s,both)=>s==null||phone()?s:both?s.replace(RX,m=>`<t-w>${m}</t-w><k-w>${M.get(m)}</k-w>`):kb?s.replace(RX,m=>M.get(m)):s;
+G.words=(s,both)=>s==null?s:both?s.replace(RX,m=>`<t-w>${G.touchWords(m)}</t-w><k-w>${M.get(m)}</k-w>`):kb?s.replace(RX,m=>M.get(m)):G.touchWords(s);
 {const d0=ui.dead;ui.dead=(...a)=>{d0(...a);const e=$('dead').lastElementChild;e.textContent=G.words(e.textContent)};const c=document.querySelector('#cine small');c.innerHTML=G.words(c.textContent,1);
  // the name of the key on every button. second in line: the first and the last child are looked for elsewhere
  for(const[i,t]of[['kA','左键'],['kS','右键'],['kD','空格'],['kU','F'],['kH','R'],['kL','Q'],['bPack','I'],['bPause','Esc']]){const k=document.createElement('kbd');k.textContent=t;$(i).firstElementChild.after(k)}}
 // ---------- how large. a big screen gets the phone's pages enlarged by its height, and beside the fighter, not under him
-ui.fit=()=>{const w=innerWidth,h=innerHeight,big=w>=720&&h>560&&w>h,k=big?clamp(Math.min(h/760,w/1180),1,3):w>=640&&h>w?clamp(w/640,1,1.25):1;ui.k=k;body.classList.toggle('big',big);body.classList.toggle('nar',big&&w/k<1210);/* no room for his bar beside the row of keys */body.classList.toggle('scl',k>1);document.documentElement.style.setProperty('--u',k);const c=$('mapc');if(c&&G.run&&G.P)G.drawMap(c)};
+ui.fit=()=>{const w=innerWidth,h=innerHeight,big=w>=720&&h>560&&w>h,k=big?clamp(Math.min(h/760,w/1180),1,3):w>=640&&h>w?clamp(w/640,1,1.25):1;ui.k=k;body.classList.toggle('big',big);body.classList.toggle('nar',big&&w/k<1210);/* no room for his bar beside the row of keys */body.classList.toggle('scl',k>1);document.documentElement.style.setProperty('--u',k);const c=$('mapc');if(c&&G.run&&G.P)G.drawMap(c);ui.fitTouch?.()};
 ui.fit();addEventListener('resize',ui.fit);addEventListener('orientationchange',()=>setTimeout(ui.fit,250));
 // ---------- the mouse. held inside the window while you play, let go whenever there is something to click
 let held=false,lostAt=-1e4,mine=false,bad=0,asking=false,seen=false,mx=0,mAt=-1e4,skip=0,late=false;const down={},page=()=>S.classList.contains('on'),talkAsk=()=>$('talk').classList.contains('as');
@@ -29,7 +29,7 @@ document.addEventListener('pointerlockerror',()=>{if(asking){asking=false;bad++}
 document.addEventListener('pointerlockchange',()=>{asking=false;const on=document.pointerLockElement===cv;if(on){held=true;bad=0;skip=2;body.classList.add('lk');if(!want())letGo();return}if(!held)return;held=false;body.classList.remove('lk');if(mine){mine=false;return}
  // Esc takes the mouse back before anybody here hears of the key: it means the same as the pause button
  lostAt=now();drop();if(play()&&!G.P.dead)ui.pause()});
-const letGo=()=>{if(held){mine=true;document.exitPointerLock()}};
+const letGo=()=>{if(held&&!mine){mine=true;document.exitPointerLock()}};
 G.mouseCam=()=>kb&&now()-mAt<9e3;
 // words, scenes and the last moment wait for a touch anywhere: a held mouse has no place, so it is passed on
 const poke=e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'mouse',pointerId:99}));
@@ -53,6 +53,10 @@ addEventListener('keydown',e=>{if(e.metaKey||e.key==='Meta'){drop();return}if(e.
 addEventListener('keyup',()=>setTimeout(grab,0));addEventListener('blur',()=>{drop();mAt=-1e4});
 // every frame: let go when a page comes up, and where the mouse cannot be held, keep turning while it rests against the edge
 {const r0=G.readInput;G.readInput=dt=>{if(bad>3&&!held&&kb&&play()&&!G.talking&&!G.cine()&&now()-mAt<9e3&&document.hasFocus()&&G.P&&!G.P.dead&&!G.P.lock){const s=mx<=3?-1:mx>=innerWidth-4?1:0;if(s){mAt=now();G.look(s*dt*300,0)}}r0(dt)}}
-setInterval(()=>{if(held&&!want())letGo()},60);
+// Let the first click reach a new menu or dialogue before another frame or timer fires.
+const release=()=>{if(held&&!want())letGo()};
+const watch=new MutationObserver(release);
+for(const e of [S,$('talk')])watch.observe(e,{attributes:true,attributeFilter:['class']});
+setInterval(release,60);
 hand(mq('(hover:hover) and (pointer:fine)')&&!mq('(any-pointer:coarse)'));
 }

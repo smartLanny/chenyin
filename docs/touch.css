@@ -1,0 +1,118 @@
+/* Keep the desktop key strip and the controller completely independent of thumb placement. */
+body:not(.kb) #pad{transform-origin:right bottom;transform:scale(var(--t-scale,1))}
+body:not(.kb) #pad .k{transform:var(--t-move,none)}
+body:not(.kb,.ride,.cine) #hud:not(.fin) #pad{opacity:var(--t-alpha,1)}
+body:not(.kb) #stick:not(.on){left:calc(clamp(65px,(100% - 186px * var(--t-scale,1) - 14px)/2,86px) + var(--sl))}
+body.south:not(.kb) #pad{left:calc(10px + var(--sl));right:auto;transform-origin:left bottom}
+body.south:not(.kb) #stick:not(.on){left:auto;right:calc(clamp(65px,(100% - 186px * var(--t-scale,1) - 14px)/2,86px) + var(--sr))}
+body:not(.kb) #ctx{bottom:calc(22px + 254px * var(--t-scale,1) + var(--sb))}
+body.south:not(.kb) #ctx{left:calc(18px + var(--sl));right:auto}
+@media(orientation:landscape) and (max-height:560px){
+  body:not(.kb) #pad{bottom:calc(var(--sb) + clamp(4px,100% - var(--st) - var(--sb) - 254px * var(--t-scale,1) - 56px,16px))}
+  body:not(.kb) #ctx{bottom:calc(120px + var(--sb));right:calc(50px + 186px * var(--t-scale,1) + var(--sr))}
+  body.south:not(.kb) #ctx{left:calc(50px + 186px * var(--t-scale,1) + var(--sl));right:auto}
+  /* Let longer prompts wrap before reaching the other thumb. */
+  body:not(.kb,.topAction) #hud:not(.knocking) #ctx{
+    --room:calc(100% - var(--sl) - var(--sr) - 186px * var(--t-scale,1) - 182px);
+    max-width:var(--room);padding-inline:clamp(8px,(var(--room) - 94px)/2,20px);line-height:1.1;text-wrap:balance
+  }
+}
+/* Keep the lesson between the resting stick and the six circles. Mirror it with the buttons. */
+@media(orientation:landscape) and (min-width:530px) and (max-height:560px){
+  body:not(.kb) #hint{
+    --keys:calc(10px + 186px * var(--t-scale,1));
+    --stick:clamp(144px,50% - 170px,var(--keys));
+    left:calc(var(--sl) + var(--stick));right:calc(var(--sr) + var(--keys));
+    width:fit-content;margin-inline:auto;transform:none;text-wrap:balance
+  }
+  body.south:not(.kb) #hint{left:calc(var(--sl) + var(--keys));right:calc(var(--sr) + var(--stick))}
+}
+@media(orientation:landscape) and (min-width:530px) and (max-width:639px) and (max-height:560px){
+  body:not(.kb) #hint{padding:4px 6px;line-height:1.25}
+  body:not(.kb) #hint.bo{padding-inline:3px;letter-spacing:-.05em}
+}
+#scr .tune .wrap{width:min(100%,406px)}
+.tune h2{text-align:center}
+.tune .mock{width:100%;max-width:370px;aspect-ratio:376/298;position:relative;margin:0 auto;background:radial-gradient(ellipse at 55% 105%,#875c2842,transparent 64%),linear-gradient(115deg,#121e26bd,#131c22dc);box-shadow:inset 0 0 0 1px #d4b97952}
+.tune .mock:before{content:"";position:absolute;inset:8px;background:linear-gradient(#d4b97933 1px,transparent 1px),linear-gradient(90deg,#d4b97933 1px,transparent 1px);background-size:25% 25%;border-right:1px solid #d4b97933;border-bottom:1px solid #d4b97933;mask-image:linear-gradient(#0006,#0002)}
+.mock i,.mock button{position:absolute;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:#0d141c;box-shadow:inset 0 0 0 1.5px #ece2cd6b;transform:translate(-50%,50%);font-style:normal;line-height:1;color:var(--bone)}
+.mock i{width:29%;left:21%;bottom:30%;color:#b3c9ca;background:radial-gradient(#accac526 0 30%,transparent 32%);box-shadow:inset 0 0 0 1px #96b6bc80}
+.mock.swap i{left:79%}
+.mock button{cursor:pointer}
+.mock button svg{width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.mock button span{position:absolute;inset:auto 0 10%;font-size:12px}
+.mock button[data-swap="a"]{background:radial-gradient(ellipse at 55% 25%,#a14733,#551710)}
+.mock button[data-swap="d"]{box-shadow:inset 0 0 0 2px var(--teal)}
+.mock button[aria-pressed="true"]{background:#efce92;color:var(--ink);box-shadow:0 0 18px #d6b56c61,inset 0 0 0 2px #fceacc}
+.mock button.short span{display:none}
+.mock button:not(.short) svg{margin-top:-17%;width:46%}
+.tune .reach p{color:#f0d6a7;text-align:center;font-size:15px;margin:9px auto 0;min-height:1.6em}
+.tune .choices{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:center;margin-top:14px}
+.tune .choices .lab,.tune .choices .opts{margin:0}
+.tune .choices .opts{display:flex;gap:5px}
+.tune .opts button{flex:1;min-height:43px;white-space:nowrap;padding:5px}
+.tune .line{grid-column:1/-1;gap:6px}
+.tune .line small{font-size:14px;color:#edcf91;font-variant-numeric:tabular-nums}
+.tune .line input{flex:1;min-width:96px;min-height:40px}
+#scr .tune .acts{grid-template-columns:.85fr .85fr 1.3fr;gap:8px}
+.tune .acts .btn{padding:7px 0;font-size:17px}
+@media(max-width:360px){
+ .tune .choices{gap:8px}
+ .tune .choices .lab{font-size:14px}
+ .tune .choices .opts{gap:3px}
+ .tune .choices .opts button{font-size:14px;padding:4px 2px}
+}
+@media(orientation:landscape) and (min-width:530px){
+ #scr .tune .wrap{width:min(100%,780px)}
+ .tune .adjust{display:grid;grid-template-columns:1fr 1.1fr;gap:clamp(12px,3vw,36px);align-items:center}
+ .tune .choices{margin:0}
+}
+@media(orientation:landscape) and (max-height:560px){
+ .tune.pg{padding-top:calc(6px + var(--st));padding-bottom:calc(7px + var(--sb))}
+ .tune h2{font-size:24px;margin:0 0 4px}
+ .tune .mock{max-width:min(100%,calc((100vh - 130px - var(--st) - var(--sb)) * 1.26))}
+ .tune .reach p{font-size:14px;margin-top:4px}
+ .tune .choices{gap:5px 10px}
+ .tune .choices .opts button{min-height:41px;padding:4px 5px;font-size:15px}
+ .tune .acts.stk{margin:6px auto 0;padding:0}
+ .tune .line{min-height:40px}
+ .mock button span{display:none}
+ .mock button:not(.short) svg{margin:0;width:54%}
+}
+
+.shortTouch:not(.kb) #pad{bottom:calc(var(--sb) + clamp(3px,100% - var(--st) - var(--sb) - 198px,16px));right:calc(6px + var(--sr))}
+.shortTouch.south:not(.kb) #pad{left:calc(6px + var(--sl));right:auto}
+/* Shorten the resting guide only when the two thumbs would meet. */
+.shortTouch:not(.kb) #stick:not(.on){
+  --d:clamp(74px,100vw - var(--sl) - var(--sr) - 248px,116px);
+  width:var(--d);height:var(--d);margin:calc(-.5 * var(--d));
+  left:calc(66px + var(--sl));bottom:calc(var(--sb) + clamp(121px,100% - var(--st) - var(--sb) - 69px,146px) - var(--d)/2)
+}
+.shortTouch.south:not(.kb) #stick:not(.on){right:calc(66px + var(--sr));left:auto}
+.shortTouch:not(.kb) :is(#bPack,#bPause),.tightBar:not(.kb) #tl{top:calc(4px + var(--st))}
+.tightBar:not(.kb) #tl .row{margin-top:1px;line-height:1}
+.tightBar:not(.kb) #tl :is(.st,.pz1){margin-top:2px}
+.tightBar:not(.kb) #score{font-size:18px}
+.topAction:not(.kb) #hud:not(.knocking) #ctx{
+  left:calc(22px + 26vw + var(--sl));right:calc(110px + var(--sr));margin-inline:auto;
+  --room:calc(74vw - var(--sl) - var(--sr) - 132px);
+  width:fit-content;min-width:min(112px,var(--room));top:calc(5px + var(--st));bottom:auto;height:44px;
+  padding:0 clamp(4px,(var(--room) - 96px)/2,10px);font-size:clamp(13px,(var(--room) - 10px)/6,16px);line-height:1.2;text-wrap:balance
+}
+.shortTouch:not(.kb) #hint{--keys:238px;--stick:127px}
+.shortTouch .tune .mock{max-width:300px;aspect-ratio:416/184}
+.shortTouch .tune .mock button{min-width:min(14%,28px)}
+.shortTouch .tune .mock i{left:14%;width:22%;bottom:41%;font-size:13px}
+.shortTouch .tune .mock.swap i{left:86%}
+.shortTouch .tune .adjust{align-items:start}
+.shortTouch .tune .acts.stk{position:static}
+
+/* Once the gate fills the view, keep a clear strip below the three coins. The stick still backs away. */
+#hud.knocking::before{height:100%;background:radial-gradient(ellipse at center,transparent 34%,#0b111832 64%,#050b13b0)}
+#hud.knocking #pad{display:none}
+#hud.knocking:not(.fin) #ctx{left:50%;right:auto;transform:translateX(-50%);bottom:calc(5% + var(--sb));min-width:138px}
+#hud.knocking #toast{top:calc(7% + var(--st));letter-spacing:.04em}
+@media (orientation:portrait){
+  #hud.knocking:not(.fin) #ctx{bottom:calc(21.5% + var(--sb))}
+  #hud.knocking #toast{top:calc(24% + var(--st))}
+}

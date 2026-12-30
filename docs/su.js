@@ -60,14 +60,15 @@ MV.su={L:[
  mv('z3',.92,.13,1.0,31,60,1.5,{lun:.8,arc:3.2,big:1,shock:{r:3.4,d:14,p:32,sp:12}}),
  mv('z1',.15,.13,.8,28,46,2.7,{lun:4.2,far:8})]};
 [['直缝','她左手指着的地方，就是针要去的地方。往旁边让半步'],['挑','从下往上的一针，接在别的招后面。别急着上'],['回针','她往后退一步，不是怕你，是要扎回来'],['平缝','针有一人长，往后退躲不开。往前滚，或者弹开'],['回缝','平着扫过去，还要扫回来'],['七针','先两下，再两下，最后三下。中间会停一停'],['七针','先两下，再两下，最后三下。中间会停一停'],['收线','针飞出去还要收回来，两次都会扎到人'],['钉','针举过头顶就退开，扎下去会震开一圈'],['停针','她把针立在眼前不动的时候，别碰她']].forEach(([n,t],i)=>{MV.su.L[i].nm=n;MV.su.L[i].tp=t});
+// gd: what can be done about it, see blow.js. a sleeve is an arm. all of it turning is more than an arm, and the whole weight of it coming down or shaken out is nothing to put a blade against
 const RM=[
  {id:0,re:4.4,at:.24,wu:1.0,ac:.46,rc:1.0,d:26,p:46,nm:'拂袖',tp:'哪边的袖口发红，就从哪边扫过来。贴近衣摆，或者迎着袖子滚过去'},
  {id:0,re:4.4,at:.13,ret:1,wu:.44,ac:.44,rc:1.15,d:26,p:46,nm:'返袖',tp:'扫过去还会扫回来'},
- {id:2,re:4.2,at:.15,wu:1.1,ac:2.3,rc:1.7,d:22,p:44,nm:'走马灯',tp:'它转起来的时候，贴着衣摆反而打不到。转完要晕一会儿'},
- {id:3,re:2,at:.09,wu:1.55,ac:.12,rc:2.2,d:36,p:70,nm:'罩',tp:'它一升上去就看地上的圈，圈不动了再滚开。落下来以后随便打'},
+ {id:2,re:4.2,at:.15,wu:1.1,ac:2.3,rc:1.7,d:22,p:44,gd:1,nm:'走马灯',tp:'它转起来的时候，贴着衣摆反而打不到。转完要晕一会儿'},
+ {id:3,re:2,at:.09,wu:1.55,ac:.12,rc:2.2,d:36,p:70,gd:2,nm:'罩',tp:'它一升上去就看地上的圈，圈不动了再滚开。落下来以后随便打'},
  {id:4,re:4.2,at:.03,wu:.80,ac:.26,rc:.8,d:24,p:42,nm:'穿针',tp:'衣襟上先鼓起一点红，针就从那里出来。往旁边躲'},
  {id:5,re:12,at:.5,wu:.70,ac:3.0,rc:.8,d:18,p:30,nm:'落针',tp:'天上落七根针，两下，两下，三下。绕着小圈跑，别走直线'},
- {id:6,re:3,at:.1,wu:.72,ac:.16,rc:.9,d:22,p:44,nm:'抖',tp:'衣摆往里一收，就要抖开了，退出三步'}];
+ {id:6,re:3,at:.1,wu:.72,ac:.16,rc:.9,d:22,p:44,gd:2,nm:'抖',tp:'衣摆往里一收，就要抖开了，退出三步'}];
 G.RMOVES=RM;
 // ---------- needles that are not in anybody's hand
 let NP=null;const npool=()=>{if(!NP){NP=Array.from({length:8},()=>{const m=new T.Mesh(G.needleGeo(),G.fadeMat());m.castShadow=true;m.frustumCulled=false;m.visible=false;G.scene.add(m);return{m,on:0,t:0,x:0,y:0,z:0}})}return NP};
@@ -80,7 +81,7 @@ G.Su=class extends G.Actor{
   reset(x,y,z,yaw){const f=!this.robe;if(f){this.robe=new G.Robe();const mk=()=>{const m=new T.Mesh(G.needleGeo(),G.fadeMat());m.castShadow=true;m.frustumCulled=false;m.visible=false;G.scene.add(m);return m};this.nd=mk();this.sn=mk();npool()}
     super.reset(x,y,z,yaw);this.hpS=this.hpM;this.wr=1;this.hpM=Math.round(1050*(this.hpK||1));this.hp=this.hpM;this.duel=false;this.floor=1;this.r=1.05;this.name='百衣';this.flyP=null;this.th=0;this.thF=0;this.nf=null;this.sh=0;this.shN=0;this.stb=null;this.lkY=2.9;this.hide=1;this.mk=null;
     const R=this.robe;R.set(x,y,z,yaw);R.cols=[];for(const n of NP)n.on=0,n.m.visible=false;if(!f)for(let i=0;i<60;i++)R.step(1/60);/* the cloth settles where it is put, not when it is made */this.mesh.visible=false;return this}
-  remove(){super.remove();if(this.robe){this.robe.remove();G.scene.remove(this.nd);G.scene.remove(this.sn);this.robe=null}for(const n of NP)n.on=0,n.m.visible=false}
+  remove(){super.remove();if(this.robe){this.robe.remove();for(const m of[this.nd,this.sn]){G.scene.remove(m);m.material.dispose()}this.robe=null}for(const n of NP)n.on=0,n.m.visible=false}
   begin(m,tag){if(!this.wr){super.begin(m,tag);return}this.mv=this.lm=m;this.state='atk';this.t=0;this.did=0;this.vol=0;this.tele=0;this.sp=1;this.wt=m.wu*(this.ai.pace||1);this.atkN=(this.atkN||0)+1;this.hit=new Set();this.tg=G.P;this.sw=0;this.aim=Math.atan2(G.P.x-this.x,G.P.z-this.z);G.sfx&&G.sfx.wind(this,m)}
   strike(o,d,p,x,z,q={}){const dx=o.x-x,dz=o.z-z,l=hyp(dx,dz)||1;return this.land(o,d,p,dx/l,dz/l,null,{dir:[dx/l,0,dz/l],...q})}
   hurt(d,p,by,dx,dz,o={}){if(!this.wr){const r=super.hurt(d,p,by,dx,dz,o);if(r===1&&by&&by.isP&&!o.shock&&!o.quiet&&(by.tag==='H'||by.tag==='H2'||by.tag==='U')&&by.state==='atk')this.snip(1);return r}
@@ -101,13 +102,13 @@ G.Su=class extends G.Actor{
     const kd=Math.exp(-6*dt);if(Math.abs(this.kx)+Math.abs(this.kz)>.05){G.walk(this,this.kx*dt,this.kz*dt,this.r);this.kx*=kd;this.kz*=kd}
     if(S==='shed'){this.shed(dt);return}
     if(this.hp<=1.001&&!this.ex&&(S!=='broken'||this.t>.5)){this.shed0();return}
-    R.wind=1;R.grav=12.5;R.bell=1;let H=HB,rl=0,pf=26,kH=60,cH=13;R.hot(0,this.h0=damp(this.h0||0,0,9,dt));for(const i of[1,2])R.hot(i,this['g'+i]=damp(this['g'+i]||0,0,9,dt));
+    R.wind=1;R.grav=12.5;R.bell=1;let H=HB,rl=0,pf=26,kH=60,cH=13;this.h0=damp(this.h0||0,0,9,dt);R.hot(0,S==='atk'&&G.grade(m)===2?-this.h0:this.h0);for(const i of[1,2])R.hot(i,this['g'+i]=damp(this['g'+i]||0,0,9,dt));
     const c=[H,rl,pf,kH,cH];if(S==='free'){this.sd=0;ai&&this.drift(dt)}else if(S==='atk')this.play(m,this.t,dt,c);else if(S==='reel'){c[1]=.22*Math.sin(this.t*7)*Math.exp(-this.t*2);c[0]=HB+.2;if(this.t>1.15)this.state='free'}
     else if(S==='broken'){const s=this.fs;c[0]=2.95;c[1]=-s*.74;c[2]=5;c[3]=95;c[4]=9;R.wind=.5;if(this.t>.28&&this.t-dt<=.28){R.end(s,V);G.dust(V.x,this.y,V.z,10,2.4,.8);G.shakeAt(this,.4);G.sfx&&G.sfx.thump(this,1)}if(this.t>this.brk){this.state='free';this.ex=false;this.xb=null;R.held.fill(1);this.po=0;this.ai.cd=.5;G.sfx&&G.sfx.twang&&G.sfx.twang(this,1)}}
     [R.HT,R.rT,R.pf,R.kH,R.cH]=c;R.x=this.x;R.z=this.z;R.fy=this.y;R.yaw=this.yaw}
   drift(dt){const v=hyp(this.mx,this.mz);this.vx=damp(this.vx||0,this.mx*1.7,3,dt);this.vz=damp(this.vz||0,this.mz*1.7,3,dt);if(hyp(this.vx,this.vz)>.03)G.walk(this,this.vx*dt,this.vz*dt,this.r);if(this.faceT!=null)this.yaw=YAW(this.yaw,this.faceT,1.7,dt)}
   play(m,t,dt,c){const p=G.P,a=this,B=this.robe,w=this.wt,x=t-w,on=q=>t>=q&&t-dt<q,near=q=>q>0&&!p.dead&&p.state!=='leap',th=Math.atan2(p.x-this.x,p.z-this.z);
-    if(!this.tele&&t>w-.34&&m.id!==5){this.tele=1;const s=m.id===0?this.sd:0;B.end(s*1.0,V);if(m.id===4)V.set(this.x+Math.sin(this.aim)*2,this.y+1.4,this.z+Math.cos(this.aim)*2);if(m.id!==3)G.spark(V.x,V.y-(m.id===0?1.4:0),V.z,0,0,0,.28,2.4,HOTC,0);G.sfx&&G.sfx.tele(this)}
+    if(!this.tele&&t>w-.34&&m.id!==5){this.tele=1;const s=m.id===0?this.sd:0;B.end(s*1.0,V);if(m.id===4)V.set(this.x+Math.sin(this.aim)*2,this.y+1.4,this.z+Math.cos(this.aim)*2);if(m.id===0)V.y-=1.4;if(m.id===3)V.set(this.x,this.y+.3,this.z);this.glint(V,m,1.8);G.sfx&&G.sfx.tele(this,G.grade(m))}
     if(m.id===0){ // one end of the pole goes down, and the whole of it comes round
       if(!this.sw){this.sw=1;if(!m.ret||!this.sd)this.sd=angDiff(this.yaw,th)>=0?1:-1;if(!m.ret&&R()<.5)this.sd*=-1;this.y0=th;const s=this.sd;this.sa=m.ret?this.yaw:th+s*.62;this.sb=m.ret?this.yaw+s*3.0:th-s*2.35;this.pa=null}
       const s=this.sd,u=clamp(x/m.ac),g=s>0?1:2;this['g'+g]=x<m.ac?Math.max(this['g'+g],smooth(.15,.8,t/w)):this['g'+g];
@@ -125,7 +126,7 @@ G.Su=class extends G.Actor{
     else if(m.id===3){ // pulled up out of sight; what is left of it is a ring on the floor
       const lk=w-.36;if(on(.01)||!this.sw){this.sw=1;this.mk=null;G.sfx&&G.sfx.leap(this);for(const q of B.all)q.puff(-9)}
       if(x<0){c[0]=t<.22?4.9:13.5;c[3]=t<.22?90:26;c[4]=t<.22?16:9;c[2]=-10;this.up_=B.H>7.4?1:0;if(t>.42&&t<lk){const k=1-Math.exp(-(t-.42)*9*dt*4);const nx=lerp(this.x,p.x,k),nz=lerp(this.z,p.z,k);G.walk(this,nx-this.x,nz-this.z,.6)}
-        if(t>.5&&!this.mk){this.mk=G.teleFx(this.x,this.y,this.z,2.7,w-.5+.05)}if(this.mk&&t<lk+dt)this.mk.m.position.set(this.x,this.y+.08,this.z)}
+        if(t>.5&&!this.mk){this.mk=G.teleFx(this.x,this.y,this.z,2.7,w-.5+.05,[1.6,.34,2.5])}if(this.mk&&t<lk+dt)this.mk.m.position.set(this.x,this.y+.08,this.z)}
       else{this.up_=0;c[0]=1.55;c[3]=x<.6?520:60;c[4]=x<.6?34:14;c[2]=x<.35?60:14;B.wind=.4;if(on(w)){this.mk=null;B.H=Math.min(B.H,7.5);B.Hv=-40}
         if(on(w+.09)){for(const q of B.all)q.puff(7);G.dust(this.x,this.y,this.z,22,5,1);G.ringFx(this.x,this.y,this.z,.5,3.4,.5,HOTC,.5);G.shakeAt(this,.65);G.sfx&&G.sfx.boom(this,5);if(near(1)&&hyp(p.x-this.x,p.z-this.z)<2.55+p.r&&Math.abs(p.y-this.y)<1.6)this.strike(p,m.d,m.p,this.x,this.z,{shock:0})}
         if(x>m.rc-.55){c[0]=HB;c[3]=40;c[4]=11}}}
@@ -198,9 +199,13 @@ G.MINDS.su=class{
     // the seven are two, two and three: the breath between them is the way in
     if(i===5&&this.sv===1)a.wt=.60;if(i===5&&this.sv===2)a.wt=.68;if(i===5)this.sv++}
   bare(){this.q.length=0;this.cd=2.4;this.n=0;this.last=null;this.pace=1}
+  // A clear landing can still be on the other side of a wind curtain.
+  landing(x,z,h){const a=this.a,y=G.ground(x,z,a.y,h,h);return y!==null&&!G.blocked(x,z,y,a.r)&&!G.barred(a,x,z,y)?{x,y,z}:null}
   // one step away, which is not a retreat
-  back(k){const a=this.a,s=see(a);const x=a.x-s.ux*2.7,z=a.z-s.uz*2.7,g=G.ground(x,z,a.y,.7,.7),ok=g!==null&&!G.blocked(x,z,g);a.flyP=HOP;a.jump(ok?{x,y:g,z,T:.30}:{x:a.x+s.uz*1.4,y:a.y,z:a.z-s.ux*1.4,T:.28});a.lp.hy=.32;a.yaw=s.ang;G.sfx&&G.sfx.dodge(a);this.fl=1}
-  over(){const a=this.a,s=see(a);let to=null;for(const k of[2.3,1.6]){const x=s.t.x+s.ux*k,z=s.t.z+s.uz*k,g=G.ground(x,z,a.y,.8,.8);if(g!==null&&!G.blocked(x,z,g)){to={x,y:g,z};break}}if(!to){this.next();return}a.flyP=HOP;a.jump({...to,T:.56});a.lp.hy=2.5;this.fl=1;G.sfx&&G.sfx.leap(a)}
+  back(k){const a=this.a,s=see(a),to=this.landing(a.x-s.ux*2.7,a.z-s.uz*2.7,.7);
+    const{x,y,z}=to||this.landing(a.x+s.uz*1.4,a.z-s.ux*1.4,.7)||this.landing(a.x-s.uz*1.4,a.z+s.ux*1.4,.7)||a;
+    a.flyP=HOP;a.jump({x,y,z,T:to?.30:.28});a.lp.hy=.32;a.yaw=s.ang;G.sfx&&G.sfx.dodge(a);this.fl=1}
+  over(){const a=this.a,s=see(a);let to=null;for(const k of[2.3,1.6]){to=this.landing(s.t.x+s.ux*k,s.t.z+s.uz*k,.8);if(to)break}if(!to){this.next();return}a.flyP=HOP;a.jump({...to,T:.56});a.lp.hy=2.5;this.fl=1;G.sfx&&G.sfx.leap(a)}
   guarded(by){if(G.time-this.gT>3.2)this.gd=0;this.gT=G.time;if(++this.gd>=(this.half?2:3)){this.gd=0;const a=this.a;this.q.length=0;this.q.push(...(R()<.5?['b',2]:[1]));this.next();this.cd=.9;G.ui.word('回针')}}
   counter(by){const a=this.a;if(this.stT<=0)return;this.stT=0;a.begin(a.M.L[9],'L');this.cd=1.1;G.sfx&&G.sfx.tele(a);G.slow(.3,.1)}
   answered(r){const a=this.a;if(a.wr)return;if(r===1)a.sew(1);else if(r===3||r===5||r===2)a.snip(1)}
@@ -234,7 +239,7 @@ G.MINDS.su=class{
   landed(m){}
 };
 // ---------- where they are
-G.BOSSES.robe={id:'robe',ord:5,k:'su',x:25,y:18,z:-55.7,yaw:0,c:[25,-54.5],in:[25,18,-46.4,PI],curse:'thread',line:'一百个人的衣裳，缝成了一件',n:'百衣',nd:'百衣和素',word:'她把线咬断了',down:'线断了',rem:[25,18,-54.5],lazy:1,view:'robe',cut:[25,-54.5,12.9],
+G.BOSSES.robe={id:'robe',ord:5,k:'su',x:25,y:18,z:-55.7,yaw:0,c:[25,-54.5],in:[25,18,-46.4,PI],curse:'thread',line:'一百个人的衣裳，缝成了一件',n:'百衣',nd:'百衣和素',word:'她把线咬断了',down:'线断了',rem:[25,18,-54.5],lazy:1,view:'robe',cut:[25,-54.5,12.9,1,1], // the west gallery is already cut out along the line of sight
   due:(M,p)=>hyp(p.x-25,p.z+53)<46&&p.y>9};
 G.CURSES.thread={n:'牵线',c:[1.9,.3,.14],from:'素',up:'同一个敌人连打三下，第三下把他拽到你面前，黄条多掉一截',down:'闪避和翻滚以后，体力晚半秒才恢复',line:'线头还在你手上。另一头是谁，她没有说。'};
 // three blows on one enemy: the thread is through, and it comes to you

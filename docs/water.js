@@ -137,8 +137,8 @@ void main(){vec2 e=w-uCam.xz,v=normalize(e),g=slopes(w,uT,v,.9,length(e));float 
   gl_FragColor=vec4(mix((uFogC*1.7+uSunC*.12)*q*h,vec3(.020,.015,.013),in_),mix(a*h,1.,in_));}`;
 // ---- the canal under the quay. when the Hush is out of it there is still water: a hand deep over the paving, from the culverts down to the round pool, and black in the ditches beside it.
 // uDF: r how far inside the water's edge a spot is, g how far from the nearest wall, a lamp light
-const NLA=5;
-const DITCH=WAVE+`varying vec3 w;uniform sampler2D uN,uDF;uniform vec4 uDR,uLm[${NLA}];uniform vec3 uLn[${NLA}],uFogC,uFogD,uSunC,uSky,uCam,uPl,uTa;uniform float uT,uFogY,uCut,uDeep;
+const NLA=5,NW=5;
+const DITCH=WAVE+`varying vec3 w;uniform sampler2D uN,uDF;uniform vec4 uDR,uLm[${NLA}];uniform vec3 uLn[${NLA}],uFogC,uFogD,uSunC,uSky,uCam,uPl,uTa;uniform float uT,uFogY,uCut,uDeep;uniform int uCount;uniform vec4 uZone,uWake[${NW}],uKick[${NW}];
 void main(){vec2 x=w.xz;vec3 e=uCam-w;float D=length(e),ndv=clamp(e.y/D,0.,1.);vec2 v=-e.xz/(length(e.xz)+1e-4);vec4 f=texture(uDF,(x-uDR.xy)*uDR.zw),n=texture2D(uN,x*.031+vec2(uT*.004,-uT*.003));
   float in_=mix((f.r-.5)*4.+(n.b-.5)*.05,1.,uDeep),wall=f.g*4.;
   if(in_<-.62)discard;
@@ -156,7 +156,19 @@ void main(){vec2 x=w.xz;vec3 e=uCam-w;float D=length(e),ndv=clamp(e.y/D,0.,1.);v
   float aw=fwidth(in_)*.7+.004,th=1.-smoothstep(.010,.022+aw,abs(in_-.035-.02*sin(uT*.8+x.x*1.7+x.y)));th=max(th*(1.-uDeep),(1.-smoothstep(.010,.026+D*.0015,abs(wall-.045-.02*sin(uT*.8+x.x+x.y*1.3)))));
   float vis=smoothstep(-.35,.25,s*2.+n.g-.45);col=mix(col,uFogC*1.35+uSunC*.05,th*.55*vis);col+=uFogC*rp*.55*smoothstep(-.2,.3,s);
   float wet=(1.-smoothstep(-.05,-.60,in_))*.50;col=mix(vec3(0.),col,al/max(al,1e-3)*step(0.,in_));al=max(al,wet*(1.-al)+al);
-  /* round somebody's feet */ if(abs(uPl.y-w.y)<.4){float q=length(x-uPl.xz),ph=fract(uT*.55),an=atan(x.y-uPl.z,x.x-uPl.x);col+=uFogC*(1.-smoothstep(.006,.022,abs(q-.22-ph*.55+s*.06)))*(1.-ph)*(1.-ph)*.7*step(0.,in_)*smoothstep(-.1,.7,sin(an*2.+uT*.4)+sin(an*3.-1.)*.6);}
+  // A dark trough behind the wet brush edge. Both stay on the paving where the boot landed.
+  if(uDeep<.5&&uCount>0&&in_>0.&&D<19.&&all(lessThan(abs(x-uZone.xy),uZone.zw))){
+    float light=0.,dark=0.,aa=.013+D*.0022;
+    for(int i=0;i<${NW};i++){if(i==uCount)break;
+      vec4 a=uWake[i];vec2 p=x-a.xz;if(abs(w.y-a.y)>.15||dot(p,p)>sq(a.w+.19))continue;
+      vec4 b=uKick[i];float t=dot(p,b.xy),h=dot(p,vec2(b.y,-b.x)),d=length(vec2(t*.91,h))+s*.13+hair*.055-a.w;
+      float wave=s*3.1+hair*2.1+(h*h-t*t+.83*t*h)/(a.w*a.w+.02),dry=smoothstep(-.43,.30,wave);
+      float tick=smoothstep(-.45,.58,h*1.7-t-wave*1.35);
+      float k=(1.-smoothstep(.005,aa+.016,abs(d)))*(.08+.92*dry);
+      k+=.42*(1.-smoothstep(.002,aa+.006,abs(d+b.w+hair*.045)))*tick;
+      light=max(light,k*b.z);dark=max(dark,b.z*(1.-smoothstep(.014,aa+.047,abs(d+.041))));}
+    float fade=(1.-smoothstep(11.,19.,D))*smoothstep(.012,.10,in_);
+    col=col*(1.-dark*.58*fade)+(uFogC*vec3(1.45,1.95,1.87)+uSunC*.05)*light*fade;}
   float m=smoothstep(uFogY+3.7,uFogY-.7,w.y);float sub=smoothstep(-.6,1.2,uFogY-1.2-uPl.y+.6)*uCut;m*=1.-.86*sub*(1.-smoothstep(2.5,11.,distance(w,uPl)));al*=1.-m;col=mix(col,uFogC,(1.-exp(-max(0.,D-16.)*.0065)));
   gl_FragColor=vec4(col*al,al);}`;
 const LINE=[[-14,58.6],[-13,61.6],[-8.4,64.3],[-3,65.9],[2.5,66.9],[8,68.1],[13,69.6],[17.5,70.5]],POOL=[17.5,70.5];
@@ -182,32 +194,102 @@ G.initWater=function(sc){const U=G.U;
   const rg=new T.Mesh(pg,new T.ShaderMaterial({uniforms:{...U,uY,uRun:{value:new T.Vector2()}},vertexShader:RGV,fragmentShader:RGF,side:T.DoubleSide,depthWrite:false,transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}));rg.frustumCulled=false;rg.renderOrder=1.5;sc.add(rg);
   const hg=new T.InstancedBufferGeometry();hg.setAttribute('position',g.attributes.position);hg.setIndex(ix);const HA=new T.InstancedBufferAttribute(new Float32Array(NH*4),4),HB=new T.InstancedBufferAttribute(new Float32Array(NH*4),4);hg.setAttribute('iH',HA);hg.setAttribute('iK',HB);hg.instanceCount=NH;
   const hm=new T.Mesh(hg,new T.ShaderMaterial({uniforms:{...U,uY},vertexShader:HLV,fragmentShader:HLF,side:T.DoubleSide,depthWrite:false,transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}));hm.frustumCulled=false;hm.renderOrder=2.5;sc.add(hm);const hd=new T.Euler(0,0,0,'YXZ');let ht=0;
-  const hulls=()=>{const t=U.uT.value,dt=clamp(t-ht,.001,.2);ht=t;let n=0;for(const h of G.hulls){const m=h.m;if(!m.visible||!m.parent||n>=NH)continue;const p=m.position,v=h.x==null||t-h.t>.5?0:Math.hypot(p.x-h.x,p.z-h.z)/dt;h.v=lerp(h.v||0,Math.min(v,3),.08);h.x=p.x;h.z=p.z;h.t=t;hd.setFromQuaternion(m.quaternion);let a=hd.y;if(h.f)a+=PI;HA.array.set([p.x,0,p.z,a],n*4);HB.array.set([h.l,h.w,clamp(h.v/1.6),a],n*4);n++}for(;n<NH;n++)HB.array[n*4]=0;HA.needsUpdate=HB.needsUpdate=true;return n};
+  const hulls=()=>{const t=U.uT.value,dt=clamp(t-ht,.001,.2);ht=t;let n=0;for(const h of G.hulls){const m=h.m;if(!m.visible||!m.parent||n>=NH)continue;const p=m.position,v=h.x==null||t-h.t>.5?0:Math.hypot(p.x-h.x,p.z-h.z)/dt;h.v=lerp(h.v||0,Math.min(v,3),.08);h.x=p.x;h.z=p.z;h.t=t;hd.setFromQuaternion(m.quaternion);let a=hd.y;if(h.f)a+=PI;HA.array.set([p.x,0,p.z,a],n*4);HB.array.set([h.l,h.w,clamp(h.v/1.6),a],n*4);n++}hg.instanceCount=n;for(;n<NH;n++)HB.array[n*4]=0;HA.needsUpdate=HB.needsUpdate=true;return hg.instanceCount};
   // the canal's own pieces; they hang on the city and go when it goes
-  const dU={...U,uDF:{value:nil},uDR:{value:new T.Vector4(0,0,1,1)},uLm:{value:Array.from({length:NLA},()=>new T.Vector4(0,-99,0,0))},uLn:{value:Array.from({length:NLA},()=>V3())},uWV:{value:new T.Vector4(.02,.05,1,0)}};
+  const dU={...U,uCount:{value:0},uZone:{value:new T.Vector4()},uWake:{value:Array.from({length:NW},()=>new T.Vector4())},uKick:{value:Array.from({length:NW},()=>new T.Vector4())},uDF:{value:nil},uDR:{value:new T.Vector4(0,0,1,1)},uLm:{value:Array.from({length:NLA},()=>new T.Vector4(0,-99,0,0))},uLn:{value:Array.from({length:NLA},()=>V3())},uWV:{value:new T.Vector4(.02,.05,1,0)}};
   const wetMat=deep=>new T.ShaderMaterial({uniforms:{...dU,uDeep:{value:deep}},vertexShader:flat,fragmentShader:DITCH,transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor});
   G.hook('warm',w=>{const m=wetMat(0);m.side=T.DoubleSide;w.show(new T.Mesh(new T.PlaneGeometry(),m))},'*');
   let canal=null,dl=[];const cn=G.canal=new T.Group();cn.renderOrder=1;sc.add(cn);
-  const dig=k=>{for(const m of[...cn.children]){cn.remove(m);m.geometry.dispose();m.material.dispose()}dl=[];canal=null;if(dU.uDF.value!==nil){dU.uDF.value.dispose();dU.uDF.value=nil}const fl=G.floors.filter(f=>f.area==='canal'&&f.y<-5&&(f.t!=='s'||f.y1<-5&&f.y0<-5));if(!fl.length)return;
-    const Y=-6.62,cf=G.floors.filter(f=>f.area==='canal'),o=field(k,Y,[-36,31,50,92],.125,{lamps:0,/* the sides of one slab under the top of the next are no shore */under:(x,z)=>cf.some(f=>G.inF(f,x,z,-.3)&&G.yF(f,x,z)>Y)});for(let j=0;j<o.H;j++)for(let i=0;i<o.W;i++){const q=(j*o.W+i)*4,x=o.x0+(i+.5)*o.px,z=o.z0+(j+.5)*o.px;o.d[q+1]=clamp((o.d[q]/255*2.4-.36)/4)*255;o.d[q]=clamp(.5+wade(x,z)/4)*255}o.t.needsUpdate=true;dU.uDF.value=o.t;dU.uDR.value.set(...o.r);canal=o;
+  // Watch solved ankles, including the second half of a roll. Footstep audio fires before IK.
+  const wakes=[],spray=[],foam=[1.35,1.93,1.89],sole=V3();
+  let feet=new WeakMap(),owner;
+  const still=()=>{feet=new WeakMap();owner=null;wakes.length=dU.uCount.value=0;for(const p of spray)if(p.c===foam)p.t=0;spray.length=0};
+  const touch=(a,x,y,z,k,side)=>{
+    if(wade(x,z)<.055)return;
+    const self=a===G.P,t=G.time,dx=Math.sin(a.yaw),dz=Math.cos(a.yaw);
+    if(wakes.length>=NW){const j=wakes.findIndex(q=>!q.self);if(!self&&(j<0||t-wakes[j].t<.40))return;wakes.splice(j<0?0:j,1)}
+    wakes.push({x,y,z,dx,dz,k:self?k:k*.65,t,self});
+    if(!self||k<.55||G.cam.position.distanceToSquared(sole)>225)return;
+    // A few short arcs, using the existing particle buffer. No random draws.
+    for(let i=0;i<5;i++){
+      const b=a.yaw+side*(i*1.28+.82),c=Math.sin(b),s=Math.cos(b),h=k*(1.38+(i*7%5)*.21),r=k*(.94+(i*3%5)*.15);
+      spray.push(G.spark(x+c*.08,y+.055,z+s*.08,c*r-.28*dx,h,s*r-.28*dz,h*.20,.085+.018*(i%3),foam,0,{g:9.8,dr:0}))}};
+  const track=a=>{
+    const r=a.rig;if(!r?.feet||!a.vis||a.dead||a.state==='blink'||a.def.quad||a.y>-4.5||a.y<-7)return;
+    let f=feet.get(a);if(!f||G.time-f.t>.11||(a.x-f.x)**2+(a.z-f.z)**2>2){f={peak:[0,0],dn:[0,0],hit:-1};feet.set(a,f)}
+    f.t=G.time;f.x=a.x;f.z=a.z;
+    for(let i=0;i<2;i++){
+      r.world(i?14:11,0,0,0,sole);const {x,z}=sole,h=sole.y-r.d.ank*r.s,dn=r.gait>.5&&r.feet[i].dn;
+      const start=dn&&!f.dn[i]&&a.mvd>.9;f.dn[i]=dn;
+      for(const q of canal.fl)if(G.inF(q,x,z)){
+        const y=G.yF(q,x,z),d=h-y;
+        if(d>.039)f.peak[i]=Math.max(f.peak[i],d);
+        else{const lift=f.peak[i];f.peak[i]=0;
+          if((lift>.072||start)&&d>-.065&&Math.abs(a.y-y)<.15&&G.time-f.hit>.09&&U.uFogY.value-LOW<y+.07){
+            f.hit=G.time;touch(a,x,y,z,clamp(.25+lift*1.7+Math.min(5,a.mvd||0)*.065),i?1:-1)}}
+        break}
+    }};
+  G.hook('tick',M=>{if(!canal)return;const p=M.p;
+    if(!p||M.riding||p.y>-4.5){if(owner)still();return}
+    const was=feet.get(p);
+    if(owner&&(owner!==p.uid||was&&(was.x-p.x)**2+(was.z-p.z)**2>2))still();
+    owner=p.uid;while(wakes.length&&G.time-wakes[0].t>.83)wakes.shift();
+    for(let i=spray.length-1;i>=0;i--)if(spray[i].t<=0||spray[i].c!==foam)spray.splice(i,1);
+    track(p);if(M.fight)for(const a of G.actors)if(a!==p&&a.def.base&&(a.x-p.x)**2+(a.z-p.z)**2<121)track(a)},'*');
+  G.hook('rest',still,'*');G.hook('respawn',still,'*');
+  const ripples=p=>{let n=0,x0=1e6,x1=-1e6,z0=1e6,z1=-1e6;
+    for(const a of wakes){const {x,y,z,dx,dz,k}=a,u=(G.time-a.t)/.83;
+      if(u<0||u>=1||(p.x-x)**2+(p.z-z)**2>361||U.uFogY.value-LOW>y+.07)continue;
+      const radius=.105+(.42+.53*k)*u*(1.58-.58*u),margin=radius+.19;
+      x0=Math.min(x0,x-margin);x1=Math.max(x1,x+margin);z0=Math.min(z0,z-margin);z1=Math.max(z1,z+margin);
+      dU.uWake.value[n].set(x,y+.05,z,radius);
+      dU.uKick.value[n++].set(dx,dz,k*(1-u)*(1-u)*smooth(0,.045,u),.082+u*.18)}
+    if(n)dU.uZone.value.set((x0+x1)*.5,(z0+z1)*.5,(x1-x0)*.5,(z1-z0)*.5);dU.uCount.value=n};
+  const dig=k=>{still();for(const m of[...cn.children]){cn.remove(m);m.geometry.dispose();m.material.dispose()}dl=[];canal=null;if(dU.uDF.value!==nil){dU.uDF.value.dispose();dU.uDF.value=nil}const fl=G.floors.filter(f=>f.area==='canal'&&f.y<-5&&(f.t!=='s'||f.y1<-5&&f.y0<-5));if(!fl.length)return;
+    const Y=-6.62,cf=G.floors.filter(f=>f.area==='canal'),o=field(k,Y,[-36,31,50,92],.125,{lamps:0,/* the sides of one slab under the top of the next are no shore */under:(x,z)=>cf.some(f=>G.inF(f,x,z,-.3)&&G.yF(f,x,z)>Y)});for(let j=0;j<o.H;j++)for(let i=0;i<o.W;i++){const q=(j*o.W+i)*4,x=o.x0+(i+.5)*o.px,z=o.z0+(j+.5)*o.px;o.d[q+1]=clamp((o.d[q]/255*2.4-.36)/4)*255;o.d[q]=clamp(.5+wade(x,z)/4)*255}o.t.needsUpdate=true;dU.uDF.value=o.t;dU.uDR.value.set(...o.r);canal=o;o.fl=fl;
     const put=(geo,y,deep)=>{const m=new T.Mesh(geo,wetMat(deep));m.position.y=y;m.renderOrder=1;cn.add(m)},quad=P=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(P.flat()),3));g.setIndex([0,1,2,0,2,3]);return g};
     put(quad([[-36,0,92],[31,0,92],[31,0,50],[-36,0,50]]),Y,1);
     for(const f of fl){const a=.034+(f.i%9)*.004;if(f.t==='r')put(quad([[f.x-f.hw,0,f.z+f.hd],[f.x+f.hw,0,f.z+f.hd],[f.x+f.hw,0,f.z-f.hd],[f.x-f.hw,0,f.z-f.hd]]),f.y+a,0);else if(f.t==='c')put(new T.CircleGeometry(f.r,40).rotateX(-PI/2).translate(f.x,0,f.z),f.y+a,0);else{const rise=f.y1-f.y0,n=Math.abs(rise)<.3?1:Math.max(2,Math.round(Math.abs(rise)/.21)),L=f.l/n,W=f.w;for(let i=0;i<n;i++){const p=(t,s)=>[f.x0+f.dx*t+f.dz*s,0,f.z0+f.dz*t-f.dx*s];put(quad([p(L*i,-W),p(L*i,W),p(L*(i+1),W),p(L*(i+1),-W)]),(n>1?f.y0+rise*(i+.5)/n:f.y0)+a+.012,0)}}}
     for(const m of cn.children)m.material.side=T.DoubleSide;
     dl=k.lamps.filter(l=>l.y<-3.5).map(l=>({x:l.x,y:l.y,z:l.z,c:l.c,w:0}))};
-  G.canalTick=()=>{const p=G.cam.position,on=!!canal&&(U.uFogY.value<-4.5||G.P&&G.P.y<-2.6)&&Math.hypot(p.x+2,p.z-68)<75;cn.visible=on;if(!on)return;for(const l of dl)l.q=Math.hypot(l.x-p.x,l.z-p.z);dl.sort((a,b)=>a.q-b.q);for(let i=0;i<NLA;i++){const l=dl[i],a=dU.uLm.value[i];if(!l){a.w=0;continue}const e=dl[NLA],k=e?smooth(0,2.5,e.q-l.q):1;a.set(l.x,l.y,l.z,k);dU.uLn.value[i].set(...l.c)}};
+  G.canalTick=()=>{const p=G.cam.position,on=!!canal&&(U.uFogY.value<-4.5||G.P&&G.P.y<-2.6)&&Math.hypot(p.x+2,p.z-68)<75;cn.visible=on;if(!on)return;ripples(p);for(const l of dl)l.q=Math.hypot(l.x-p.x,l.z-p.z);dl.sort((a,b)=>a.q-b.q);for(let i=0;i<NLA;i++){const l=dl[i],a=dU.uLm.value[i];if(!l){a.w=0;continue}const e=dl[NLA],k=e?smooth(0,2.5,e.q-l.q):1;a.set(l.x,l.y,l.z,k);dU.uLn.value[i].set(...l.c)}};
   const m0=G.Kit.prototype.meshes;G.Kit.prototype.meshes=function(){if(this===G.kit){lay(this);dig(this)}return m0.call(this)};
   let lamps=[],turn=0;const dir=new T.Vector3(),was=new T.Vector3();
   const lay=k=>{const t0=performance.now();let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const f of G.floors){x0=Math.min(x0,f.bb[0]);x1=Math.max(x1,f.bb[1]);z0=Math.min(z0,f.bb[2]);z1=Math.max(z1,f.bb[3])}const M=22,Y=-1.4-LOW,run=G.city==='xuan'?[-.92,.39]:null;
     const o=field(k,Y,[x0-M,x1+M,z0-M,z1+M],.25,{pool:G.floors.filter(f=>f.y<Y)});if(U.uWF.value!==nil)U.uWF.value.dispose();U.uWF.value=o.t;U.uWR.value.set(...o.r);U.uWV.value.set(...(run?[run[0]*.85,run[1]*.85,1.04,0]:[.03,.045,1,0]));G.waterField=o;posts=o.P;rg.material.uniforms.uRun.value.set(...(run||[0,0]));
     lamps=k.lamps.filter(l=>l.y>Y+.3&&Math.max(...l.c)>.12).map(l=>({x:l.x,y:l.y,z:l.z,c:l.c,b:Math.max(...l.c),w:0,see:0}));G.waterMs=performance.now()-t0};
   // which lamps, seen from here, lie on the water at all, and whether anything stands between a lamp and the spot where it would show
+  // Keep a stable prefix so a tie is resolved by the order in the city, just as in a full sort.
+  const ask=new Uint8Array(NS+3),Q=new Uint32Array(NP),dist=new Float64Array(NP);
   G.waterTick=()=>{G.canalTick();const cam=G.cam,p=cam.position,F=U.uFogY.value;let y=F-LOW;/* never level with the stones underfoot: the two would fight over every pixel */for(const o of[-6,-6.5,G.focus?G.focus.y:0])if(Math.abs(y-o)<.07)y=o-.07;sea.position.set(Math.round(p.x),y,Math.round(p.z));
     U.uWK.value=1-smooth(.35,2.2,Math.abs(F+1.4));uY.value=y;cam.getWorldDirection(dir);if(was.distanceToSquared(p)>9)for(const l of lamps)l.k=0;was.copy(p);const hc=p.y-y,A=[];/* where the surface is opened round somebody under it, nothing lies on it */const open=smooth(-.6,1.2,F-1.2-U.uPl.value.y+.6)*U.uCut.value;st.visible=pm.visible=rg.visible=hm.visible=U.uWK.value>0&&hc>.3&&open<.6;if(!hulls())hm.visible=false;if(!st.visible)return;
-    {const Q=[];for(const o of posts){const dx=o.x-p.x,dz=o.z-p.z,L=Math.hypot(dx,dz);if(L<55&&dx*dir.x+dz*dir.z>-3)Q.push([L,o])}Q.sort((a,b)=>a[0]-b[0]);for(let i=0;i<NP;i++){const o=Q[i]&&Q[i][1];PA.array[i*4+3]=o?o.h*Math.min(1,(NP-i)/6):0;if(o){PA.array[i*4]=o.x;PA.array[i*4+1]=o.r;PA.array[i*4+2]=o.z}}PA.needsUpdate=true}
-    for(const l of lamps){const dx=l.x-p.x,dz=l.z-p.z,L=Math.hypot(dx,dz),H=l.y-y,t=hc/(hc+H);l.s=0;if(L>150||L<.5)continue;if((dx*dir.x+dz*dir.z)*t<-3)continue;l.mx=p.x+dx*t;l.mz=p.z+dz*t;l.s=l.b/(6+L*t+L*.25);A.push(l)}
-    A.sort((a,b)=>b.s-a.s);const n=Math.min(NS,A.length);const ask=A.slice(0,n).filter(l=>!l.k);for(let q=0;q<3&&n;q++)ask.push(A[turn++%n]);for(const l of ask){let v=1;const X=l.x-l.mx,Yy=l.y-y,Z=l.z-l.mz,r=Math.hypot(X,Yy,Z),e=Math.min(60,r/.5|0);for(let i=1;i<e-2;i++){const u=i/e;if(u*r<.7)continue;if(G.solid(l.mx+X*u,y+Yy*u,l.mz+Z*u)){v=0;break}}l.see=v;l.k=1}
+    let count=0;
+    for(let i=0;i<posts.length;i++){
+      const o=posts[i],dx=o.x-p.x,dz=o.z-p.z;
+      if(Math.abs(dx)>=55||Math.abs(dz)>=55||dx*dir.x+dz*dir.z<=-3)continue;
+      const d=Math.hypot(dx,dz);if(d>=55||count===NP&&d>=dist[NP-1])continue;
+      let j=Math.min(count,NP-1);
+      while(j&&d<dist[j-1]){dist[j]=dist[j-1];Q[j]=Q[j-1];j--}
+      dist[j]=d;Q[j]=i;if(count<NP)count++
+    }
+    for(let i=0;i<NP;i++){const o=i<count?posts[Q[i]]:null;PA.array[i*4+3]=o?o.h*Math.min(1,(NP-i)/6):0;if(o){PA.array[i*4]=o.x;PA.array[i*4+1]=o.r;PA.array[i*4+2]=o.z}}
+    PA.needsUpdate=true;pg.instanceCount=count;pm.visible=rg.visible=count>0;
+    const afloat=G.floatLights,total=lamps.length+(afloat?.length||0);
+    for(let i=0;i<total;i++){const l=i<lamps.length?lamps[i]:afloat[i-lamps.length],dx=l.x-p.x,dz=l.z-p.z,L=Math.hypot(dx,dz),H=l.y-y,t=hc/(hc+H);l.s=0;if(L>150||L<.5)continue;if((dx*dir.x+dz*dir.z)*t<-3)continue;l.mx=p.x+dx*t;l.mz=p.z+dz*t;l.s=l.b/(6+L*t+L*.25);A.push(l)}
+    const n=Math.min(NS,A.length);
+    for(let i=1;i<A.length;i++){
+      const l=A[i];if(i>=NS&&l.s<=A[NS-1].s)continue;
+      let j=Math.min(i,NS-1);
+      while(j&&l.s>A[j-1].s){A[j]=A[j-1];j--}
+      A[j]=l
+    }
+    let tests=0;
+    for(let i=0;i<n;i++)if(!A[i].k)ask[tests++]=i;
+    for(let i=0;i<3&&n;i++)ask[tests++]=turn++%n;
+    for(let j=0;j<tests;j++){const l=A[ask[j]];let v=1;const X=l.x-l.mx,Yy=l.y-y,Z=l.z-l.mz,r=Math.hypot(X,Yy,Z),e=Math.min(60,r/.5|0);for(let i=1;i<e-2;i++){const u=i/e;if(u*r<.7)continue;if(G.solid(l.mx+X*u,y+Yy*u,l.mz+Z*u)){v=0;break}}l.see=v;l.k=1}
     for(let i=0;i<NS;i++){const l=i<n?A[i]:null;if(!l){C.array[i*4+3]=0;continue}const w=l.see*(n<NS?1:smooth(0,.25,1-i/NS));l.w+=(w-l.w)*(l.k===1?1:.12);l.k=2;L.array[i*4]=l.x;L.array[i*4+1]=l.y;L.array[i*4+2]=l.z;for(let c=0;c<3;c++)C.array[i*4+c]=l.c[c]*Math.min(1,1.25/l.b);C.array[i*4+3]=l.w*(1-smooth(.05,.55,open))}
-    L.needsUpdate=C.needsUpdate=true};
+    // Both shaders already put empty instances off-screen. Keep the rank, including gaps.
+    let last=n;while(last&&C.array[last*4-1]===0)last--;
+    g.instanceCount=last;st.visible=last>0;L.needsUpdate=C.needsUpdate=true};
 };
 }

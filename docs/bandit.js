@@ -336,7 +336,7 @@ G.hook('tick',(M1,dt)=>{kids(dt);leave(M1);if(M1.rush)return;const p=M1.p;if(hyp
   if(M1.fight&&M1.B&&mine.includes(M1.B.id)){if(M1.wuF!==M1.B.id){M1.wuF=M1.B.id;M1.R.wuN=M1.R.wuN||0}}});
 G.hook('respawn',M1=>{M1.hold=0;M1.wuF=0;const p=M1.p;p.fou=p.fouT=0;for(const k of mine)drop(M1,k);document.getElementById('dead').classList.remove('wu');document.body.classList.remove('wu');G.zoomTo(1,.01)});
 G.hook('rest',M1=>{clean(M1.p,1);for(const k of mine)drop(M1,k)});
-G.hook('down',(M1,id)=>{if(!mine.includes(id))return;M1.wuF=0;if(id==='bandit'){BO.bandit2.far=0;M1.R.wuHere=1}const p=M1.p;p.fou=Math.min(p.fou||0,0);wipe();if(!M1.rush){const q=M1.bs[id].a,it=id==='bandit'?'wunail':'wuhood';G.after(2.6,()=>{if(!M1.R.got[id]){M1.take({k:id,it,x:q.x,y:q.y,z:q.z})}})}});
+G.hook('down',(M1,id)=>{if(!mine.includes(id))return;M1.wuF=0;if(id==='bandit'){BO.bandit2.far=0;M1.R.wuHere=1}const p=M1.p;p.fou=Math.min(p.fou||0,0);wipe();if(!M1.rush&&!M1.R.got[id])M1.award({k:id,it:id==='bandit'?'wunail':'wuhood'},M1.bs[id].a,2.6)});
 // ---------- beaten is not dead. he lies there until he thinks nobody is looking, is up, and gone; the straw shoes stay where he lay
 {let shoes=null;const T=THREE,mkShoes=()=>{const k=new G.Kit();k.single=new G.Buf();k.vox=false;const ST=0xb79a5e,DK=0x6f5a38;
     const oval=(cx,cz,yw,r,y)=>Array.from({length:17},(_,i)=>{const a=i/16*TAU,x=Math.cos(a)*.052*r,z=Math.sin(a)*.128*r,c=Math.cos(yw),s=Math.sin(yw);return[cx+x*c+z*s,y,cz-x*s+z*c]});

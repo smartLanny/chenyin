@@ -1,7 +1,9 @@
 // finds a Chrome and opens it with a software GPU, so every test also runs on a machine without a graphics card.
 // CHROME=/path/to/chrome picks one by hand
 const { chromium } = require('playwright-core');
-const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
+// GPU=1 uses the local driver for frame-time comparisons. CI stays on SwiftShader.
+const args = process.env.GPU === '1' ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+args.push('--autoplay-policy=no-user-gesture-required');
 exports.launch = async (extra = []) => {
   const o = { args: [...args, ...extra] }, tries = process.env.CHROME ? [{ executablePath: process.env.CHROME }] : [{ channel: 'chrome' }, {}, { channel: 'msedge' }];
   let err;

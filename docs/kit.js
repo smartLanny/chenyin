@@ -6,14 +6,17 @@ const T=THREE,CH=24;
 class Faces{
   constructor(){this.a=new Uint16Array(384);this.length=0}
   push(){const end=this.length+arguments.length;let a=this.a;
-    if(end>a.length){this.a=new a.constructor(Math.max(end,a.length*2));this.a.set(a);a=this.a}
+    if(end>a.length){this.a=new a.constructor(Math.max(end,Buf.cityCapacity(a.length)));this.a.set(a);a=this.a}
     for(let i=0;i<arguments.length;i++){const v=arguments[i];if(v>65535&&a.BYTES_PER_ELEMENT===2)this.a=a=new Uint32Array(a);a[this.length++]=v}
     return end}
   view(){return this.a.subarray(0,this.length)}
   [Symbol.iterator](){return this.view()[Symbol.iterator]()}}
 class Buf{constructor(cap=4096){this.n=0;this.cap=cap;this.p=new Float32Array(this.cap*3);this.nr=new Int8Array(this.cap*4);this.c=new Uint8Array(this.cap*4);this.l=new Uint8Array(this.cap*4);this.ix=[]}
-  grow(){this.cap*=2;for(const[k,C,m]of[['p',Float32Array,3],['nr',Int8Array,4],['c',Uint8Array,4],['l',Uint8Array,4]]){const a=new C(this.cap*m);a.set(this[k]);this[k]=a}}
+  // Large city chunks leave less spare space before the worker packs the city.
+  static cityCapacity(n){return n<16384?n*2:Math.ceil(n*4/3)}
+  grow(){this.cap=this.ix instanceof Faces?Buf.cityCapacity(this.cap):this.cap*2;for(const[k,C,m]of[['p',Float32Array,3],['nr',Int8Array,4],['c',Uint8Array,4],['l',Uint8Array,4]]){const a=new C(this.cap*m);a.set(this[k]);this[k]=a}}
   v(x,y,z,nx,ny,nz,r,g,b,m,s){if(this.n>=this.cap)this.grow();const i=this.n++;this.p[i*3]=x;this.p[i*3+1]=y;this.p[i*3+2]=z;this.nr[i*4]=nx*127;this.nr[i*4+1]=ny*127;this.nr[i*4+2]=nz*127;this.nr[i*4+3]=127;
+    if(typeof m==='object'&&m){s=m.grain;m=4.5}
     this.c[i*4]=clamp(r)*255;this.c[i*4+1]=clamp(g)*255;this.c[i*4+2]=clamp(b)*255;this.c[i*4+3]=m*16+4;this.l[i*4+3]=clamp(s)*255;return i}
   geo(){const g=new T.BufferGeometry(),n=this.n;const attr=(a,s,norm=false)=>new T.BufferAttribute(this.packed?a:a.slice(0,n*s),s,norm);
     g.setAttribute('position',attr(this.p,3));g.setAttribute('aN',attr(this.nr,4,true));g.setAttribute('aC',attr(this.c,4,true));g.setAttribute('aL',attr(this.l,4,true));
@@ -29,11 +32,16 @@ function sweep(cam){swept=true;const p=view.setFromProjectionMatrix(vp.multiplyM
     if(dot[i]>0)for(let j=0;j<6;j++)if(dot[j]<0){const b=p[j],q=clip[planes];
       q.normal.copy(a.normal).multiplyScalar(-dot[j]).addScaledVector(b.normal,dot[i]);if(q.normal.lengthSq()<1e-12)continue;
       q.constant=b.constant*dot[i]-a.constant*dot[j];q.normalize().constant+=pad;planes++}}}
+function lit(sphere){
+  for(let i=0;i<planes;i++)if(clip[i].distanceToPoint(sphere.center)<-sphere.radius)return false;
+  return true
+}
 G.cityCulling=()=>{const shadow=G.sun.shadow.getFrustum(),test=shadow.intersectsObject,sphere=new T.Sphere(),before=G.scene.onBeforeRender;
+  G.castsHere=s=>!swept||shadow.intersectsSphere(s)&&lit(s);
   G.scene.onBeforeRender=function(r,s,c){before.apply(this,arguments);if(G.fitSkins)G.fitSkins.call(this);sweep(c)};
   shadow.intersectsObject=function(m){if(!test.call(this,m))return false;
     sphere.copy(m.boundingSphere||m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
-    for(let i=0;i<planes;i++)if(clip[i].distanceToPoint(sphere.center)<-sphere.radius)return false;return true}};
+    return lit(sphere)}};
 // Tiny strips on the horizon otherwise cost a draw apiece. Keep the baked bytes.
 function batches(meshes){const out=[],groups=[];
   for(const m of meshes){const g=m.geometry,n=g.attributes.position.count;if(m.userData.layered||g.index.count>960||n>65535){out.push(m);continue}
@@ -45,19 +53,19 @@ function batches(meshes){const out=[],groups=[];
       for(const h of parts){const p=h.attributes[k].array;v.set(p,i);i+=p.length}g.setAttribute(k,new T.BufferAttribute(v,a.itemSize,a.normalized))}
     g.computeBoundingSphere()}
   return out}
-// Short runs retain face order at coplanar joins. Trim invisible ends without rewriting the index.
-function cityRuns(g,src,start,end,shadow){const pos=g.attributes.position.array,parts=[],v=V3();
-  for(let i=start;i<end;){const a=i,b=new T.Box3();let stop=Math.min(i+576,end);
+// Keep the face order at coplanar joins. Skip wide gaps inside a chunk, too.
+function cityRuns(g,src,start,end,shadow){const pos=g.attributes.position.array,wind=g.attributes.aL.array,parts=[],v=V3(),b=new T.Box3();
+  for(let i=start;i<end;){const a=i,stop=Math.min(i+384,end);let sway=0;b.makeEmpty();
     for(;i<stop;i++){const k=src[i]*3;v.fromArray(pos,k);
-      if(i>=a+96&&i%3===0&&(v.x>b.max.x+5||v.x<b.min.x-5||v.y>b.max.y+5||v.y<b.min.y-5||v.z>b.max.z+5||v.z<b.min.z-5))break;
+      if(i>=a+48&&i%3===0&&(v.x>b.max.x+4||v.x<b.min.x-4||v.y>b.max.y+4||v.y<b.min.y-4||v.z>b.max.z+4||v.z<b.min.z-4))break;
+      if(!shadow)sway=Math.max(sway,wind[src[i]*4+3]);
       b.expandByPoint(v)}
-    parts.push({b:b.expandByScalar(shadow?.01:.33),a,i})}
-  const hit=(p,fr)=>fr.intersectsBox(p.b)&&(!shadow||reaches(p.b));
-  return fr=>{if(!fr){g.setDrawRange(start,end-start);return}
-    let l=0,r=parts.length-1;while(l<=r&&!hit(parts[l],fr))l++;while(r>l&&!hit(parts[r],fr))r--;
-    if(l<=r)g.setDrawRange(parts[l].a,parts[r].i-parts[l].a);else g.setDrawRange(start,0)}}
-function reaches(b){const a=b.min,c=b.max;for(let i=0;i<planes;i++){const p=clip[i],n=p.normal;
-  if((n.x>0?c.x:a.x)*n.x+(n.y>0?c.y:a.y)*n.y+(n.z>0?c.z:a.z)*n.z+p.constant<0)return false}return true}
+    b.expandByScalar(.01);if(sway)b.expandByVector(v.set(.12,0,.29).multiplyScalar(sway/255));
+    // Six bounds and two index offsets. A whole chunk has far fewer than 2^24 indices.
+    parts.push(b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z,a,i)}
+  return new Float32Array(parts)}
+function intersects(b,i,fr,count){for(let j=0;j<count;j++){const p=fr[j],n=p.normal;
+  if(b[i+(n.x>0?3:0)]*n.x+b[i+(n.y>0?4:1)]*n.y+b[i+(n.z>0?5:2)]*n.z+p.constant<0)return false}return true}
 // Depth uses the original, unswayed positions. Only reject definite back faces.
 function sunIndex(me,dir){const g=me.geometry,p=g.attributes.position.array,ix=g.index.array,n=ix.length,a=new ix.constructor(n);let m=0;
   for(let i=0;i<n;i+=3){const j=ix[i]*3,k=ix[i+1]*3,l=ix[i+2]*3;
@@ -68,13 +76,65 @@ function sunIndex(me,dir){const g=me.geometry,p=g.attributes.position.array,ix=g
   const all=new ix.constructor(n+m);all.set(ix);all.set(a.subarray(0,m),n);
   g.setIndex(new T.BufferAttribute(all,1));g.setDrawRange(0,n);
   const main=cityRuns(g,all,0,n,false),sun=cityRuns(g,all,n,n+m,true);
-  me.onBeforeShadow=(r,o,c,s,g,mat)=>{if(s===G.sun.shadow.camera&&mat.side===T.FrontSide&&dir.equals(G.sunDir))sun(G.sun.shadow.getFrustum());else main(null)};
-  me.onAfterShadow=()=>g.setDrawRange(0,n);me.onBeforeRender=()=>main(swept?view:null)}
+  // Keep short gaps in the same draw. Only spans near the lens or a target need the cutout shader.
+  me.drawCity=(r,c,s,mat,draw,solid,cut)=>{
+    const eye=c===G.cam;
+    if(eye?!swept:mat.side!==T.FrontSide||!dir.equals(G.sunDir))return draw.call(r,c,s,g,mat,me,null);
+    const fr=(eye?view:G.sun.shadow.getFrustum()).planes,b=eye?main:sun;
+    let start=0,end=0,near=false;
+    try{for(let i=0;i<b.length;i+=8){
+      if(!intersects(b,i,fr,6)||(!eye&&!intersects(b,i,clip,planes)))continue;
+      if(!end||b[i+6]-end>=3*1800){
+        if(end){g.setDrawRange(start,end-start);draw.call(r,c,s,g,near?mat:solid,me,null)}
+        start=b[i+6];near=!solid}
+      end=b[i+7];
+      if(!near&&cut&&b[i+4]>=cut.min.y){
+        if(b[i]<=cut.max.x&&b[i+3]>=cut.min.x&&b[i+1]<=cut.max.y&&b[i+2]<=cut.max.z&&b[i+5]>=cut.min.z)near=true;
+        // Only geometry outside the ring and facing the camera can fade at the edge of an arena.
+        const a=cut.arena;
+        if(a&&!near){
+          const x=b[i]-a.x,z=b[i+2]-a.y,X=b[i+3]-a.x,Z=b[i+5]-a.y;
+          if((cut.dx>0?X:x)*cut.dx+(cut.dz>0?Z:z)*cut.dz>0&&Math.max(x*x,X*X)+Math.max(z*z,Z*Z)>=a.z*a.z)near=true}}}
+      if(end){g.setDrawRange(start,end-start);draw.call(r,c,s,g,near?mat:solid,me,null)}
+    }finally{g.setDrawRange(0,n)}}}
 // Voxel occupancy, one bit per 0.5 m cell.
 const VX={x0:-76,y0:-14,z0:-172,nx:336,ny:150,nz:544,s:.5};VX.reset=nz=>{VX.nz=nz;VX.d=new Uint8Array(Math.ceil(VX.nx*VX.ny*nz/8))};VX.reset(VX.nz);G.VX=VX;
 G.solid=(x,y,z)=>{const i=(x-VX.x0)*2|0,j=(y-VX.y0)*2|0,k=(z-VX.z0)*2|0;if(i<0||j<0||k<0||i>=VX.nx||j>=VX.ny||k>=VX.nz)return 0;const q=(j*VX.nz+k)*VX.nx+i;return VX.d[q>>3]>>(q&7)&1};
 const setv=(i,j,k)=>{if(i>=0&&j>=0&&k>=0&&i<VX.nx&&j<VX.ny&&k<VX.nz){const q=(j*VX.nz+k)*VX.nx+i;VX.d[q>>3]|=1<<(q&7)}};
 
+// Project along the sunlight. Each 25 cm cell stores the top height in 1/256 m.
+// A scratch array covers both playable areas and is discarded after the bake.
+function roofLight(buffers,dir){
+  const DX=-dir[0]/dir[1],DZ=-dir[2]/dir[1],R=4,X=96,Y=20,Z=248,W=264*R,H=460*R;
+  const top=new Uint16Array(W*H);
+  for(const b of buffers){
+    if(b.two||b.layered==='den')continue;
+    const p=b.p,ix=b.ix instanceof Faces?b.ix.view():b.ix;
+    for(let k=0;k<ix.length;k+=3){
+      const i=ix[k]*3,j=ix[k+1]*3,l=ix[k+2]*3;
+      const h0=p[i+1],h1=p[j+1],h2=p[l+1];
+      const u=(p[i]+h0*DX+X)*R,v=(p[i+2]+h0*DZ+Z)*R;
+      const x=(p[j]+h1*DX+X)*R,z=(p[j+2]+h1*DZ+Z)*R,y=(p[l]+h2*DX+X)*R,t=(p[l+2]+h2*DZ+Z)*R;
+      const ex=x-u,ez=z-v,bx=y-u,bz=t-v,A=bx*ez-ex*bz;
+      if(A<.3)continue;
+      const x0=Math.max(0,Math.ceil(Math.min(u,x,y))),x1=Math.min(W-1,Math.max(u,x,y));
+      const z0=Math.max(0,Math.ceil(Math.min(v,z,t))),z1=Math.min(H-1,Math.max(v,z,t));
+      const dy=(h1-h0)/A,dz=(h2-h0)/A;
+      for(let q=z0;q<=z1;q++){
+        let px=(q-v)*bx-(x0-u)*bz,pz=(x0-u)*ez-(q-v)*ex;
+        for(let r=x0;r<=x1;r++,px-=bz,pz+=ez)if(px>=0&&pz>=0&&px+pz<=A){
+          const h=(h0+dy*px+dz*pz+Y)*256,at=q*W+r;
+          if(h>top[at])top[at]=h;
+        }
+      }
+    }
+  }
+  return (x,y,z)=>{
+    const u=Math.round((x+y*DX+X)*R),v=Math.round((z+y*DZ+Z)*R);
+    // Allow for the slope across a cell so pitched roofs do not shade themselves.
+    return y>=-Y&&u>=0&&u<W&&v>=0&&v<H&&top[v*W+u]>(y+Y+.38)*256;
+  }
+}
 class Kit{
   constructor(){this.ch=new Map();this.m=new T.Matrix4();this.st=[];this.rnd=RNG(77);this.lamps=[];this.single=null;this.sub=1.7;this.ry=0;this.o=[0,0,0];this.vox=true}
   buf(x,z,two){if(this.single)return this.single;const k=(Math.floor(x/CH)+50)*1000+Math.floor(z/CH)+50+(two?1e6:0);let b=this.ch.get(k);if(!b){b=new Buf(256);b.ix=new Faces();b.two=two;this.ch.set(k,b)}return b}
@@ -85,6 +145,8 @@ class Kit{
   P(x,y,z){const c=Math.cos(this.ry),s=Math.sin(this.ry);return[this.o[0]+x*c+z*s,this.o[1]+y,this.o[2]-x*s+z*c]}
   D(x,y,z){const c=Math.cos(this.ry),s=Math.sin(this.ry);return[x*c+z*s,y,-x*s+z*c]}
   col(c,j=.08){const h=typeof c==='number'?hex(c):c;const k=1+(this.rnd()-.5)*2*j;return[h[0]*k,h[1]*k,h[2]*k]}
+  // Rigid boards store their grain in the unused sway byte. Zero runs along local x.
+  plank(turn=0){const t=(this.ry+turn)/PI;return {grain:Math.round((t-Math.floor(t))*255)/255}}
   // quad grid from corner o along u,v (local space); normal = u x v
   face(o,u,v,col,mat,{sub=this.sub,sway,two,c2}={}){
     const O=this.P(...o),U=this.D(...u),W=this.D(...v);let nx=U[1]*W[2]-U[2]*W[1],ny=U[2]*W[0]-U[0]*W[2],nz=U[0]*W[1]-U[1]*W[0];const l=hyp(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
@@ -151,10 +213,40 @@ class Kit{
     const n=Math.max(2,Math.min(10,Math.ceil((h-foot)/4)));const p=[];for(let i=0;i<=n;i++)p.push([r,foot+(h-foot)*i/n]);this.lathe(x,y,z,p,seg,c,mat,{cap:false,j:0});this.lathe(x,y+h-r*.24,z,[[r*1.05,0],[r*1.05,r*.24],[r*.82,r*.24],[r*.8,-r*.5]],seg,c.map(v=>v*.92),mat,{cap:false,j:0});this.lathe(x,y+h-r*.6,z,[[r*.8,0]],seg,[.02,.03,.04],0,{j:0});
     const dk=c.map(v=>v*.1);this.box(x,y+y1,z+r*.86,m*.95,r*.55,r*.3,dk,0,{vox:false});this.quad([x-m*.55,y+y1+r*.5,z+r*1.02],[x+m*.55,y+y1+r*.5,z+r*1.02],[x+m*.02,y+y1+r*3.2,z+r*1.015],[x-m*.02,y+y1+r*3.2,z+r*1.015],c.map(v=>v*1.12),mat);this.box(x,y+y1-r*.16,z+r*.9,m*1.1,r*.16,r*.34,c.map(v=>v*1.1),mat,{vox:false});
     if(vox)this.vbox(x,y,z,r*1.7,h,r*1.7);return this}
+  // A paper shade with a metal lip, a foot and a tassel. Keep the old shade/fixture dye draws
+  // in order: they share the street's random sequence. The lamp itself is baked separately.
+  paperLamp(x,y,z,c,s=1,post=false){
+    const C=this.P(x,y,z),b=this.buf(C[0],C[2]),paper=this.col(c,0);
+    const ink=post?this.col(0x343947):this.col(0x2a2422,0),foot=post?ink:this.col(0x2a2422,0);
+    const gold=hex(0xd6a351),silk=hex(c===0x8fd0ff?0x638692:0x984728);
+    // Each row gives radius, height, dye, material and wind weight. Bytes 134–141
+    // in aC.a stay in material 8 and give the distance up the paper for the two bindings.
+    const turn=(n,rows)=>{
+      for(let i=0;i<rows.length;i++){
+        const [r,h,col,m=6,w=0]=rows[i],p=rows[Math.max(i-1,0)],q=rows[Math.min(i+1,rows.length-1)];
+        const dr=q[0]-p[0],dy=q[1]-p[1],l=hyp(dr,dy)||1,start=b.n;
+        for(let j=0;j<n;j++){
+          const a=TAU*j/n-this.ry,u=Math.cos(a),v=Math.sin(a);
+          b.v(C[0]+s*u*r,C[1]+s*h,C[2]+s*v*r,u*dy/l,-dr/l,v*dy/l,...col,m,w);
+          if(i){const k=start+j,d=start+(j+1)%n;b.ix.push(k-n,d,d-n,k-n,k,d)}
+        }
+      }
+    };
+    const h=post?.466:.41;
+    const ring=(r,t)=>[r,h*t/7,paper,8+(2+t)/16];
+    turn(8,[ring(.083,0),ring(post?.185:.171,1),ring(post?.20:.214,3),ring(post?.194:.171,6),ring(.084,7)]);
+    turn(8,post?[[.056,h-.024,ink],[.236,h-.042,ink],[.25,h-.026,gold],[.139,h+.012,ink],[.018,h+.186,ink]]:
+      [[.101,h-.014,gold],[.101,h+.006,ink],[.014,h+.046,ink]]);
+    turn(6,[[.01,-.056,foot],[.09,-.026,gold],[.114,-.015,foot],[.114,.011,foot]]);
+    // The large lights on the river rest on blocks.
+    if(s<2)turn(4,[[.009,-.311,silk,7,.13],[.04,-.3,silk,7,.13],[.014,-.142,silk,7,.035],
+      [.033,-.111,gold,7,.02],[.009,-.087,silk,7,.01],[.007,-.044,gold,7]]);
+  }
   lamp(x,y,z,c=0xffb060,i=1,r=9){const p=this.P(x,y,z);this.lamps.push({x:p[0],y:p[1],z:p[2],r,c:lin(c).map(v=>v*i)})}
-  bake(prog){ // per-vertex AO + lamps
+  bake(dir=G.NIGHTS[0].dir){ // per-vertex AO + lamps
     const dirs=[];for(let i=0;i<13;i++){const y=1-(i+.5)/13*.93,r=Math.sqrt(1-y*y),t=i*2.39996;dirs.push([Math.cos(t)*r,y,Math.sin(t)*r])}
     const A=this.air||VX.d,X0=VX.x0,Y0=VX.y0,Z0=VX.z0,NX=VX.nx,NY=VX.ny,NZ=VX.nz,S=(x,y,z)=>{const i=(x-X0)*2|0,j=(y-Y0)*2|0,k=(z-Z0)*2|0;if(i<0||j<0||k<0||i>=NX||j>=NY||k>=NZ)return 0;const q=(j*NZ+k)*NX+i;return A[q>>3]>>(q&7)&1};/* air: a finer idea of what is stone, if the city has one */
+    const shade=roofLight(this.ch.values(),dir);
     const all=[...this.ch.values()];const lh=new Map();for(const l of this.lamps){for(let a=Math.floor((l.x-l.r)/12);a<=Math.floor((l.x+l.r)/12);a++)for(let b=Math.floor((l.z-l.r)/12);b<=Math.floor((l.z+l.r)/12);b++){const k=a*1000+b;(lh.get(k)||lh.set(k,[]).get(k)).push(l)}}
     // Reuse the 13 directions only for identical packed normals.
     const keys=new Int32Array(128).fill(-1),a=new Float64Array(128*39);
@@ -168,7 +260,9 @@ class Kit{
           else if(S(ox+dx*2.1,oy+dy*2.1,oz+dz*2.1))occ+=.55;else if(S(ox+dx*3.6,oy+dy*3.6,oz+dz*3.6))occ+=.35;}
         lao=clamp(1.08-occ/13*1.12,.12,1);
         ll[0]=ll[1]=ll[2]=0;const L=lh.get(Math.floor(x/12)*1000+Math.floor(z/12));if(L)for(const l of L){const dx=l.x-x,dy=l.y-y,dz=l.z-z,dd=dx*dx+dy*dy+dz*dz;if(dd<l.r*l.r){const D=Math.sqrt(dd)+.001;let at=1-dd/(l.r*l.r);at=at*at/(1+dd*.09);const n=Math.max(0,(nx*dx+ny*dy+nz*dz)/D)*.75+.25;let v=1;const st=Math.min(8,D/.6|0);for(let q=1;q<st;q++){const t=q/st*(D-.7);if(t>.5&&S(ox+dx/D*t,oy+dy/D*t,oz+dz/D*t)){v=.12;break}}for(let c=0;c<3;c++)ll[c]+=l.c[c]*at*n*v}}}
-        b.nr[i*4+3]=lao*127;for(let c=0;c<3;c++)b.l[i*4+c]=clamp(Math.sqrt(ll[c]/4))*255}};
+        // AO stays in the magnitude. Its spare sign bit holds the distant shadow, with no extra buffer.
+        const dim=!b.two&&b.layered!=='den'&&nx*dir[0]+ny*dir[1]+nz*dir[2]>0&&shade(x+nx*.13,y+ny*.13,z+nz*.13);
+        b.nr[i*4+3]=lao*(dim?-127:127);for(let c=0;c<3;c++)b.l[i*4+c]=clamp(Math.sqrt(ll[c]/4))*255}};
     let i=0;return{total:all.length,step(){if(i<all.length){one(all[i++]);return i/all.length}return 1}}}
   // Six transfers for the entire city, with no unused capacity.
   pack(){let n=0,m=0,wide=false;const chunks=[];

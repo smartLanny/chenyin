@@ -54,10 +54,9 @@ const LOOT=[
 // each city has its own: G.CAST[id]={foes,loot}. G.city says which of them stands
 const CAST=G.CAST=Object.assign(G.CAST||{},{que:{foes:FOES,loot:LOOT}}),foesOf=()=>(CAST[G.city]||CAST.que).foes,lootOf=()=>(CAST[G.city]||CAST.que).loot;
 // ---- who carries what for the whole city. x y z where they stand, c the middle of the place, in: where a night of fights sets you down
-G.WATCH=['入夜','一更','二更','二更半','三更','四更','五更','鸡叫','天亮前'];
 // how much life the great ones have. chosen once, changed whenever
 G.DIFF=[{n:'简单',d:'一半',k:.5},{n:'中等',d:'三分之二',k:2/3},{n:'最难',d:'全部',k:1}];G.diff=()=>{const d=G.sv.diff;return d===0||d===2?d:1};G.bossHp=()=>G.DIFF[G.diff()].k;
-G.setDiff=d=>{const k0=G.bossHp();G.sv.diff=d;const k=G.bossHp()/k0,M=G.run;G.save();if(k===1||!M||G.mode!=='game')return;if(M.rush)M.rush.df=Math.min(M.rush.df,d);for(const i in M.bs){const B=M.bs[i];for(const a of new Set([B.a,...B.kin])){if(!a||a.dead)continue;a.hpK=(a.hpK||1)*k;a.hpM=Math.max(1,Math.round(a.hpM*k));a.hp=clamp(a.hp*k,1,a.hpM);if(a.hpS)a.hpS=Math.round(a.hpS*k);if(a.floor>1)a.floor*=k}}};
+G.setDiff=d=>{const k0=G.bossHp();G.sv.diff=d;const k=G.bossHp()/k0,M=G.run;if(M&&M.rush)M.rush.setDiff(d);G.save();if(k===1||!M||G.mode!=='game')return;for(const i in M.bs){const B=M.bs[i];for(const a of new Set([B.a,...B.kin])){if(!a||a.dead)continue;a.hpK=(a.hpK||1)*k;a.hpM=Math.max(1,Math.round(a.hpM*k));a.hp=clamp(a.hp*k,1,a.hpM);if(a.hpS)a.hpS=Math.round(a.hpS*k);if(a.floor>1)a.floor*=k}}};
 G.BOSSES={
  hounds:{ord:0,k:'er',x:62,y:9,z:10.2,yaw:0,c:[63.6,11.6],cut:[63.6,11.6,8.8,0],in:[62,9,17.4,PI],back:[62,6.4,20.6],curse:'eye',line:'灯没人点，狗没人喂',word:'他睁开了额上的眼',down:'神像碎了',rem:[62,9,13.6],sr:6.3,qr:13,open:1,view:'yard',
   kin:[['xiao',59.5,12.2],['zhi',64.5,12]]},
@@ -85,7 +84,8 @@ G.buildProps=()=>{const sc=G.scene,W=()=>G.fadeMat();
     const m=g.m=new T.Mesh(k.single.geo(),W());m.position.set(g.x,g.y,g.z);m.rotation.y=g.a;m.castShadow=m.receiveShadow=true;sc.add(m);g.obs=[];const c=Math.max(4,Math.ceil(g.w/.85));for(let i=0;i<c;i++){const o=(i/(c-1)-.5)*g.w;g.obs.push(G.addOb(g.x+Math.cos(g.a)*o,g.y,g.z-Math.sin(g.a)*o,.5,6));g.obs[i].bar=1}g.k=0}
   { // the basket and its rope, from the tower down to the quay
     const b=G.basket,k=new G.Kit();k.single=new G.Buf();k.vox=false;const L=[],h=3.1;for(let i=0;i<=30;i++){const t=i/30;L.push([lerp(b.x0,b.x1,t),lerp(b.y0,b.y1,t)-Math.sin(t*PI)*BSAG+h,lerp(b.z0,b.z1,t)])}k.tube(L,.05,5,0x4a4038,4);for(const[x,y,z]of[[b.x0,b.y0,b.z0],[b.x1,b.y1,b.z1]]){for(const s of[-1,1])k.tube([[x+s*1.25,y-.2,z+s*.3],[x+s*.9,y+2.2,z+s*.2],[x,y+h+.35,z]],.09,6,0x4a3629,4);k.box(x,y+h+.2,z,.5,.3,.5,0x3a3f4a,6);for(const s of[-1,1])G.addOb(x+s*1.13,y,z+s*.27,.09,2.4)/* its legs stand in the road */}
-    const r=b.rope=new T.Mesh(k.single.geo(),W());r.castShadow=true;r.frustumCulled=false;sc.add(r);
+    // Let just the length between the lens and the player fade, like a beam of the city.
+    const r=b.rope=new T.Mesh(k.single.geo(),G.wMat);r.castShadow=true;r.frustumCulled=false;sc.add(r);
     const q=new G.Kit();q.single=new G.Buf();q.vox=false;q.lathe(0,0,0,[[.78,0],[.86,.05],[.92,.5],[.95,.86]],14,0x74594a,4,{cap:false});q.lathe(0,.04,0,[[.8,0]],14,0x4a3629,4);q.lathe(0,.8,0,[[.93,0],[1.0,.03],[1.0,.1],[.93,.13]],14,0x4a3629,4,{cap:false});for(let i=0;i<4;i++){const a=i/4*TAU+.4;q.tube([[Math.cos(a)*.95,.9,Math.sin(a)*.95],[Math.cos(a)*.5,2.1,Math.sin(a)*.5],[0,h-.05,0]],.022,4,0x9a8a6a,4)}q.box(0,h-.1,0,.3,.22,.12,0x3a3f4a,6);
     const m=b.m=new T.Mesh(q.single.geo(),W());m.castShadow=true;sc.add(m)}
   { // the wind he leaks: a curtain across each way into his court
@@ -111,6 +111,9 @@ const setObs=(o,on,r)=>{for(const q of o)q.r=on?r:-9};
 G.windOn=(w,on)=>{w.on=on;setObs(w.obs,on,.42)};
 // ---- the journey itself
 const setMany=(o,b)=>{for(const d of G.doors){const on=b(d);d.k=on?1:0;setObs(d.obs,!on,.5)}};
+// A borrowed kit and an empty road. Neither trials nor their checkpoints own the traveller's gear.
+G.trialRoad=(eq,lv,curse)=>({lv:{...lv},souls:0,eq:{...eq},inv:[],got:{},bell:'quay',bells:{quay:1},gate:true,boss:{},curse:curse||null,curses:[],sealed:[],drop:null,deaths:0,time:0,cyc:0,tut:99,kills:0,doors:{},fv:5});
+
 class Run{
   constructor(id,rush){this.id=id;this.rush=rush||null;const R=this.R=rush?rush.R:G.road(id);if(!R.doors)R.doors={};/* he left on ground that has moved: the summit went back and up, anywhere else he wakes at his bell */if(R.fv!==5){const q=R.at;if(q&&G.wasFloor(q.x,q.z,q.y))R.at=R.boss.bell&&q.z<-64?{...q,y:q.y+14,z:q.z-48}:null;R.fv=5;R.down=[]}
     // what was dropped where there is no road any more lies at the nearest place that can still be walked to
@@ -122,14 +125,34 @@ class Run{
       if(g!==null&&!o.ph&&k!=='jiguan'&&G.blocked(x,z,g,.5))out:for(const d of[.5,.9,1.3,1.8,2.4])for(let i=0;i<12;i++){const s=x+Math.sin(i*PI/6)*d,c=z+Math.cos(i*PI/6)*d,h=G.ground(s,c,g,.7,.7);if(h!==null&&Math.abs(h-g)<.3&&!G.blocked(s,c,h,.5)){x=s;z=c;g=h;break out}}
       return{k,x,y:g===null?y:g,z,yaw,o,a:null,bad:g===null}});this.spawnAll(1);
     setMany(0,d=>this.doorOpen(d));this.layWinds();for(const b of G.bells){const on=!b.boss||R.boss[b.boss]&&!rush;b.sk=on?0:1;b.ob.r=on?b.or:-9}
-    if(rush)return;for(const D of G.bossList()){if(!R.boss[D.id]){if(!D.lazy)this.mkBoss(D.id)}else{if(D.id==='bell')this.still();if(D.curse&&!this.settled(D.curse))this.rem.push({c:D.curse,x:D.rem[0],y:D.rem[1],z:D.rem[2]})}}G.emit('run',this)}
+    if(rush)return;for(const D of G.bossList()){if(!R.boss[D.id]){if(!D.lazy)this.mkBoss(D.id)}else{if(D.id==='bell')this.still();if(D.curse&&!this.settled(D.curse))this.rem.push({c:D.curse,x:D.rem[0],y:D.rem[1],z:D.rem[2]})}}G.emit('run',this);
+    // A refresh during the death screen skips the usual respawn. A blank
+    // location alone could also be a new cycle, so only restore a pending fall.
+    const w=R.wake;
+    if(w!==undefined){
+      if(R.at===null&&R.intro!==1&&R.deaths>0&&Number.isFinite(w)&&w>=0&&w<=50){p.res=w;p.inv=1.2;p.emerge=1;this.recovered()}
+      else delete R.wake
+    }
+  }
   settled(c){return this.R.curses.includes(c)||this.R.sealed.includes(c)}
   doorOpen(d){const R=this.R;return d.id==='gate'?!!R.gate:d.id==='top'?!!(this.rush||R.boss.heng&&(R.boss.robe||!BO.robe)||this.p&&this.p.y>25&&this.p.z<-65.4&&this.p.x>-12):!!R.doors[d.id]}
   bell(){return G.bells.find(b=>b.id===this.R.bell)||G.bells[0]}
   place(B){{const q=G.ask('place',this,B);if(q){const p=this.p;p.reset(q.x,G.ground(q.x,q.z,q.y,1,1)??q.y,q.z,q.yaw??PI);p.safe={x:p.x,y:p.y,z:p.z};return}}const a=B.yaw,p=this.p;let x=B.x+Math.sin(a)*1.7,z=B.z+Math.cos(a)*1.7;const y=G.ground(x,z,B.y,1,1);if(y===null){x=B.x;z=B.z+1.6}p.reset(x,y??B.y,z,a+PI);p.safe={x:p.x,y:p.y,z:p.z};if(B.id==='quay'&&!this.R.bells.quay){const q=G.ground(-4,77.5,0,1,1);p.reset(-4,q??0,77.5,PI)}}
   // leaving is not an escape: place, wounds and breath are kept exactly
-  resume(){const q=this.R.at,p=this.p;if(!q)return;const y=G.ground(q.x,q.z,q.y,2,2);if(y===null)return;p.reset(q.x,y,q.z,q.a);p.safe={x:p.x,y:p.y,z:p.z};p.hp=clamp(q.h,1,p.hpM);p.heals=Math.min(p.healM,q.b);p.res=q.r;p.inv=1.5}
-  keepAt(){const p=this.p,s=this.fight&&this.fightAt||p.safe;if(p.dead||!s)return;this.R.at={x:+s.x.toFixed(2),y:+s.y.toFixed(2),z:+s.z.toFixed(2),a:+p.yaw.toFixed(2),h:Math.round(p.hp),b:p.heals,r:Math.round(p.res)}}
+  resume(){const q=this.R.at,p=this.p;if(!q)return;const y=G.ground(q.x,q.z,q.y,2,2);if(y===null)return;p.reset(q.x,y,q.z,q.a);p.safe={x:p.x,y:p.y,z:p.z};p.hp=clamp(q.h,1,p.hpM);p.heals=Math.min(p.healM,q.b);p.res=q.r;p.inv=1.5;
+    // The canal uses game time. Its level may still be falling, or already rising.
+    if(G.city!=='que')return;
+    const e=q.ebb;
+    if(e&&Number.isFinite(e.left)&&e.left>=0&&e.left<=100&&Number.isFinite(e.level)&&e.level>=-9.4&&e.level<=-1.4){
+      this.ebb=e.left;this.sunk=e.left>0||e.level< -1.4;U.uFogY.value=e.level
+    }else if(e===undefined&&q.y< -1.4+.55&&y< -1.4+.55){
+      // Older saves only recorded dry ground. Give an old canal arrival time to reach the stairs.
+      this.ebb=15;this.sunk=1;U.uFogY.value=-9.4
+    }
+  }
+  keepAt(){const p=this.p,s=this.fight&&this.fightAt||p.safe;if(p.dead||!s)return;this.R.at={x:+s.x.toFixed(2),y:+s.y.toFixed(2),z:+s.z.toFixed(2),a:+p.yaw.toFixed(2),h:Math.round(p.hp),b:p.heals,r:Math.round(p.res)};
+    // Persist even an expired timer if the last safe point is now under the mist.
+    if(G.city==='que'&&(this.ebb>0||this.sunk||this.R.at.y< -1.4+.55))this.R.at.ebb={left:Math.max(0,this.ebb||0),level:U.uFogY.value}}
   layWinds(){for(const w of G.winds)G.windOn(w,this.rush?w.b===this.at:!w.r&&!(this.R.boss[w.b]&&!(this.again&&w.b==='mu')))}
   // before he digs he drives off whatever else was standing there
   swept(f){const R=this.R;return f.o.off&&BO[f.o.off]&&R.boss.mu&&!R.boss[f.o.off]}
@@ -140,29 +163,40 @@ class Run{
   bossOf(v){for(const k in this.bs)if(this.bs[k].a===v)return this.bs[k];return null}
   save(){if(this.rush){this.rush.time+=this.time;this.time=0;return}this.R.time=(this.R.time||0)+this.time;this.time=0;this.keepAt();G.save()}
   // ---- body and gear
-  refit(){const R=this.R,p=this.p;this.sheet=G.sheetFor(this.id,R);G.applySheet(p,this.sheet);p.tier=G.tierOf(this.id,G.roadLv(R));p.curse=R.curse;const look=G.lookOf(R.eq);if(JSON.stringify(look)!==JSON.stringify(p.palK)){p.palK=look;const g=G.charGeo(this.id,look);p.mesh.geometry=g.geo;p.ghost.geometry=g.geo;p.dropClone()}}
-  gain(n){n=Math.round(n*(1+(this.sheet.sl||0)));this.R.souls+=n;G.ui.gain(n)}
+  refit(){const R=this.R,p=this.p;this.sheet=G.sheetFor(this.id,R);G.applySheet(p,this.sheet);p.tier=G.tierOf(this.id,G.roadLv(R));p.curse=R.curse;const look=G.lookOf(R.eq);if(JSON.stringify(look)!==JSON.stringify(p.palK))p.dress(look)}
+  gain(n,count=1){n=Math.round(n*(1+(this.sheet.sl||0)))*count;this.R.souls+=n;G.ui.gain(n)}
   // what the curse he carries does to the next blow
   curseK(o,q){const c=this.R.curse,p=this.p;let k=1;if(c==='rite'&&p.rite>0&&!q.shock){k*=1.3;p.rite=0}return k}
-  onHit(by,o,d,q){if(this.R.curse==='hunger'){by.hp=Math.min(by.hpM,by.hp+d*(q.exec?.0:q.shock?.03:.065)+(q.exec===2?by.hpM*.15:0));this.hitT=0}if(q.exec===2&&this.sheet.xh)by.hp=Math.min(by.hpM,by.hp+by.hpM*this.sheet.xh);if(!by.lock&&G.sv.auto&&!q.shock&&!q.echo&&o.hp>0&&!(this.noLock>0))G.setLock(o,1)}
+  onHit(by,o,d,q){if(this.R.curse==='hunger'){by.hp=Math.min(by.hpM,by.hp+d*(q.exec?.0:q.shock?.03:.065)+(q.exec===2?by.hpM*.15:0));this.hitT=0}if(q.exec===2&&this.sheet.xh)by.hp=Math.min(by.hpM,by.hp+by.hpM*this.sheet.xh);if(!by.lock&&G.sv.auto&&!q.shock&&!q.echo&&o.hp>0&&!(this.noLock>0)&&!G.covered(by,o))G.setLock(o,1)}
   onDeath(v,by){const R=this.R;if(G.ask('fall',this,v,by))return;
-    if(v===this.p){R.deaths++;const m=by&&by.lm,D=this.fight&&this.B&&this.B.D;this.deadT=0;this.ctx=null;G.setLock(null);G.audio.section('off');if(this.rush){this.rush.by={n:by?by.name:'寂雾',m:m&&m.nm,tp:m&&m.tp};G.ui.dead(by,0,m);return}
-      const at=D&&D.open&&D.back?{x:D.back[0],y:D.back[1],z:D.back[2]}:v.safe||v,dl=this.sheet.doll,n=dl?0:Math.round(R.souls*(1-(this.sheet.keep||0)));if(n>0)R.drop={x:at.x,y:at.y,z:at.z,n};else if(!dl)R.drop=null;R.souls-=n;if(dl)this.burnDoll();R.at=null;R.down=[];this.save();G.ui.dead(by,dl?-1:n,m);return}
+    if(v===this.p){R.deaths++;const m=by&&by.lm,D=this.fight&&this.B&&this.B.D;this.deadT=0;this.ctx=null;G.setLock(null);G.audio.section('off');if(this.rush){this.rush.fell(by,m);G.ui.dead(by,0,m);return}
+      const at=D&&D.open&&D.back?{x:D.back[0],y:D.back[1],z:D.back[2]}:v.safe||v,dl=this.sheet.doll,n=dl?0:Math.round(R.souls*(1-(this.sheet.keep||0)));if(n>0)R.drop={x:at.x,y:at.y,z:at.z,n};else if(!dl)R.drop=null;R.souls-=n;if(dl)this.burnDoll();R.at=null;R.wake=Math.min(v.res,50);R.down=[];this.save();G.ui.dead(by,dl?-1:n,m);return}
     const B=this.bossOf(v);if(B){this.bossDown(B);return}
     if(v.lord){v.lord.ai.kinDown&&v.lord.ai.kinDown(v);if(G.P.lock===v)G.setLock(v.lord.dead?null:v.lord,1);return}
-    R.kills++;const fi=this.foes.findIndex(f=>f.a===v);if(fi>=0)R.down.push(fi);const drop=()=>{let n=Math.round(v.def.notes*(v.once?2.5:1)*(1+R.cyc*.35));while(n>0){const c=n>12?5:n>4?2:1;G.dropNote(v.x,v.y,v.z,c);n-=c}};
+    R.kills++;const fi=this.foes.findIndex(f=>f.a===v);if(fi>=0)R.down.push(fi);
+    // A foe that never returns must pay before the kill is saved. Keep the original split for rounding.
+    const fixed=!!v.once,total=Math.round(v.def.notes*(fixed?2.5:1)*(1+R.cyc*.35));
+    const drop=pay=>{let n=total;while(n>0){const c=n>12?5:n>4?2:1;if(pay)this.gain(c);else G.dropNote(v.x,v.y,v.z,c,{paid:fixed});n-=c}};
+    if(fixed)drop(true);
     // two who carried together: the one who is left does not take it well
     if(v.pair)for(const f of this.foes)if(f.a&&f.a!==v&&f.a.pair===v.pair&&!f.a.dead)G.after(.45,()=>f.a.ai.grieve&&f.a.ai.grieve(v));
     // after a finishing blow the voices wait until the picture has been seen
-    if(v.ex)G.after(.5,drop);else drop();if(v.once){R.got[v.once]=1;this.save()}if(v.f0&&v.f0.o.it){const it=v.f0.o.it;G.after(v.ex?1.5:1,()=>this.take({k:v.once,it,x:v.x,y:v.y,z:v.z}))}else if((v.id==='bearer'||v.id==='guard')&&!R.inv.includes('doll')&&Math.random()<.06)G.after(v.ex?1.5:1,()=>this.take({it:'doll',x:v.x,y:v.y,z:v.z}));if(G.P.lock===v)G.relock(v)}
+    if(v.ex)G.after(.5,drop);else drop();
+    const it=v.f0?.o.it;
+    if(it)this.take({k:v.once,it},v,v.ex?1.5:1);
+    else{if(v.once){R.got[v.once]=1;this.save()}if((v.id==='bearer'||v.id==='guard')&&!R.inv.includes('doll')&&Math.random()<.06)G.after(v.ex?1.5:1,()=>this.take({it:'doll',x:v.x,y:v.y,z:v.z}))}
+    if(G.P.lock===v)G.relock(v)}
   // the paper man with his name on it goes instead
   burnDoll(){const R=this.R,p=this.p;if(R.more>0)R.more--;else{R.inv=R.inv.filter(i=>i!=='doll');for(const k of['ring','ring2'])if(R.eq[k]==='doll')R.eq[k]=null;this.refit()}G.after(.35,()=>{for(let i=0;i<40;i++)G.spark(p.x+(Math.random()-.5)*.7,p.y+.2+Math.random()*.9,p.z+(Math.random()-.5)*.7,(Math.random()-.5)*.6,.8+Math.random()*1.6,(Math.random()-.5)*.6,.9+Math.random()*.8,.1+Math.random()*.16,i%3?[2.2,1.1,.35]:[.5,.45,.4],i%3?0:1,{dr:.4,a:.8});G.light(p.x,p.y+.8,p.z,[2.2,1.1,.4],7,1.4,1.4)})}
   bossDown(B){const R=this.R,v=B.a,D=B.D;this.fight=false;G.shots.length=G.shocks.length=0;G.slow(.2,1.3);G.setLock(null);G.audio.section('result');G.sfx&&G.sfx.bossDie();for(const k of B.kin)if(!k.dead)k.lieDown&&k.lieDown();this.after=2.4;this.fell=B;if(D.k==='bao'){this.after=0;G.after(1.15,()=>G.endFall(this,B))}
-    if(this.rush){this.save();return}
-    R.boss[B.id]=1;R.bt=R.bt||{};R.bt[B.id]=R.bt[B.id]||Math.round(R.time+this.time);if(B.id==='mu'){R.bossT=R.bossT||R.bt.mu;R.bossD=R.bossD??R.deaths}for(let i=0;i<30;i++)G.dropNote(v.x+(Math.random()-.5)*3,v.y,v.z+(Math.random()-.5)*3,Math.max(1,Math.round(v.def.notes*(1+R.cyc*.35)/30)));
+    if(this.rush){this.rush.won?.();this.save();return}
+    R.boss[B.id]=1;R.bt=R.bt||{};R.bt[B.id]=R.bt[B.id]||Math.round(R.time+this.time);if(B.id==='mu'){R.bossT=R.bossT||R.bt.mu;R.bossD=R.bossD??R.deaths}
+    // The win and its reward share one save. Round each note before multiplying, as on pickup.
+    const n=Math.max(1,Math.round(v.def.notes*(1+R.cyc*.35)/30));this.gain(n,30);
+    for(let i=0;i<30;i++)G.dropNote(v.x+(Math.random()-.5)*3,v.y,v.z+(Math.random()-.5)*3,n,{paid:true});
     if(D.curse&&!this.settled(D.curse))this.remAt={c:D.curse,x:v.x,y:v.y,z:v.z};G.emit('down',this,B.id);this.save()}
   enrage(a){G.ringFx(a.x,a.y,a.z,1,13,1,a.glow,2);G.shakeAt(a,.55);G.sfx&&G.sfx.rage(a);G.ui.toast(a.D?a.D.word:'')}
-  startBoss(id){const B=this.bs[id];if(this.fight||!B||B.a.dead)return;if(!this.rush)(this.R.sb||(this.R.sb={}))[id]=1;this.B=B;this.boss=B.a;this.fight=true;B.a.ai.start?B.a.ai.start():B.a.ai.cd=1.5;G.audio.section('boss');G.sfx&&G.sfx.rage(B.a);G.ui.banner(this.rush&&!this.rush.only?G.WATCH[Math.min(this.rush.i,8)]:'',B.D.n||B.a.name,this.rush?B.D.line:this.R.cyc?'第 '+(this.R.cyc+1)+' 轮':B.D.line);B.a.ai.intro?B.a.ai.intro():G.introCam(B.a)}
+  startBoss(id){const B=this.bs[id];if(this.fight||!B||B.a.dead)return;if(!this.rush)(this.R.sb||(this.R.sb={}))[id]=1;this.B=B;this.boss=B.a;this.fight=true;B.a.ai.start?B.a.ai.start():B.a.ai.cd=1.5;G.audio.section('boss');G.sfx&&G.sfx.rage(B.a);G.ui.banner(this.rush&&!this.rush.only?this.rush.label():'',B.D.n||B.a.name,this.rush?B.D.line:this.R.cyc?'第 '+(this.R.cyc+1)+' 轮':B.D.line);B.a.ai.intro?B.a.ai.intro():G.introCam(B.a)}
   // a great one who is not fighting yet, or one of his. nobody whittles him down from the doorway
   idleBoss(a){if(!a.boss&&!a.lord)return null;for(const k in this.bs){const B=this.bs[k];if(B.a===a||B.kin.includes(a)||a.lord===B.a)return this.fight&&this.B===B?null:B}return null}
   // struck before it began: with nothing between them he comes, otherwise it slides off and he only looks up
@@ -177,7 +211,8 @@ class Run{
   // ---- the bell: rest, refill, and the dead stand up again
   rest(b){const R=this.R,p=this.p,first=!R.bells[b.id];R.bells[b.id]=1;R.bell=b.id;b.sw=1;G.sfx&&G.sfx.bell(b);G.ringFx(b.x,b.y,b.z,.6,6,1.6,[1.2,.95,.5],.6);if(first){G.ui.banner('',b.n+'的归钟','死了，会从这里醒来')}
     p.hp=p.hpM;p.stam=p.stM;p.heals=p.healM;if(p.iron)p.iron=0;this.spawnAll();for(const k in this.bs)if(!this.bs[k].a.dead)this.mkBoss(k);this.layWinds();G.emit('rest',this,b,first);this.save();G.setLock(null)}
-  respawn(){const p=this.p;this.deadT=null;this.place(this.bell());p.res=Math.min(p.res,50);this.spawnAll();for(const k in this.bs)if(!this.bs[k].a.dead)this.mkBoss(k);if(this.again)this.rematch(1);this.fight=false;this.layWinds();p.inv=1.2;p.emerge=1;G.ui.alive();G.audio.section('hunt');G.snapCam();const b=this.bell();b.sw=1;G.sfx&&G.sfx.bell(b);G.emit('respawn',this)}
+  respawn(){const p=this.p;this.deadT=null;this.place(this.bell());p.res=Math.min(p.res,50);this.spawnAll();for(const k in this.bs)if(!this.bs[k].a.dead)this.mkBoss(k);if(this.again)this.rematch(1);this.fight=false;this.layWinds();p.inv=1.2;p.emerge=1;G.ui.alive();G.audio.section('hunt');G.snapCam();const b=this.bell();b.sw=1;G.sfx&&G.sfx.bell(b);this.recovered()}
+  recovered(){G.emit('respawn',this);if(this.R.wake!==undefined){delete this.R.wake;this.save()}}
   rematch(q){this.again=1;this.mkBoss('mu');this.layWinds();const p=this.p;if(!q&&hyp(p.x,p.z-4)<11){const y=12;p.reset(0,y,17,PI);const g=G.ground(0,17.4,10.2,2,2);p.y=p.ly=g??y;p.z=17.4;p.safe={x:p.x,y:p.y,z:p.z};G.snapCam()}G.bells.find(b=>b.boss==='mu').wantDown=1}
   curseTake(id,wear){const R=this.R;if(!this.settled(id)){if(wear)R.curses.push(id);else R.sealed.push(id)}if(wear)R.curse=id;this.rem=this.rem.filter(m=>m.c!==id);this.refit();this.p.heals=this.p.healM;this.hitT=0;const p=this.p;G.ringFx(p.x,p.y,p.z,.3,wear?5:3.4,1,wear?[1.4,.35,2.4]:[.5,1.4,1.6],.8);G.sfx&&(wear?G.sfx.curse(p):G.sfx.pillar(p));this.save()}
   openDoor(d){if(d.id==='gate')this.R.gate=true;else this.R.doors[d.id]=1;setObs(d.obs,false);G.sfx&&G.sfx.gate();G.ui.toast(d.say);this.save()}
@@ -188,7 +223,9 @@ class Run{
     for(const l of lootOf())if(l.ch&&this.lies(l)&&G.atChest(l.ch,p))return l.ch.op?{k:'loot',n:'拾取',f:act(()=>this.take(l),G.REACH,.42,l)}:{k:'box',n:'打开',f:()=>{act(()=>this.take(l),G.REACH,1.15,l)();if(p.state==='act')G.openChest(l.ch)}};
     for(const f of this.foes)if(f.a&&f.a.hid&&!f.a.trap&&G.atChest({x:f.a.x,y:f.a.y,z:f.a.z,yaw:f.a.homeYaw},p))return{k:'box',n:'打开',f:()=>{const a=f.a;act(()=>{},G.REACH,1.15,a)();if(p.state==='act'&&a.hid)a.trap=.01}};
     for(const l of lootOf())if(!l.ch&&this.lies(l)&&nr(l,1.6))return{k:'loot',n:'拾取',f:act(()=>this.take(l),G.REACH,.42,l)};
-    for(const g of G.doors)if(!this.doorOpen(g)&&hyp(p.x-g.x,p.z-g.z)<Math.max(2.6,g.w*.42)&&Math.abs(p.y-g.y)<2.2){const s=(p.x-g.x)*Math.sin(g.a)+(p.z-g.z)*Math.cos(g.a);return g.s&&s*g.s>0?{k:'gate',n:'开门',f:act(()=>this.openDoor(g),G.REACH,.8,g)}:{k:'gate',n:g.id==='top'&&R.boss.heng?'门上牵着线，线头在灵堂那边':g.why||'从另一侧闩着',f:null}}
+    for(const g of G.doors)if(!this.doorOpen(g)&&hyp(p.x-g.x,p.z-g.z)<Math.max(2.6,g.w*.42)&&Math.abs(p.y-g.y)<2.2){const s=(p.x-g.x)*Math.sin(g.a)+(p.z-g.z)*Math.cos(g.a);
+      if(g.id==='top'){const n=R.boss.heng?'线头在东边的百衣堂':R.boss.robe||!BO.robe?'西边塔脊，礼还未成':'西边守灵，东边牵线';return{k:'gate',n,f:null}}
+      return g.s&&s*g.s>0?{k:'gate',n:'开门',f:act(()=>this.openDoor(g),G.REACH,.8,g)}:{k:'gate',n:g.why||'从另一侧闩着',f:null}}
     {const b=G.basket,top=hyp(p.x-b.x0,p.z-b.z0)<2&&Math.abs(p.y-b.y0)<1.5,low=hyp(p.x-b.x1,p.z-b.z1)<2&&Math.abs(p.y-b.y1)<1.5;if(top||low&&R.doors.basket)return{k:'bask',n:R.doors.basket?'坐吊篮':'放下吊篮',f:act(()=>{if(!R.doors.basket){R.doors.basket=1;G.sfx&&G.sfx.gate();G.ui.toast('吊篮通了雾堤');this.save()}else this.ride(top)},G.REACH,.6,{x:top?b.x0:b.x1,z:top?b.z0:b.z1})};if(low)return{k:'bask',n:'绳子另一头没有放下来',f:null}}
     {const e=this.bs.bell;if(e&&e.a.dead&&hyp(p.x,p.z+136)<5.2&&Math.abs(p.y-44)<2)return{k:'end',n:'碰他怀里的钟',f:act(()=>G.ui.ending(),G.REACH,.7,{x:0,z:-139})}}
     for(const w of G.winds)if(w.on&&hyp(p.x-w.x,p.z-w.z)<(w.w>8?3.6:3.2)&&Math.abs(p.y-w.y)<2.9){const B=this.bs[w.b];if(w.go&&B&&!B.a.dead)return{k:'wind',n:w.b==='bell'?'走上山顶':w.b==='heng'?'走进灵堂':'穿过风幕',f:()=>this.cross(w)};if(w.go||this.fight)continue;return{k:'wind',n:'风太硬，过不去',f:null}}
@@ -197,7 +234,15 @@ class Run{
   cross(w){const p=this.p,D=BO[w.b];if(p.state!=='free')return;this.fightAt={x:p.x,y:p.y,z:p.z};const dx=D.c[0]-w.x,dz=D.c[1]-w.z,l=hyp(dx,dz);p.state='leap';p.lp={x0:p.x,y0:p.y,z0:p.z,x1:w.x+dx/l*2.1,y1:D.y,z1:w.z+dz/l*2.1,T:.9};p.t=0;p.walkThru=1;p.yaw=Math.atan2(dx,dz);G.sfx&&G.sfx.draft(p);this.enter=w.b}
   // over the roofs in a basket
   ride(top){const p=this.p,b=G.basket,A=[b.x0,b.y0,b.z0],Z=[b.x1,b.y1,b.z1],[f,t]=top?[A,Z]:[Z,A];p.state='leap';p.lp={x0:f[0],y0:f[1],z0:f[2],x1:t[0],y1:t[1],z1:t[2],T:9.5,sag:BSAG,ease:1};p.t=0;p.walkThru=1;p.yaw=Math.atan2(t[0]-f[0],t[2]-f[2]);this.riding=1;G.sfx&&G.sfx.gate();G.setLock(null)}
-  take(l){const R=this.R,i=G.ITEMS[l.it];if(l.k)R.got[l.k]=1;G.sfx&&G.sfx.pick();G.burst(l.x,l.y+.6,l.z,14,2,[1.4,1.1,.5],{life:.7,size:.1,up:1.2});if(!i){this.gain(l.n);G.ui.toast('一包没人认的遗声，'+l.n+' 份')}else if(i.doll&&R.inv.includes(l.it)){R.more=(R.more||0)+1;G.ui.item(i)}else if(R.inv.includes(l.it)){const n=45;this.gain(n);G.ui.toast(i.n+'，已经有了，换成 '+n+' 遗声')}else{R.inv.push(l.it);R.fresh=[...(R.fresh||[]),l.it];G.ui.item(i)}this.save()}
+  take(l,from,delay){this.award(l,from,delay);this.save()}
+  // Save the item with the kill. Only the announcement waits for the animation.
+  // Boss drops use award directly because bossDown saves after the down hooks.
+  award(l,from=l,delay=0){const R=this.R,i=G.ITEMS[l.it];if(l.k)R.got[l.k]=1
+    let msg;if(!i){this.gain(l.n);msg='一包没人认的遗声，'+l.n+' 份'}else if(i.doll&&R.inv.includes(l.it))R.more=(R.more||0)+1;
+    else if(R.inv.includes(l.it)){const n=45;this.gain(n);msg=i.n+'，已经有了，换成 '+n+' 遗声'}
+    else{R.inv.push(l.it);R.fresh=[...(R.fresh||[]),l.it]}
+    const show=()=>{if(G.run!==this)return;G.sfx&&G.sfx.pick();G.burst(from.x,from.y+.6,from.z,14,2,[1.4,1.1,.5],{life:.7,size:.1,up:1.2});if(msg)G.ui.toast(msg);else G.ui.item(i)};
+    if(delay)G.after(delay,show);else show()}
   tick(dt){const p=this.p,R=this.R;if(this.boss&&this.boss.state==='broken')this.boss.pz=0;G.dawnTick(dt);G.emit('tick',this,dt);if(this.rush)this.rush.tick(dt);this.time+=dt;if((this.svT=(this.svT??5)-dt)<0&&!p.dead){this.svT=4;this.save()}this.hitT+=dt;if(this.noLock>0)this.noLock-=dt;
     if(!p.dead&&!p.inFog&&p.state!=='leap')p.safe={x:p.x,y:p.y,z:p.z};
     if(!!this.riding!==this.rdC){this.rdC=!!this.riding;document.body.classList.toggle('ride',this.rdC)}

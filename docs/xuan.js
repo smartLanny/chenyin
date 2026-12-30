@@ -11,7 +11,10 @@ const rest=()=>new Promise(r=>setTimeout(r,16));
 let busy=null;
 // ---- take one down, put the other up
 G.toCity=id=>{if(busy)return busy;if(G.city===id)return Promise.resolve();return busy=(async()=>{const L=$('load'),bar=L.querySelector('i'),pr=x=>{bar.style.transform=`scaleX(${x})`;return rest()};L.querySelector('p').textContent='正在去'+NAME[id];L.classList.remove('done');G.lost=true;
-  try{await pr(.05);await rest();drop();G.VX.d.fill(0);G.layCity(id);paint(id);await pr(.1);G.buildWorld();await pr(.4);const b=G.kit.bake();let q=0;while(q<1){const t=performance.now();while(q<1&&performance.now()-t<40)q=b.step();await pr(.4+q*.45)}
+  try{await pr(.05);await rest();drop();G.VX.d.fill(0);G.layCity(id);paint(id);await pr(.1);
+   // A return crossing can use the same checked city as a reload. The local builder still works offline.
+   if(!await G.prepareCity(x=>{bar.style.transform=`scaleX(${x})`})){
+     G.buildWorld();await pr(.4);const b=G.kit.bake();let q=0;while(q<1){const t=performance.now();while(q<1&&performance.now()-t<40)q=b.step();await pr(.4+q*.45)}}
    for(const m of G.kit.meshes())G.scene.add(m);G.kit=null;G.buildProps();await pr(.94);G.buildNav();await pr(1)}
   finally{G.lost=false;busy=null}L.classList.add('done')})()};
 // ---- each has its own hour
@@ -21,7 +24,6 @@ const paint=id=>{Object.assign(G.NIGHTS[0],NIGHT[id]);if(G.stg)G.stg.set(...STAG
 // ---- a road remembers which city it is in
 const cityOf=id=>{const c=G.road(id).city;return G.CITIES[c]?c:'que'};
 {const s0=ui.start;ui.start=id=>{const c=cityOf(id);if(c===G.city)return s0(id);G.setMode('title');return G.toCity(c).then(()=>s0(id))}}
-{const f=ui.rushMenu;ui.rushMenu=()=>{if(G.city==='que')return f();G.setMode('title');G.toCity('que').then(f)}}
 // go to the other city. at: where the feet land
 // not in the middle of a step: whoever asked is still being moved
 let going=0;

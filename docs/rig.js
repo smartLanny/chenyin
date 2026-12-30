@@ -186,7 +186,7 @@ function expandSkin({ix,moves,count}){
     if(x===y||x===z||y===z)continue;
     ix[m++]=x;ix[m++]=y;ix[m++]=z}
   return ix.slice(0,m)}
-if(typeof importScripts==='function'){
+if(typeof importScripts==='function'&&typeof G==='undefined'){
   self.onmessage=({data})=>{const a=data.moves?[expandSkin(data)]:reduceSkin(data);
     self.postMessage(a,a.filter(Boolean).map(v=>(v.moves||v).buffer))}
 }else{
@@ -198,7 +198,10 @@ class Skin{constructor(dim){this.d=Object.assign({},DIM,dim);this.k=new G.Kit();
   p(b0,fn,b1=b0,wf){const s=this.k.single.n;fn(this.k);const e=this.k.single.n;for(let i=s;i<e;i++){const p=this.k.single.p;const w=wf?clamp(wf(p[i*3],p[i*3+1],p[i*3+2])):0;this.b.push(b0,b1,w)}return this}
   // limb between two joints with a soft blend at the end joint
   limb(b0,b1,x,y0,y1,z,rad,c,mat,seg=9){const L=y0-y1,n=rad.length;return this.p(b0,k=>k.lathe(x,y1,z,rad.map((r,i)=>[r,L*i/(n-1)]),seg,c,mat,{cap:true,j:0}),b1,(px,py)=>smooth(y1+.09,y1-.01,py)*.5)}
-  mesh(){if(this.hum)G.toRest(this);const g=this.k.single.geo();g.setAttribute('aB',new T.BufferAttribute(new Float32Array(this.b),3));if(this.hum){g.hum=this.hum.o;g.hbk=this.hum.bk}const m=G.skinMat(NB);const me=new T.Mesh(g,m.m);me.customDepthMaterial=m.d;me.castShadow=me.receiveShadow=true;me.frustumCulled=false;me.userData=m.own;return me}}
+  mesh(inRestPose=false){
+    if(this.hum&&!inRestPose)G.toRest(this);
+    const g=this.k.single.geo(),bones=this.b instanceof Float32Array?this.b:new Float32Array(this.b);
+    g.setAttribute('aB',new T.BufferAttribute(bones,3));if(this.hum){g.hum=this.hum.o;g.hbk=this.hum.bk}const m=G.skinMat(NB);const me=new T.Mesh(g,m.m);me.customDepthMaterial=m.d;me.castShadow=me.receiveShadow=true;me.frustumCulled=false;me.userData=m.own;return me}}
 G.Skin=Skin;
 // The first request builds a progression. Replay unused levels only when needed.
 const detail=[.0031,.0046,.0071,.0107],depth=[.0014,.00285,.0049,.0115,.021],uses=new WeakMap(),waiting=[],identity=new T.Matrix4(),eyePos=V3();
@@ -209,7 +212,7 @@ function submit(){
   if(!waiting.length){timer=setTimeout(halt,4000);return}
   try{if(!worker){worker=new Worker(G.src?G.src('rig.js'):'rig.js');worker.onerror=e=>{e.preventDefault();fail()};worker.onmessageerror=fail;
     worker.onmessage=({data})=>{clearTimeout(timer);
-      for(let i=0;i<data.length;i++){const a=data[i];job.q.levels[job.slot+i]=a&&!a.moves?new T.BufferAttribute(a,1):a}
+      if(!job.q.stale)for(let i=0;i<data.length;i++){const a=data[i];job.q.levels[job.slot+i]=a&&!a.moves?new T.BufferAttribute(a,1):a}
       job=null;submit()}}
     job=waiting.shift();
     const {p,b,c,l,n,ix,want}=job.q;
@@ -238,7 +241,14 @@ function setup(r){installed=true;const draw=r.renderBufferDirect;
     if(v&&v.id===g.id&&!k&&!g.groups.length&&g.drawRange.start===0&&g.drawRange.count===Infinity){
       const q=bounds.get(g),i=!q?0:cam===G.sun.shadow.camera?v.sun:cam!==G.cam?0:o===G.P?.ghost?v.ghost:s===G.scene?v.eye:r.getRenderTarget()===G.rt.vel?v.vel:0,a=i?q.levels?.[i-1]:null;
       if(i&&!a?.isBufferAttribute)request(q,i-1,u);
-      else if(a&&g.index===q.ix){g.index=a;try{return draw.call(this,cam,s,g,m,o,k)}finally{g.index=q.ix}}}
+      else if(a&&g.index===q.ix){
+        // Expand an adjacent colour level before the .95/.81 crossing. Never wait for
+        // the worker or start a simplification here. Predict only for the colour pass.
+        if(i<=detail.length&&!job&&!waiting.length){
+          const next=i>1&&v.peak*detail[i-1]>.75?i-2:i<detail.length&&v.peak*detail[i]<1?i:-1;
+          if(next>=0&&q.levels[next]?.moves)request(q,next,u)
+        }
+        g.index=a;try{return draw.call(this,cam,s,g,m,o,k)}finally{g.index=q.ix}}}
     return draw.call(this,cam,s,g,m,o,k)}}
 function choose(px,last,levels){
   const start=levels===depth?detail.length:0;
@@ -265,6 +275,12 @@ function select(m,u,g,q,play,scale){
   v.eye=q.extra||m===G.P?.mesh||z<(v.eye?4.5:5.5)?0:choose(v.peak,v.eye,detail)}
 // Bound each bone once in bind space. Blended vertices stay inside the union's box.
 const bounds=new WeakMap();
+// A wardrobe change can evict a skin while its reduced indices are still in the worker queue.
+function forgetSkin({target:g}){
+  const q=bounds.get(g);if(!q)return;
+  q.stale=true;bounds.delete(g);
+  for(let i=waiting.length-1;i>=0;i--)if(waiting[i].q===q)waiting.splice(i,1)
+}
 function bindBoxes(g,n){const {position:p,aB:b}=g.attributes;if(!p||p.itemSize!==3||!b||b.itemSize!==3||p.count!==b.count)return null;
   const a=Array.from({length:n},()=>new T.Box3()),v=V3(),out=[];
   for(let i=0;i<b.count;i++){const j=b.getX(i),k=b.getY(i),w=b.getZ(i);if(!a[j]||!a[k]||!(w>=0&&w<=1))return null;
@@ -283,7 +299,7 @@ G.fitSkins=function(){
   let q=bounds.get(g);if(!q||q.count!==u.length||q.p!==p||q.b!==b||q.pv!==p.version||q.bv!==b.version||q.c!==c||q.l!==l||q.n!==n||q.ix!==ix||q.cv!==c?.version||q.lv!==l?.version||q.nv!==n?.version||q.iv!==ix?.version){
     // Depth-only passes may still thin a mesh whose colour needs more attributes.
     const extra=Object.keys(g.attributes).filter(k=>!plain.includes(k));
-    q={count:u.length,p,b,c,l,n,ix,custom:g.groups.length>0||extra.some(k=>m.customDepthMaterial?.vertexShader?.includes(k)),extra:extra.length,cv:c?.version,lv:l?.version,nv:n?.version,iv:ix?.version,pv:p.version,bv:b.version,a:bindBoxes(g,u.length/3)};bounds.set(g,q)}
+    q={count:u.length,p,b,c,l,n,ix,custom:g.groups.length>0||extra.some(k=>m.customDepthMaterial?.vertexShader?.includes(k)),extra:extra.length,cv:c?.version,lv:l?.version,nv:n?.version,iv:ix?.version,pv:p.version,bv:b.version,a:bindBoxes(g,u.length/3)};bounds.set(g,q);g.addEventListener('dispose',forgetSkin)}
   if(!q.a?.length){if(u)uses.delete(u);m.frustumCulled=false;continue}box.makeEmpty();let scale=0;
   for(const {j,c,h} of q.a){const x=u[j],y=u[j+1],z=u[j+2];
     // Rig.upload writes a rotation times a diagonal scale.
@@ -326,33 +342,177 @@ class Rig{
       const shp=tC.set(-d.shw,d.sh-.18,0).applyQuaternion(q[1]).add(pos[1]);tA.copy(wp).sub(shp);const R=(d.ul+d.fl)*.985;if(tA.length()>R)wp.copy(shp).addScaledVector(tA.normalize(),R);
       // no blade goes into the floor: the point slides along it instead
       if(this.wi&&this.wi.tip&&o.tum==null&&!o.lie&&!o.dry){const tl=this.wi.tip,lim=.06-(o.up||0)/s;if(wp.y+tB.y*tl<lim){const ny=clamp((lim-wp.y)/tl,-1,1),k=Math.sqrt(1-ny*ny)/(Math.hypot(tB.x,tB.z)||1e-4);tB.set(tB.x*k,ny,tB.z*k)}}
-      Y.copy(tB);Z.set(Math.sin(c.ro)*cy,0,Math.cos(c.ro)).addScaledVector(Y,-(Math.sin(c.ro)*cy*Y.x+Math.cos(c.ro)*Y.z));if(Z.lengthSq()<.02)Z.set(0,1,0).addScaledVector(Y,-Y.y);Z.normalize();X.crossVectors(Y,Z);m4.makeBasis(X,Y,Z);q[15].setFromRotationMatrix(m4);
+      Y.copy(tB);Z.set(Math.sin(c.ro)*cy,0,Math.cos(c.ro)).addScaledVector(Y,-(Math.sin(c.ro)*cy*Y.x+Math.cos(c.ro)*Y.z));
+      if(Z.lengthSq()<.02){
+        const up=tD.set(0,1,0).addScaledVector(Y,-Y.y);
+        // During recovery take the nearer roll about the shaft when the guide shrinks.
+        if(o.scytheReturn&&Z.lengthSq()>1e-6){
+          const prev=tA.set(0,0,1).applyQuaternion(q[15]);
+          if(prev.dot(up.normalize())>prev.dot(Z.normalize()))Z.copy(up)
+        }else Z.copy(up)
+      }
+      Z.normalize();X.crossVectors(Y,Z);m4.makeBasis(X,Y,Z);q[15].setFromRotationMatrix(m4);
       this.arm(6,-1,wp,Y);
+      // Move beside the counter's long shaft. Leave the sweep and wrist in place, and guide the elbow out.
+      if(o.lampBrace||this.lampBrace){
+        const f=this.lampBrace=damp(this.lampBrace||0,o.lampBrace||0,o.lampBrace!=null?30:100,dt);
+        if(f<.0001)this.lampBrace=0;
+        // The hips already sink as the counter settles.
+        const shift=tD.set(.2,clamp(d.hip-hp.y-.11,-.09,-.02),0).multiplyScalar(f);
+        const span=tA.subVectors(pos[6],pos[8]);
+        shift.add(span).clampLength(.05,(d.ul+d.fl)*.997).sub(span);
+        const pole=tB.subVectors(pos[7],pos[6]).addScaledVector(shift,-1.5);
+        for(let i=0;i<3;i++)pos[i].add(shift);
+        // Carry the original forearm roll onto the new bend.
+        const from=tA.subVectors(pos[8],pos[7]).normalize();
+        tQ.copy(q[7]);this.two(6,pos[6].add(shift),pos[8],d.ul,d.fl,pole,-1);
+        q[7].setFromUnitVectors(from,tB.subVectors(pos[8],pos[7]).normalize()).multiply(tQ)
+      }
       const gr=tD.set(0,this.grip2??-.42,0).applyQuaternion(q[15]).add(wp);if(RD&&!RD.both)gr.copy(RD.rein);else if(c.lhw>.01&&c.lh){tA.set(c.lh[0]*cy+c.lh[2]*sy,c.lh[1]+d.sh-.18,-c.lh[0]*sy+c.lh[2]*cy).add(pos[1]);tA.y+=wy1;tA.z+=wz1;if(d.H&&G0>.01&&!RD){/* the free arm goes against the leg on its side */const g=G0*run*(o.swing??1);tA.z+=(Math.sin(this.ph*TAU)*.24*cy)*g;tA.x+=(Math.sin(this.ph*TAU)*.24*sy)*g;tA.y+=(.05-Math.cos(this.ph*TAU*2)*.03+Math.max(0,Math.sin(this.ph*TAU))*.10)*g}if(this.noGrip)gr.copy(tA);else gr.lerp(tA,c.lhw)}else if(this.shArm){gr.set(d.shw+.07,d.sh-.5,.25).applyQuaternion(q[1]).add(pos[1])}else if(this.noGrip){const sw=Math.sin(this.ph*TAU)*.28*G0*run;gr.set(d.shw+.1,d.sh-.18-(d.ul+d.fl)*.86,.1+sw).applyQuaternion(q[1]).add(pos[1])}
       this.arm(3,1,gr,this.noGrip||c.lhw>.5||RD&&!RD.both?null:tE.set(0,1,0).applyQuaternion(q[15]))}
     // feet
     const cY=Math.cos(yaw),sY=Math.sin(yaw);
+    // Only the player needs a hand-off between planted feet and the periodic stride.
+    const moving=o.pace&&G0>.5,plant=moving&&(!this.striding||o.reverse&&!this.reversing);
+    if(o.pace||this.striding){this.striding=moving;this.reversing=o.reverse}
     for(let i=0;i<2;i++){const f=this.feet[i],sd=i?-1:1;const st=.14+c.fw*.16,fz=(i?1:-1)*(.08+c.fw*.24)+(c.sz||0);const hx=sd*(d.hw+.03+c.fw*.1);
+      const lx=f.lx,ly0=f.ly,lz=f.lz,pitch=f.pitch,known=f.wx!=null;
+      if(o.pace&&!known)f.shift=1;
+      if(plant&&known){f.turn=o.reverse;f.mix=o.reverse&&ly0>d.ank+.03?.45:1;f.ax=f.wx;f.az=f.wz;f.ay=ly0;f.ap=pitch;f.shift=0}
       if(RD){tA.set(sd*.345,-.63,.20).applyQuaternion(tQ.copy(q[0]).slerp(ID,.35)).add(hp);f.lx=tA.x;f.ly=tA.y;f.lz=tA.z;f.pitch=-.15+RD.pit*.5;f.on=0;f.t=1;f.wx=wx+(f.lx*cY+f.lz*sY)*s;f.wz=wz+(-f.lx*sY+f.lz*cY)*s}
       else if(o.tuck>0){const k=o.tuck,hy=d.hip+c.h[1];f.lx=sd*(d.hw+.03);f.ly=lerp(d.ank+(i?0:.05),hy-.34,k);f.lz=lerp(i?.34:-.3,i?.34:.26,k);f.pitch=.5*k;f.on=0;f.t=1;f.wx=wx+(f.lx*cY+f.lz*sY)*s;f.wz=wz+(-f.lx*sY+f.lz*cY)*s}
       else if(o.hop!=null){ // push off, both feet clear of the floor, then the front foot brakes
-        const u=o.hop,S=o.sd||[0,1],a=smooth(0,.14,u),fl=Math.sin(clamp((u-.13)/.5)*PI),ld=smooth(.5,.72,u),rs=smooth(.78,1,u);const lead=S[0]*sd>.35?1:S[0]*sd<-.35?0:i;const fr=lead?lerp(lerp(.12,.5,a),.34,ld)*(1-rs*.5):lerp(lerp(-.1,-.62,a),-.26,ld)*(1-rs*.4);
-        f.lx=sd*(d.hw+.04)+S[0]*fr*.85;f.lz=S[1]*fr+(1-Math.abs(S[1]))*(i?.1:-.1);f.ly=d.ank+fl*(lead?.17:.3)+(lead?0:.05*a*(1-ld));f.pitch=(lead?-.35*fl:.95*fl+.4*a*(1-ld))*(S[1]<-.2?-.6:1);f.on=0;f.wx=wx+(f.lx*cY+f.lz*sY)*s;f.wz=wz+(-f.lx*sY+f.lz*cY)*s}
+        const u=o.hop,S=o.sd||[0,1],a=smooth(0,.14,u),fl=Math.sin(clamp((u-.13)/.5)*PI),ld=smooth(.5,.72,u),rs=smooth(.78,1,u);
+        // The rear foot leads a backstep. Keep the same side through take-off instead of swapping the feet.
+        const lead=S[0]*sd>.35?1:S[0]*sd<-.35?0:o.launch!=null&&S[1]<0?1-i:i;
+        const push=o.launch!=null?1:a,fr=lead?lerp(lerp(.12,.5,push),.34,ld)*(1-rs*.5):lerp(lerp(-.1,-.62,push),-.26,ld)*(1-rs*.4);
+        f.lx=sd*(d.hw+.04)+S[0]*fr*.85;f.lz=S[1]*fr+(1-Math.abs(S[1]))*(i?.1:-.1);
+        const lift=o.launch!=null?.045*smooth(0,.075,u)*(1-smooth(.69,.81,u)):0;
+        f.ly=d.ank+Math.max(lift,fl*(lead?.17:.3)+(lead?0:.05*a*(1-ld)));f.pitch=(lead?-.35*fl:.95*fl+.4*a*(1-ld))*(S[1]<-.2?-.6:1);f.on=0;f.wx=wx+(f.lx*cY+f.lz*sY)*s;f.wz=wz+(-f.lx*sY+f.lz*cY)*s}
       else if(o.slide!=null){const k=o.slide,S=o.sd||[0,1],fr=i?lerp(.3,.5,k):lerp(-.36,-.72,k);f.lx=sd*(d.hw+.04)+S[0]*fr*.8;f.lz=S[1]*fr+(1-Math.abs(S[1]))*(i?.12:-.12);f.ly=d.ank+(i?0:.1*k);f.pitch=i?0:.7*k*S[1];f.on=0;f.wx=wx+(f.lx*cY+f.lz*sY)*s;f.wz=wz+(-f.lx*sY+f.lz*cY)*s}
       else if(o.hang!=null){f.lx=sd*(d.hw+.03);f.ly=d.ank+(i?.03:.09);f.lz=(i?.02:-.1)-o.hang*(i?.9:1.1);f.on=0;f.pitch=.85;f.wx=wx+(f.lx*cY+f.lz*sY)*s;f.wz=wz+(-f.lx*sY+f.lz*cY)*s}
       else if(o.car){f.lx=damp(f.lx??hx,hx,12,dt);f.lz=damp(f.lz??fz,fz,12,dt);f.ly=damp(f.ly??d.ank,d.ank,12,dt);f.pitch=damp(f.pitch||0,0,12,dt);f.on=f.t=1;f.x=f.wx=wx+(f.lx*cY+f.lz*sY)*s;f.z=f.wz=wz+(-f.lx*sY+f.lz*cY)*s}/* the boards go along under his soles */
       else if(o.air){const k=o.air;f.lx=sd*(d.hw+.02);f.ly=d.ank+.26+(i?.22:0)+k*.0+c.h[1];f.lz=(i?.2:-.28)+(o.kick||0)*Math.sin(G.time*15+i*2.4)*.2;f.on=0;f.pitch=.5}
       else if(G0>.5){const ph=(this.ph+(i?.5:0))%1,S=sp/s*Tt*duty;const ux=sp>.01?vs/sp:0,uz=sp>.01?vf/sp:1;let k,ly=0,pt=0;if(ph<duty){k=.5-ph/duty}else{const u=(ph-duty)/(1-duty);k=-.5+u*u*(3-2*u);ly=Math.sin(u*PI)*lerp(.09,.24,run);pt=Math.sin(u*PI)*.9*run-.35*smooth(.7,1,u)*run}
         f.lx=hx+ux*S*k*1;f.lz=uz*S*k+.02;f.ly=d.ank+ly;f.pitch=pt;f.on=0;f.wx=wx+(f.lx*cY+f.lz*sY)*s;f.wz=wz+(-f.lx*sY+f.lz*cY)*s}
-      else{const tx=wx+(hx*cY+fz*sY)*s,tz=wz+(-hx*sY+fz*cY)*s;if(!f.on){f.on=1;f.x=f.wx??tx;f.z=f.wz??tz;f.t=1;if(hyp(f.x-tx,f.z-tz)>1.2*s){f.x=tx;f.z=tz}}const dd=hyp(tx-f.x,tz-f.z),ot=this.feet[1-i];if(f.t>=1&&dd>.17*s&&(ot.t>=.6||dd>.7*s)){f.t=0;f.sx=f.x;f.sz=f.z;if(this.step&&dd>.3*s)this.step(1)}if(f.t<1){f.t=Math.min(1,f.t+dt/(.17*Math.sqrt(s)));const u=f.t*f.t*(3-2*f.t);f.x=lerp(f.sx,tx,u);f.z=lerp(f.sz,tz,u)}
+      else{const tx=wx+(hx*cY+fz*sY)*s,tz=wz+(-hx*sY+fz*cY)*s;if(!f.on){f.on=1;f.x=f.wx??tx;f.z=f.wz??tz;f.t=1;if(hyp(f.x-tx,f.z-tz)>1.2*s){f.x=tx;f.z=tz}}const dd=hyp(tx-f.x,tz-f.z),ot=this.feet[1-i];if(f.t>=1&&dd>.17*s&&(ot.t>=.6||dd>.7*s)){f.t=0;f.sx=f.x;f.sz=f.z;f.tap=!!o.pace&&dd>.3*s;if(!o.pace&&this.step&&dd>.3*s)this.step(1)}if(f.t<1){f.t=Math.min(1,f.t+dt/(.17*Math.sqrt(s)));if(f.tap&&f.t>=.88){if(o.pace&&this.step)this.step(1);f.tap=false}const u=f.t*f.t*(3-2*f.t);f.x=lerp(f.sx,tx,u);f.z=lerp(f.sz,tz,u)}
         const rx=(f.x-wx)/s,rz=(f.z-wz)/s;f.lx=rx*cY-rz*sY;f.lz=rx*sY+rz*cY;f.ly=d.ank+Math.sin(clamp(f.t)*PI)*.1;f.pitch=0;f.wx=f.x;f.wz=f.z;/* a boot put to something */if(i&&c.kk>.01){f.lz+=c.kk*.52;f.ly+=c.kk*.72;f.pitch=-c.kk*1.2}}
-      if(this.step&&G0>.5&&!o.air){const ph=(this.ph+(i?.5:0))%1;const dn=ph<duty;if(dn&&!f.dn)this.step(run);f.dn=dn}
+      if(moving&&f.shift<.14){
+        // Start from the planted boot. Rejoin the original stride once the step is under way.
+        const u=1-f.mix*(1-smooth(0,.14,f.shift+=dt)),gap=hyp(f.wx-f.ax,f.wz-f.az)/s;
+        f.wx=lerp(f.ax,f.wx,u);f.wz=lerp(f.az,f.wz,u);
+        const rx=(f.wx-wx)/s,rz=(f.wz-wz)/s;f.lx=rx*cY-rz*sY;f.lz=rx*sY+rz*cY;
+        f.ly=lerp(f.ay,f.ly,u)+(f.turn?4*u*(1-u)*Math.min(.065,gap*.26):0);f.pitch=lerp(f.ap,f.pitch,u);
+      }else if(o.launch!=null&&o.launch<.1&&(o.hop!=null||o.tuck>0)&&known){
+        const u=smooth(0,o.hop!=null?.068:.1,o.launch);f.lx=lerp(lx,f.lx,u);f.lz=lerp(lz,f.lz,u);
+        f.ly=Math.max(f.ly,lerp(ly0,f.ly,u));f.pitch=lerp(pitch,f.pitch,u);
+        f.wx=wx+(f.lx*cY+f.lz*sY)*s;f.wz=wz+(-f.lx*sY+f.lz*cY)*s;
+      }else if(o.pace&&known&&f.on&&ly0>f.ly)f.ly=Math.max(f.ly,ly0-2.4*dt);
+      if(this.step&&G0>.5&&!o.air){const ph=(this.ph+(i?.5:0))%1;const dn=ph<duty;if(dn&&!f.dn){if(o.pace)f.beat=run;else this.step(run)}f.dn=dn}
       const b=i?12:9;const hj=pos[b].set(sd*d.hw,d.quad?-.02:-.03,d.hpz||0).applyQuaternion(q[0]).add(hp);if(d.quad){tA.set(sd*d.hw,f.ly,f.lz-d.len/2)}else tA.set(f.lx,f.ly,f.lz);
-      tB.set(sd*(RD?.95:.12),RD?.25:0,d.quad?-1:1);this.two(b,hj,tA,d.tl,d.sl,tB,1);eul(q[b+2],f.pitch,sd*.1,0);
+      // Follow the incline without feeding the visual offset into stride or footfall timing.
+      let tilt=0,bank=0,toe=f.pitch;
+      if(o.stair||f.rise!=null){
+        if(!known||o.car||o.tum!=null||o.air||o.hop!=null||o.lie||o.hang!=null||o.slide!=null){f.rise=null;f.tilt=f.bank=0}
+        const g=o.stair;
+        if(g&&o.tum==null){
+          const k=(g.y1-g.y0)/g.l,a=k*(g.dx*sY+g.dz*cY),side=k*(g.dx*cY-g.dz*sY);
+          // Use the same paving offset as world.js and allow for the toe crossing a riser.
+          const at=G.yF(g,f.wx,f.wz),w=1-Math.exp(-38*dt),pad=(g.i%9)*.004+(g.drawY||0)+.043;
+          const dh=clamp((at-wy+pad)/s,-.07,.41);
+          f.rise=lerp(f.rise??(o.backRoll?clamp(dh,0,.20):0),dh,w);
+          f.tilt=lerp(f.tilt||0,clamp(a*.73,-.40,.40),w);
+          f.bank=lerp(f.bank||0,clamp(side*.55,-.16,.16),w)
+        }else if(f.rise!=null){
+          const w=Math.exp(-13*dt);f.rise*=w;f.tilt*=w;f.bank*=w;
+          if(Math.abs(f.rise)+Math.abs(f.tilt)+Math.abs(f.bank)<.0001)f.rise=null
+        }
+        if(f.rise!=null){
+          tA.y+=f.rise*(1-.41*smooth(0,.2,f.ly-d.ank));tilt=f.tilt;bank=f.bank;
+          // On a descent the boot already points downhill. Ease the toe level as the swinging foot drops.
+          if(moving&&tilt<-.18&&f.lz>.35){
+            const a=smooth(.18,.38,-tilt)*smooth(.35,.50,f.lz)*smooth(.93,.99,G0);
+            toe*=1-a*(toe<=0?1:smooth(2.45,3.75,vf/s)*smooth(0.24,0,f.ly-d.ank))
+          }
+          // Round off the reach limit so the knee doesn't snap as the downhill leg straightens.
+          const L=tA.distanceTo(hj),x=L-(d.tl+d.sl)*.997,r=Math.min(.08,Math.abs(tilt)+Math.abs(bank));
+          if(Math.abs(x)<r)tA.lerp(hj,(x+r)**2/(4*r*L))
+        }
+      }
+      tB.set(sd*(RD?.95:.12),RD?.25:0,d.quad?-1:1);this.two(b,hj,tA,d.tl,d.sl,tB,1);
+      // An extended leg can still be high above the floor when the stride wraps. Ease its toe down first.
+      if(moving&&!f.dn&&f.rise==null&&toe<0&&run>0){
+        const high=smooth(.15,.20,pos[b+2].y-d.ank);
+        toe*=1-high*smooth(0,.35*run,-toe)
+      }
+      // Descending, fold the leading shin slightly under the knee. The thigh
+      // also drives the holstered gun, so keep the knee and its timing intact.
+      if(moving&&o.stair&&tilt<-.18&&vf>2.45*s){
+        const room=Math.min(Math.abs(wy-o.stair.y0),Math.abs(wy-o.stair.y1))/s;
+        const foot=pos[b+2],knee=pos[b+1],down=smooth(.18,.38,-tilt)*smooth(.53,.96,G0)*smooth(2.45,3.75,vf/s)*smooth(.07,.46,room);
+        const bend=.17*down*smooth(.08,.35,foot.z-knee.z);
+        // Clear the last tread once the trailing boot is swinging. Leave the planted foot and pitch alone.
+        const swing=f.dn?0:.14*down*smooth(-.30,-1,f.lz)*smooth(0,.15,f.ly-d.ank);
+        if(bend+swing>0){
+          eul(tQ,bend+swing,0,0);q[b+1].premultiply(tQ);
+          foot.sub(knee).applyQuaternion(tQ).add(knee)
+        }
+        tilt-=.4*bend+.18*down*smooth(.12,.44,f.lz)*smooth(.25,.01,f.ly-d.ank)
+      }
+      // During a sharp standing turn, let the soles catch up as the feet change places.
+      let lag=0;
+      if(known&&!o.car&&!o.air&&f.rise==null&&(f.twist||o.pace&&f.on&&yaw!==this.yaw)){
+        const turn=f.on?angDiff(yaw,this.yaw)*(f.t===1?1:smooth(.42,0,f.t)):0;
+        lag=clamp(((f.twist||0)+turn-clamp(turn,-4*dt,4*dt))*Math.exp(-13*dt),-.4,.4)
+      }
+      if(f.twist||lag)f.twist=Math.abs(lag)<.0005?0:lag;
+      // The roll solves its knee from the sole on the way down.
+      if(lag&&o.tum!=null)lag*=smooth(PI,0,Math.abs(o.tum));
+      eul(q[b+2],toe-tilt,sd*.1+lag,bank);
+      // A stride starts before the solved boot reaches the floor. Keep the original phase for motion and ripples.
+      if(f.beat!=null){
+        if(!moving||!f.dn||o.air||o.dry||o.car)f.beat=null;
+        else{
+          const boot=pos[b+2],g=o.stair;
+          let h=(boot.y-d.ank)*s;
+          if(g)h+=wy-G.yF(g,wx+(boot.x*cY+boot.z*sY)*s,wz+(-boot.x*sY+boot.z*cY)*s)-(g.i%9)*.004-(g.drawY||0)-.043;
+          if(h<=.039+.10*Math.max(0,-tilt)){this.step(f.beat);f.beat=null}
+        }
+      }
       if(d.quad){const fb=i?6:3;const sj=pos[fb].set(sd*d.shw,-.02,0).applyQuaternion(q[1]).add(pos[1]);let lz,ly;if(o.air){lz=.35+(o.kick||0)*Math.sin(G.time*15+i*2.4+1.4)*.22;ly=d.ank+.25+c.h[1]}else if(G0>.5){const ph=(this.ph+.55+(i?.12:0))%1,S=sp/s*Tt*duty;if(ph<duty){lz=S*(.5-ph/duty);ly=d.ank}else{const u=(ph-duty)/(1-duty);lz=S*(-.5+u);ly=d.ank+Math.sin(u*PI)*.2}}else{lz=0;ly=d.ank}tA.set(sd*d.shw,ly,d.len/2+lz+(c.w[2]||0)*(i?1:.6));tB.set(0,0,1);this.two(fb,sj,tA,d.ul,d.fl,tB,1);eul(q[fb+2],0,0,0)}}
     if(d.quad){pos[16].copy(pos[2]).add(tA.set(0,0,.12).applyQuaternion(q[2]));q[16].copy(q[2]).multiply(eul(tQ,c.w[1]+.34,0,0));pos[17].set(0,0,-.2).applyQuaternion(q[0]).add(hp);eul(q[17],.3+Math.sin(this.breath*3)*.1,Math.sin(this.breath*4)*.3,0);if(this.extra)this.extra(this,dt)}
     else{pos[16].set(0,.2,0).applyQuaternion(q[1]).add(pos[1]);q[16].copy(q[1]);pos[17].copy(pos[16]);q[17].copy(q[1]);if(this.extra)this.extra(this,dt)}
     if(o.tum!=null){this.tumble(o.tum,o.tz||0,0);let lo=9;for(let i=0;i<GR.length;i++){const y=pos[GR[i]].y-GRr[i];if(y<lo)lo=y}const k=o.gr??1;for(let i=0;i<NB;i++)pos[i].y-=lo*k}else if(o.roll){const k=Math.abs(o.roll);this.tumble(1.42*o.roll,0,(pos[0].y-.25)*k,1)}else if(o.lie>0)this.tumble(-1.46*o.lie,.08,(pos[0].y-.17)*o.lie);else if(o.lie<0)this.tumble(-1.44*o.lie,-.06,-(pos[0].y-.19)*o.lie);
+    // Once the body is grounded, lift the toe through contact while preserving the knee bend direction.
+    if(o.backRoll&&o.tum<-PI){
+      for(let b=9;b<=12;b+=3){
+        const foot=pos[b+2],g=o.stair,low=foot.y+tE.set(0,-d.ank,.196).applyQuaternion(q[b+2]).y;
+        let lift=low<.15?(low<-.15?-low:(.15-low)**2/.60)*smooth(TAU,6.1,-o.tum):0;
+        if(g){
+          const at=G.yF(g,wx+(foot.x*cY+foot.z*sY)*s,wz+(-foot.x*sY+foot.z*cY)*s);
+          lift+=clamp((at-wy+.03)/s,0,.20)*smooth(4.55,6.18,-o.tum)
+        }
+        if(lift>0){
+          tA.copy(foot);tA.y+=lift;
+          tB.copy(pos[b+1]).multiplyScalar(2).sub(pos[b]).sub(foot);
+          this.two(b,pos[b],tA,d.tl,d.sl,tB,1)
+        }
+        // The toe can still catch the next tread. Turn only the shin around the knee.
+        if(g){
+          tE.set(0,-d.ank,.20).applyQuaternion(q[b+2]).add(foot);
+          const at=G.yF(g,wx+(tE.x*cY+tE.z*sY)*s,wz+(-tE.x*sY+tE.z*cY)*s);
+          const need=(at-wy)/s-tE.y+.045;
+          if(need>0){
+            // Change in clearance per radian. Dampen near zero and ease out before the shin unfolds uphill.
+            const knee=pos[b+1],grade=(g.y1-g.y0)/g.l*(g.dx*sY+g.dz*cY);
+            const lever=knee.z-foot.z+grade*(knee.y-foot.y);
+            const weight=lerp(smooth(5.75,4.7,-o.tum),o.gr??1,smooth(0,.35,grade));
+            eul(tQ,weight*lever*Math.min(.35,need)/(lever*lever+.12),0,0);
+            q[b+1].premultiply(tQ);foot.sub(knee).applyQuaternion(tQ).add(knee)
+          }
+        }
+      }
+    }
     this.wx=wx;this.wy=wy;this.wz=wz;this.yaw=yaw;this.upload()}
   // turn the whole body about its hips: a roll, or a fall onto the back
   tumble(a,tz,drop,side){const R=tumQ.setFromAxisAngle(side?tumA.set(0,0,1):tumA.set(1,tz*.5,tz).normalize(),a),C=tumC.copy(this.pos[0]);C.y+=drop?0:.08;C.z+=drop?0:.1;for(let i=0;i<NB;i++){const p=this.pos[i];p.sub(C).applyQuaternion(R).add(C);p.y-=drop;this.q[i].premultiply(R)}}
@@ -396,14 +556,98 @@ class Cape{constructor(rig,{w=.62,h=1.15,c=RED,c2,cols=7,rows=9,flare=1.7,b=1,to
 }
 const RED=0xb3271f;G.Cape=Cape;
 // ---- weapon trail ribbon
-const TN=96,TS=9;class Trail{constructor(){const g=this.g=new T.BufferGeometry();this.p=new Float32Array(TN*6);this.a=new Float32Array(TN*4);for(let i=0;i<TN;i++){this.a[i*4]=i/(TN-1);this.a[i*4+2]=i/(TN-1);this.a[i*4+3]=1}g.setAttribute('position',this.pa=new T.BufferAttribute(this.p,3));g.setAttribute('uv',new T.BufferAttribute(this.a,2));const ix=[];for(let i=0;i<TN-1;i++)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);g.setIndex(ix);
-    this.m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor/* no contour round the stroke */,uniforms:{c:{value:V3(1,1,1)},k:{value:0},s:{value:0},uN:G.U.uN},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',// a stroke of the brush: loaded at the head, running dry in streaks towards the tail
-fragmentShader:'varying vec2 v;uniform vec3 c;uniform float k,s;uniform sampler2D uN;void main(){float x=v.x,y=v.y;float b=texture2D(uN,vec2(x*.09+s,y*.62+s*3.)).r*.62+texture2D(uN,vec2(x*.21-s,y*1.9)).r*.38;float dry=mix(.30,.98,pow(x,.5))+(1.-k*1.6)*.5;float w=smoothstep(.22,.62,y)*smoothstep(1.,.97-.05*b,y);float a=smoothstep(dry-.05,dry+.07,b+.24*smoothstep(.6,.92,y)+.12*(1.-x)*(1.-x))*w*smoothstep(1.,.72,x);float ed=smoothstep(.80,.96,y)*(1.-x);if(a<.004)discard;float h=smoothstep(.16,.0,x);vec3 q=c*(.16+.42*b+.9*ed*ed+1.6*h*ed);gl_FragColor=vec4(q*a,a*(.80-.3*ed));}'}));this.m.frustumCulled=false;this.m.visible=false;this.on=false;this.k=0}
-  add(a,b,cx,cz){const p=this.p,l=this.l||(this.l=new Float32Array(6));if(!this.on){this.m.material.uniforms.s.value=Math.random();for(let i=0;i<TN;i++)p.set([a.x,a.y,a.z,b.x,b.y,b.z],i*6);this.on=true}
-    else{ // walk the arc between the last two poses in polar steps, so a fast swing stays round
-      p.copyWithin(TS*6,0,(TN-TS)*6);for(let q=0;q<2;q++){const o=q*3,v=q?b:a,x0=l[o]-this.cx,z0=l[o+2]-this.cz,x1=v.x-cx,z1=v.z-cz,r0=hyp(x0,z0),r1=hyp(x1,z1),a0=Math.atan2(x0,z0),da=angDiff(a0,Math.atan2(x1,z1));for(let i=0;i<TS;i++){const u=1-i/TS,r=lerp(r0,r1,u),A=a0+da*u,k=i*6+o;p[k]=lerp(this.cx,cx,u)+Math.sin(A)*r;p[k+1]=lerp(l[o+1],v.y,u);p[k+2]=lerp(this.cz,cz,u)+Math.cos(A)*r}}}
-    l[0]=a.x;l[1]=a.y;l[2]=a.z;l[3]=b.x;l[4]=b.y;l[5]=b.z;this.cx=cx;this.cz=cz;this.k=1;this.pa.needsUpdate=true}
-  tick(dt,act,a,b,cx,cz){if(act)this.add(a,b,cx,cz);else if(this.on){this.k-=dt*5;const p=this.p;p.copyWithin(30,0,(TN-5)*6);for(let i=1;i<5;i++)p.copyWithin(i*6,0,6);this.pa.needsUpdate=true;if(this.k<=0)this.on=false}this.m.visible=this.on;this.m.material.uniforms.k.value=Math.max(0,this.k)*.62}}
+const TN=64,TS=360;class Trail{constructor(){const g=this.g=new T.BufferGeometry();this.p=new Float32Array(TN*6);this.a=new Float32Array(TN*4);for(let i=0;i<TN;i++){this.a[i*4]=i/(TN-1);this.a[i*4+2]=i/(TN-1);this.a[i*4+3]=1}g.setAttribute('position',this.pa=new T.BufferAttribute(this.p,3));this.pa.setUsage(T.DynamicDrawUsage);g.setAttribute('uv',new T.BufferAttribute(this.a,2));const ix=[];for(let i=0;i<TN-1;i++)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);g.setIndex(ix);
+    this.m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor/* no contour round the stroke */,uniforms:{c:{value:V3(1,1,1)},k:{value:0},reach:{value:1},s:{value:0},uN:G.U.uN},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',// a stroke of the brush: loaded at the head, running dry in streaks towards the tail
+fragmentShader:`varying vec2 v;
+uniform vec3 c;
+uniform float k,s,reach;
+uniform sampler2D uN;
+void main(){
+  float x=v.x+.80*(1.-k),y=v.y;
+  if(x>.96||y<.24)discard;
+  float end=smoothstep(0.,min(.16,reach*.50),reach-v.x);
+  float load=(1.-smoothstep(.08,.89,x))*end;
+  float grain=texture2D(uN,vec2(s+v.x*.07,y*.48+s*3.)).r;
+  float dry=texture2D(uN,vec2(v.x*.14-s,y*.91)).r;
+  float f=.38*grain+.62*dry;
+  float t=.5+(y-.655+.091*(grain-.5))/(.56-.28*x)*(1.7-.7*end);
+  float wash=smoothstep(-.11,.12,t)*(1.-smoothstep(.8,1.,t));
+  float split=smoothstep(.36,.55,f-.24*x);
+  float vein=smoothstep(.30,.52,t)*(1.-smoothstep(.62,.77,t));
+  float hair=smoothstep(-.19,-.14,t)*(1.-smoothstep(-.10,-.04,t));
+  float a=k*load*(wash*(.29+.58*split)+hair*split*.86);
+  a*=smoothstep(.13,1.15,1./gl_FragCoord.w);
+  if(a<.004)discard;
+  float hot=1.-smoothstep(.01,.32,x);
+  gl_FragColor=vec4(c*a*(.22+.44*f+vein*(.27+.74*hot)+.31*hair),a*(.78-.20*vein));
+}
+`}));this.m.frustumCulled=false;this.m.visible=false;this.on=false;this.k=0}
+  add(a,b,cx,cz,dt=1/60){
+    const p=this.p,u=this.m.material.uniforms,c=u.c.value;
+    if(!this.on||this.k<1){
+      if(!this.on)u.s.value=Math.random();
+      this.red=c.x;this.green=c.y;this.blue=c.z;
+      this.on=true;this.soft=1;this.wait=1;this.count=this.prev=0
+    }else{
+      // Row zero always touches the weapon. Rows behind it are samples at fixed times.
+      const span=dt*TS,units=this.wait+span,n=Math.max(0,Math.ceil(units-1e-6)-1);
+      this.wait=units-n;
+      const l=this.l||(this.l=new Float32Array(6));
+      let start=p,xx=this.cx,zz=this.cz,steps=n,time=span;
+      if(this.prev&&n&&this.prev+n<=TS/30){
+        // An abrupt reversal over 120 degrees can leave a spike. Limit the
+        // correction to 1/30 s at any frame rate.
+        // Refit just that bend once both neighbours are known. Never move the head.
+        const x=p[0]-l[0]-xx+this.x0,y=p[1]-l[1],z=p[2]-l[2]-zz+this.z0;
+        const X=a.x-p[0]-cx+xx,Y=a.y-p[1],Z=a.z-p[2]-cz+zz,D=x*X+y*Y+z*Z;
+        if(D<-.11&&D*D>.25*(x*x+y*y+z*z)*(X*X+Y*Y+Z*Z)){
+          start=l;xx=this.x0;zz=this.z0;steps+=this.prev;time+=this.span
+        }
+      }
+      if(n)p.copyWithin((n+1)*6,6,(TN-n)*6);
+      for(let q=0;q<2;q++){
+        const o=q*3,v=q?b:a,x0=start[o]-xx,y0=start[o+1],z0=start[o+2]-zz,x1=v.x-cx,z1=v.z-cz;
+        const r0=hyp(x0,z0),r1=hyp(x1,z1),a0=Math.atan2(x0,z0),da=angDiff(a0,Math.atan2(x1,z1));
+        // A vertical cut crosses the centre. Going round it draws a loop.
+        const line=Math.abs(da)>2.38||Math.min(r0,r1)<.16;
+        for(let i=1;i<=steps;i++){
+          const f=1-(i-1+this.wait)/time,k=i*6+o,A=a0+da*f,r=lerp(r0,r1,f);
+          p[k]=lerp(xx,cx,f)+(line?lerp(x0,x1,f):Math.sin(A)*r);
+          p[k+1]=lerp(y0,v.y,f);
+          p[k+2]=lerp(zz,cz,f)+(line?lerp(z0,z1,f):Math.cos(A)*r)
+        }
+      }
+      if(start===p){
+        for(let i=0;i<6;i++)l[i]=p[i];
+        this.x0=this.cx;this.z0=this.cz
+      }
+      this.prev=steps;this.span=time;
+      this.count=Math.min(TN-1,this.count+n)
+    }
+    p[0]=a.x;p[1]=a.y;p[2]=a.z;p[3]=b.x;p[4]=b.y;p[5]=b.z;
+    if(!this.count)for(let i=6;i<p.length;i++)p[i]=p[i-6];
+    this.cx=cx;this.cz=cz;this.k=1;this.pa.needsUpdate=true;
+    this.g.setDrawRange(0,this.count*6);u.reach.value=this.count/(TN-1);
+    this.soft=dt<=.001?.82:Math.min(1,this.soft+dt*6)
+  }
+  tick(dt,act,a,b,cx,cz){
+    if(!this.on&&!act){this.m.visible=false;return}
+    const u=this.m.material.uniforms,c=u.c.value;
+    if(this.on){
+      const x=cx-this.cx,z=cz-this.cz,limit=.86+26*dt;
+      if(!this.m.visible||dt>.08||G.time-this.last>.10||x*x+z*z>limit*limit||
+        (act&&Math.abs(a.y+b.y-this.p[1]-this.p[4])>5.5+20*dt)||
+        this.red!==c.x||this.green!==c.y||this.blue!==c.z)this.on=false
+    }
+    this.last=G.time;
+    if(act)this.add(a,b,cx,cz,dt);
+    else if(this.on){
+      this.cx=cx;this.cz=cz;
+      this.k=Math.max(0,this.k-dt*5);if(!this.k)this.on=false
+    }
+    this.m.visible=this.on;u.k.value=this.on?this.k*this.soft:0
+  }
+}
 G.Trail=Trail;
 }
 }

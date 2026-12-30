@@ -47,9 +47,9 @@ G.hook('props',()=>{D={};
   D.bk=[];const R=RNG(77),G1=[0,1,2].map(v=>{const k=new G.Kit();k.single=new G.Buf();k.vox=false;k.box(0,-.155,0,v===2?.5:1.02,.31,.46,[0x7d7468,0x877c6c,0x746b61][v],1,{j:.08});k.box(.03,.15,0,v===2?.46:.96,.03,.42,0xa79a82,0,{j:.08});return k.single.geo()}),mt=G.fadeMat();
   for(let r=0;r<10;r++){const odd=r%2;for(let i=0;i<(odd?5:4)+(odd?0:0);i++){const half=odd&&(i===0||i===4),x=odd?(i===0?-1.82:i===4?1.82:(i-2)*1.05):(i-1.5)*1.05;if(r===9&&(i===0||RD()<0))continue;const m=new T.Mesh(G1[half?2:(r*3+i)%2],mt);m.castShadow=m.receiveShadow=true;m.visible=false;G.scene.add(m);D.bk.push({m,x,y:5.5+.17+r*.335,z:S.seal.z+.12+(R()-.5)*.05,ry:(R()-.5)*.05,v:V3(),w:V3(),s:0,r})}}
   D.bo=[];for(let i=0;i<6;i++)D.bo.push(G.addOb((i-2.5)*.78,5.5,S.seal.z+.12,-9,4));
-  D.boat=kit(k=>{const N=14,W=.98,L=7.4,sec=t=>{const u=t*2-1,w=W*Math.pow(1-Math.pow(Math.abs(u),2.6),.62)+.05,y=.16+.95*Math.pow(Math.abs(u),3.2);return[u*L/2,w,y]};const row=[];for(let i=0;i<=N;i++){const[z,w,y]=sec(i/N),r=[];for(let j=0;j<=6;j++){const a=(j/6*2-1);r.push([a*w,y+.62*Math.pow(Math.abs(a),2.4)-.16*(1-Math.abs(a)),z])}row.push(r)}
-    for(let i=0;i<N;i++)for(let j=0;j<6;j++){const c=k.col(j%2?0x2b2422:0x342a26,.08);k.quad(row[i][j],row[i+1][j],row[i+1][j+1],row[i][j+1],c,4);k.quad(row[i][j+1].map((v,q)=>q===1?v-.05:v*1.03),row[i+1][j+1].map((v,q)=>q===1?v-.05:v*1.03),row[i+1][j].map((v,q)=>q===1?v-.05:v*1.03),row[i][j].map((v,q)=>q===1?v-.05:v*1.03),c,4)}
-    for(const q of[0,6])k.tube(row.map(r=>[r[q][0],r[q][1]+.03,r[q][2]]),.045,6,0x4a3629,4);/* the boards lie from side to side and clear of the water at its highest: the sea is one flat sheet and would stand inside her */const fl=t=>{const[z,w,y]=sec(t);let a=0;while(a<1&&y+.62*Math.pow(a,2.4)-.16*(1-a)<.5)a+=.01;return[a*w,z]};for(let i=0;i<N;i++){const[a,z]=fl(i/N),[b,q]=fl((i+1)/N);if(a+b>0)k.quad([-a,.5,z],[-b,.5,q],[b,.5,q],[a,.5,z],k.col(0x4a3a2e,0),4)}for(const z of[-2.5,2.4])k.box(0,.74,z,1.24,.06,.34,0x5a4636,4);
+  D.boat=kit(k=>{const hull=k.plank(PI/2),deck=k.plank(),N=14,W=.98,L=7.4,sec=t=>{const u=t*2-1,w=W*Math.pow(1-Math.pow(Math.abs(u),2.6),.62)+.05,y=.16+.95*Math.pow(Math.abs(u),3.2);return[u*L/2,w,y]};const row=[];for(let i=0;i<=N;i++){const[z,w,y]=sec(i/N),r=[];for(let j=0;j<=6;j++){const a=(j/6*2-1);r.push([a*w,y+.62*Math.pow(Math.abs(a),2.4)-.16*(1-Math.abs(a)),z])}row.push(r)}
+    for(let i=0;i<N;i++)for(let j=0;j<6;j++){const c=k.col(j%2?0x2b2422:0x342a26,.08);k.quad(row[i][j],row[i+1][j],row[i+1][j+1],row[i][j+1],c,hull);k.quad(row[i][j+1].map((v,q)=>q===1?v-.05:v*1.03),row[i+1][j+1].map((v,q)=>q===1?v-.05:v*1.03),row[i+1][j].map((v,q)=>q===1?v-.05:v*1.03),row[i][j].map((v,q)=>q===1?v-.05:v*1.03),c,hull)}
+    for(const q of[0,6])k.tube(row.map(r=>[r[q][0],r[q][1]+.03,r[q][2]]),.045,6,0x4a3629,4);/* the boards lie from side to side and clear of the water at its highest: the sea is one flat sheet and would stand inside her */const fl=t=>{const[z,w,y]=sec(t);let a=0;while(a<1&&y+.62*Math.pow(a,2.4)-.16*(1-a)<.5)a+=.01;return[a*w,z]};for(let i=0;i<N;i++){const[a,z]=fl(i/N),[b,q]=fl((i+1)/N);if(a+b>0)k.quad([-a,.5,z],[-b,.5,q],[b,.5,q],[a,.5,z],k.col(0x4a3a2e,0),deck)}for(const z of[-2.5,2.4])k.box(0,.74,z,1.24,.06,.34,0x5a4636,deck);
     // the lamp at the bow is the only one aboard
     k.tube([[0,1.0,-3.35],[0,2.5,-3.5],[0,2.75,-3.75]],.035,6,0x2a2320,4);k.lathe(0,2.22,-3.78,[[.03,0],[.12,.05],[.13,.3],[.06,.38],[.02,.46]],10,0xe8c88a,8,{cap:false})});
   // the haze lies lower round the boat than it does over open water, or she would be a grey shape on grey
@@ -86,6 +86,7 @@ const ev=()=>G.P.load===0?'闪':'滚';
 // [name, words, when it may appear, when it is learnt, which of the city's own lessons it stands for]
 const LS=[
  ['ex',()=>'他跪倒了。靠近，按红键处决',p=>G.actors.some(a=>a.mon&&a.state==='broken'&&!a.dead&&hyp(a.x-p.x,a.z-p.z)<6),()=>I.c.x,'ex'],
+ ['pull',()=>'现在按红键反击',p=>I.pullTo>G.time&&p.cnt>0,()=>false],
  ['hl',()=>'按“息”回血。别在敌人跟前喝',p=>p.hp<p.hpM*.62&&p.heals>0,()=>I.c.h],
  ['go',()=>'推左侧摇杆，往外走',()=>1,()=>I.c.mv>2.6,'go'],
  ['bs',()=>'他背对着你。轻推摇杆靠近，在他背后按红键',()=>{const a=near('back',9);return a&&!a.ai.tg},()=>I.c.b||(()=>{const f=I.foes.back;return !f.a||f.a.dead||f.a.ai.tg})(),'bs'],
@@ -161,17 +162,24 @@ const away=M=>{V=null;S.paint(0);D.lid.visible=false;const b=M.bs.dang;if(b&&M.B
 // ---------------------------------------------------------------- the rules down here
 G.hook('fall',(M,v,by)=>{if(v===M.p&&inside()){M.deadT=0;M.ctx=null;G.setLock(null);if(M.fight){M.hold=1;G.audio.section('off');I.lose=1.7;return true}
     const m=by&&by.lm;G.audio.section('off');ui.dead(by,0,m);$('dead').querySelector('small').textContent=G.words('点一下，长明灯会把你照醒');return true}
-  // the horn: once between two rests he will not stay down
-  if(v===M.p&&!M.rush&&worn(M.R)&&!(M.R.inq&&M.R.inq.h)){const p=v;M.R.inq=Object.assign(M.R.inq||{},{h:1});G.after(.01,()=>{});p.dead=false;p.state='down';p.prn=0;p.dT=1.5;p.t=0;p.inv=2.6;p.hp=Math.max(1,Math.round(p.hpM*.35));G.slow(.25,1);G.shake(.4);G.ringFx(p.x,p.y,p.z,.3,6,1.1,[1.9,1.2,.45],1.2);G.light(p.x,p.y+1,p.z,[2.2,1.4,.5],10,1.4,2);G.flakes(p.x,p.y+.6,p.z,26,0,0,2.6,1,p.y+.03);ui.word('断角碎了');for(const b of Object.values(M.bs))if(b.a.state==='free'&&b.a.ai.cd!=null)b.a.ai.cd=Math.max(b.a.ai.cd,1.6);M.save();return true}
   return null});
-const mend=M=>{if(M.R.inq)M.R.inq.h=0};G.hook('rest',mend);
-G.hook('respawn',M=>{mend(M);if(!inside())return;minds();armSled();I.once={};M.p.res=Math.max(M.p.res,I.q.l>1?100:0)});
-G.hook('down',(M,id)=>{if(id!=='dang')return;const a=M.bs.dang.a;if(I)(I.q.les||(I.q.les={})).ul=1;G.after(2.9,()=>{if(G.run!==M)return;M.take({k:'tomb_horn',it:'duanjiao',x:a.x,y:a.y,z:a.z});M.p.heals=M.p.healM});if(I)G.after(7.4,()=>tell('右边石阶下面停着一条船',7))});
+// The horn travels with the wearer. Only the tutorial's fall is local to the tomb.
+G.hook('fall',(M,v)=>{
+  if(v===M.p&&!M.rush&&worn(M.R)&&!(M.R.inq&&M.R.inq.h)){const p=v;M.R.inq=Object.assign(M.R.inq||{},{h:1});G.after(.01,()=>{});p.dead=false;p.state='down';p.prn=0;p.dT=1.5;p.t=0;p.inv=2.6;p.hp=Math.max(1,Math.round(p.hpM*.35));G.slow(.25,1);G.shake(.4);G.ringFx(p.x,p.y,p.z,.3,6,1.1,[1.9,1.2,.45],1.2);G.light(p.x,p.y+1,p.z,[2.2,1.4,.5],10,1.4,2);G.flakes(p.x,p.y+.6,p.z,26,0,0,2.6,1,p.y+.03);ui.word('断角碎了');for(const b of Object.values(M.bs))if(b.a.state==='free'&&b.a.ai.cd!=null)b.a.ai.cd=Math.max(b.a.ai.cd,1.6);M.save();return true}
+  return null},'*');
+const mend=M=>{if(M.R.inq)M.R.inq.h=0};G.hook('rest',mend,'*');G.hook('respawn',mend,'*');
+G.hook('respawn',M=>{if(!inside())return;minds();armSled();I.once={};M.p.res=Math.max(M.p.res,I.q.l>1?100:0)});
+G.hook('down',(M,id)=>{if(id!=='dang')return;const a=M.bs.dang.a;if(I)(I.q.les||(I.q.les={})).ul=1;M.award({k:'tomb_horn',it:'duanjiao'},a,2.9);G.after(2.9,()=>{if(G.run===M)M.p.heals=M.p.healM});if(I)G.after(7.4,()=>tell('右边石阶下面停着一条船',7))});
 G.hook('look',(M,p,act,nr)=>{if(M.rush)return null;if(!inside()){if(!G.introDone(M.R))return null;const h=HP();if(p.z>121)return nr({x:34,y:1,z:142.4},2.6)?{k:'boat',n:'坐船回去',f:act(()=>ship('back',()=>{const q=HP();if(G.ground(q[0],q[2],q[1],1,1)==null){G.toHub(M);return}p.reset(...q);p.safe={x:p.x,y:p.y,z:p.z};G.snapCam();ui.black()}),G.REACH,.6,{x:34,z:137})}:null;if(!nr({x:h[0],y:h[1],z:h[2]-.4},2.6))return null;return G.boatLock.look(M,act)||{k:'boat',n:M.R.boss.dang?'坐船去空冢':'回空冢找它',f:act(()=>ship('go',()=>{p.reset(34,1,143.4,-PI/2);p.safe={x:p.x,y:p.y,z:p.z};G.snapCam();ui.black();land(M)}),G.REACH,.6,{x:h[0],z:h[2]+6})}}if(!M.R.boss.dang)return null;const b={x:34,y:1,z:142.4};return nr(b,2.6)?{k:'boat',n:'上船',f:act(()=>ship('win',()=>leave({})),G.REACH,.6,{x:34,z:137})}:null});
 G.hook('tick',(M,dt)=>{if(inside()&&M===I.M&&M.fight&&!I.shut){I.shut=1;/* nobody else follows him out onto the round. whoever tried goes back to where he stood */for(const t in I.foes){const a=I.foes[t].a;if(!a||a.dead)continue;const h=a.home;a.reset(h.x,a.y0??G.ground(h.x,h.z,h.y??a.y,9,9)??a.y,h.z,a.homeYaw);a.ai.reset();if(t==='bear')a.ai.on=0;a.still=1;a.act=false}}
   if(!inside()&&!M.rush&&!C&&!(G.cine()&&G.cine().boat)&&M.R.intro!==1){const on=M.p.z>121;if(on&&!V)land(M);else if(!on&&V&&!M.p.dead)away(M)}if(!inside()||M!==I.M)return;const p=M.p,q=I.q;I.t+=dt;brickTick(dt);if(C)return;
   if(I.lose>0&&(I.lose-=dt)<=0){lost();return}if(p.dead)return;breath(p);
   if(p.state!=='evade'&&p.state!=='free'){/* what the skill was answered with */const s=p.state;if(s==='exec')I.c.ok=1}if(p.cnt>1||p.orb>0||p.gT>0)I.c.ok=1;
+  // Jiang's lesson asks for a pull. A hook may hit someone else or find no landing.
+  const ward=I.foes.ward.a;
+  if(p.id==='jiang'&&!q.les?.sk&&p.cnt>0&&ward?.state==='leap'&&ward.lastBy===p){
+    (q.les||(q.les={})).sk=1;I.pullTo=G.time+p.cnt
+  }
   // lamps, each with somebody's oil in it
   for(let i=1;i<3;i++)if(!I.lit[i]){const l=S.lamps[i];if(p.z<l.z+1.4&&Math.abs(p.y-l.y)<1.2){I.lit[i]=1;q.l=i;p.hp=p.hpM;p.heals=p.healM;G.sfx&&G.sfx.flare&&G.sfx.flare(p,.5);G.ringFx(l.x,l.y,l.z,.3,4,1.1,FIRE,.4);G.light(l.x,l.y+1.5,l.z,FIRE,9,1.2,2.4);ui.toast(i===1?'长明灯亮了。倒下会在灯下醒来':'长明灯亮了');M.save()}}
   // the wall across the way out

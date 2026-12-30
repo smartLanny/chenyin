@@ -4,7 +4,7 @@ const G = {};
 if(typeof document!=='undefined'){
   G.VER=(v=>v?'?v='+v:'')(document.documentElement.dataset.v);
   // The address index.html gives a script, so that a worker shares the copy the page already has.
-  G.src=n=>Array.from(document.scripts,s=>s.getAttribute('src')||'').find(u=>u.split('?')[0]===n)||n;
+  G.src=n=>Array.from(document.scripts,s=>s.getAttribute('src')||'').find(u=>u.split('?')[0]===n)||(n==='sfx.js'?n+G.VER:n);
   // Right after an update a page can be put together from old and new files and fail to start. Fetch it once more, and only once.
   const again=()=>{if(G.ready)return;try{const k='chenyin.again',n=performance.getEntriesByType('navigation')[0];if(sessionStorage.getItem(k)&&(!n||n.type==='reload'))return;sessionStorage.setItem(k,1)}catch(e){return}location.reload()};
   addEventListener('error',again);addEventListener('unhandledrejection',again)}

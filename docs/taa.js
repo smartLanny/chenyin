@@ -5,19 +5,28 @@
 {
 const T=THREE,V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 G.taa={on:true,ok:true,n:0,sharp:.72,min:.05};
-G.initTaa=function(r,rt,pass,pm){
+G.initTaa=function(r,rt,pass,pm,complete){
   const gl=r.getContext(),A=G.taa,V2=(x=0,y=0)=>new T.Vector2(x,y),NA=6,NS=4;
   const mk=()=>{const t=new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false,type:'UNSIGNED_INT_2_10_10_10_REV',internalFormat:'RGB10_A2'});t.texture.generateMipmaps=false;return t};
-  rt.ink=mk();rt.h=[mk(),mk()];
-  {// some browsers cannot draw into ten bits a channel; eight will do there
-    r.setRenderTarget(rt.ink);const bad=gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE;while(gl.getError());r.setRenderTarget(null);if(bad){rt.ink.dispose();const m8=()=>new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false});rt.ink=m8();rt.h=[m8(),m8()]}}
-  rt.vel=G.hdr?new T.WebGLRenderTarget(4,4,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true,type:T.HalfFloatType,format:gl.getExtension('EXT_color_buffer_float')?T.RGFormat:T.RGBAFormat}):null;
+  // Work down only when the actual attachment failed. Some drivers expose RGBA16F without RG16F.
+  let ink=mk;rt.ink=ink();
+  if(!complete(rt.ink)){
+    ink=()=>new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false});
+    rt.ink=ink()}
+  rt.h=[ink(),ink()];
+  rt.vel=null;
+  if(G.hdr)for(const format of [T.RGFormat,T.RGBAFormat]){
+    if(format===T.RGFormat&&!gl.getExtension('EXT_color_buffer_float'))continue;
+    const t=new T.WebGLRenderTarget(4,4,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true,type:T.HalfFloatType,format});
+    if(complete(t)){rt.vel=t;break}}
   // how far each bone of the nearest figures has moved since the last frame, drawn small and plain
   const vsc=new T.Scene(),slot=[],prev=new WeakMap(),maxU=gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS),vu={tD:{value:null},cN:{value:new T.Matrix4()},cP:{value:new T.Matrix4()},nr:{value:.5},tm:{value:V2()}};
   const mats0=`uniform highp sampler2D tD;uniform float nr;varying vec4 n,o;
     #ifdef RAG
     uniform sampler2D uN;uniform vec3 uTa;varying vec3 vT;varying float vM;
     float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+    #else
+    uniform sampler2D uN;uniform vec3 uTa;uniform float uDis;varying vec2 vD;
     #endif
     void main(){
     #ifdef RAG
@@ -26,10 +35,13 @@ G.initTaa=function(r,rt,pass,pm){
       float wv=texture(uN,vec2(vT.x*.17+.13,vT.y*.13+.3),uTa.x).g-.5,x=(vT.x+wv*.10)*26.,c0=floor(x),f0=x-c0,id=h1(vec2(c0,5.7));
       if(vT.y>1.-vT.z*(.10+.62*id)-.10*vT.z*abs(f0-.5)) discard;
     }else ${G.ragCut||''}
+    #else
+    // Open parts of the skin show the surface behind, which has its own motion.
+    if(uDis>0.&&texture(uN,vD,uTa.x).r<uDis*1.15-.05)discard;
     #endif
     float z=1./gl_FragCoord.w;if(gl_FragCoord.z>texelFetch(tD,ivec2(gl_FragCoord.xy),0).r+.14*nr/(z*z))discard;gl_FragColor=vec4(o.w>0.?(n.xy/n.w-o.xy/o.w)*.5:vec2(0.),0.,1.);}`;
-  const vmat=NB=>new T.ShaderMaterial({side:T.DoubleSide,defines:{NB},uniforms:{...vu,uB:{value:null},uA:{value:new Float32Array(NB*12)}},vertexShader:`attribute vec3 aB;attribute vec4 aL;uniform vec2 tm;uniform vec4 uB[NB*3],uA[NB*3];uniform mat4 cN,cP;varying vec4 n,o;
-    void main(){int i=int(aB.x+.5)*3,j=int(aB.y+.5)*3;float w=aB.z;vec4 q=vec4(position,1.);vec3 a=mix(vec3(dot(uB[i],q),dot(uB[i+1],q),dot(uB[i+2],q)),vec3(dot(uB[j],q),dot(uB[j+1],q),dot(uB[j+2],q)),w),b=mix(vec3(dot(uA[i],q),dot(uA[i+1],q),dot(uA[i+2],q)),vec3(dot(uA[j],q),dot(uA[j+1],q),dot(uA[j+2],q)),w);
+  const vmat=NB=>new T.ShaderMaterial({side:T.DoubleSide,defines:{NB},uniforms:{...vu,uN:G.U.uN,uTa:G.U.uTa,uDis:{value:0},uB:{value:null},uA:{value:new Float32Array(NB*12)}},vertexShader:`attribute vec3 aB;attribute vec4 aL;uniform vec2 tm;uniform vec4 uB[NB*3],uA[NB*3];uniform mat4 cN,cP;varying vec4 n,o;varying vec2 vD;
+    void main(){vD=position.xy*.6+position.z*.4;int i=int(aB.x+.5)*3,j=int(aB.y+.5)*3;float w=aB.z;vec4 q=vec4(position,1.);vec3 a=mix(vec3(dot(uB[i],q),dot(uB[i+1],q),dot(uB[i+2],q)),vec3(dot(uB[j],q),dot(uB[j+1],q),dot(uB[j+2],q)),w),b=mix(vec3(dot(uA[i],q),dot(uA[i+1],q),dot(uA[i+2],q)),vec3(dot(uA[j],q),dot(uA[j+1],q),dot(uA[j+2],q)),w);
     if(aL.a>0.){a.xz+=vec2(sin(tm.x*2.1+a.y*3.),cos(tm.x*1.7+a.y*2.))*aL.a*.07;b.xz+=vec2(sin(tm.y*2.1+b.y*3.),cos(tm.y*1.7+b.y*2.))*aL.a*.07;}
     n=cN*vec4(a,1.);o=cP*vec4(b,1.);gl_Position=projectionMatrix*viewMatrix*vec4(a,1.);}`,
     fragmentShader:mats0});
@@ -105,7 +117,15 @@ G.initTaa=function(r,rt,pass,pm){
   let cur=0,W=0,H=0,oW=0,oH=0;const fr=new T.Frustum(),col=new T.Sphere(),J=V2(),pv=new T.Matrix4(),VP=new T.Matrix4(),tmpM=new T.Matrix4(),vr=new T.Matrix4(),pc=new T.Vector3(),pf=new T.Vector3(),fw=new T.Vector3(),sv=[0,0],PJ=new T.Matrix4(),FT=new T.Matrix4(),cc=new T.Color(),NONE=new T.Color(9,9,9);let pfov=0,was=new Map();
   const hal=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=i/b|0}return r};
   // draw one square at a known depth and read it back: a browser that cannot hand over the depth of a smoothed picture gets the plain way
-  A.check=()=>{if(!rt.vel){A.ok=A.on=false}else try{const t=new T.WebGLRenderTarget(8,8,{type:T.HalfFloatType,samples:4,depthTexture:new T.DepthTexture(8,8,T.UnsignedIntType)}),o=new T.WebGLRenderTarget(4,4,{depthBuffer:false}),sc=new T.Scene(),cm=new T.OrthographicCamera(-1,1,1,-1,0,1),m=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial());m.position.z=-.25;sc.add(m);r.setRenderTarget(t);r.render(sc,cm);const q=pm('uniform highp sampler2D tD;void main(){gl_FragColor=vec4(texelFetch(tD,ivec2(3,3),0).rrr,1.);}',{tD:{value:t.depthTexture}});pass(q,o);const b=new Uint8Array(4);r.readRenderTargetPixels(o,1,1,1,1,b);r.setRenderTarget(null);A.probe=b[0];A.ok=Math.abs(b[0]-64)<4;t.dispose();o.dispose();q.dispose();m.geometry.dispose();m.material.dispose()}catch(e){A.ok=false}if(!A.ok){A.on=false;rt.main.depthTexture=null}};
+  A.check=()=>{
+    const t=rt.main;A.ok=false;
+    if(rt.vel){
+      const o=new T.WebGLRenderTarget(4,4,{depthBuffer:false}),sc=new T.Scene(),cm=new T.OrthographicCamera(-1,1,1,-1,0,1),m=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial());
+      const q=pm('uniform highp sampler2D tD;void main(){gl_FragColor=vec4(texelFetch(tD,ivec2(3,3),0).rrr,1.);}',{tD:{value:t.depthTexture}});
+      try{m.position.z=-.25;sc.add(m);r.setRenderTarget(t);r.render(sc,cm);pass(q,o);
+        const b=new Uint8Array(4);r.readRenderTargetPixels(o,1,1,1,1,b);A.probe=b[0];A.ok=Math.abs(b[0]-64)<4}
+      catch(e){}finally{r.setRenderTarget(null);o.dispose();q.dispose();m.geometry.dispose();m.material.dispose()}}
+    if(!A.ok){A.on=false;t.dispose();t.depthTexture=null;rt.vel?.dispose();rt.vel=null}};
   A.check();const depth=[gl.DEPTH_ATTACHMENT];
   A.size=(w,h,a,b)=>{const Q=G.U.uTa.value;if(!!Q.z!==A.on||w!==W||h!==H||a!==oW||b!==oH)A.n=0;if(!A.on&&Q.z){rt.vel.dispose();for(const t of rt.h)t.dispose()}rt.main.resolveDepthBuffer=A.on;Q.x=A.on?Math.max(-1.2,Math.log2(w/a)-.3):0;Q.z=A.on?Math.min(1,w/a):0;W=w;H=h;rt.ink.setSize(w,h);if(rt.vel&&A.on)rt.vel.setSize(w,h);oW=a;oH=b;if(A.on)for(const t of rt.h)t.setSize(a,b);u.inS.value.set(W,H);u.outS.value.set(oW,oH)};
   // a spark lights the ground for a few frames: let the light come and go at once instead of soaking in
@@ -127,7 +147,7 @@ G.initTaa=function(r,rt,pass,pm){
     // Keep the cut pose for the next frame without drawing any old motion.
     u.hV.value=0;for(const m of slot)m.visible=false;for(const m of cl)m.visible=false;if(rt.vel)for(const[d,a]of L){if(d>16)break;let all=false;for(const h of[a,a.ho]){const B=h&&h.own&&h.own.uB,g=h&&h.mesh.geometry;if(!B||!h.mesh.isMesh||!h.mesh.visible||!g.attributes.aB)continue;const N=B.value.length;if(N*2+20>=maxU)continue;let P=prev.get(h);if(!P||P.m.length!==N*4)prev.set(h,P={m:new Float32Array(N*4),f:-1});
         // rig.js picks the same index for both passes by geometry and uB identity.
-        if(n<NS&&A.n&&P.f===A.f-1){const m=slot[n++],q=matOf(n-1,N/3);m.geometry=g;m.skin=h.mesh;m.material=q;q.uniforms.uB.value=B.value;const tmp=q.uniforms.uA.value;q.uniforms.uA.value=P.m;P.m=tmp;m.visible=true;if(h===a)all=true}
+        if(n<NS&&A.n&&P.f===A.f-1){const m=slot[n++],q=matOf(n-1,N/3);m.geometry=g;m.skin=h.mesh;m.material=q;q.uniforms.uB.value=B.value;q.uniforms.uDis.value=h.own.uDis?.value||0;const tmp=q.uniforms.uA.value;q.uniforms.uA.value=P.m;P.m=tmp;m.visible=true;if(h===a)all=true}
         // Keep the pose even when another figure took the last slot.
         const buf=P.m;for(let i=0;i<N;i++){const v=B.value[i];buf[i*4]=v.x;buf[i*4+1]=v.y;buf[i*4+2]=v.z;buf[i*4+3]=v.w}P.f=A.f}
       clothOf(a,m=>{const h=m.geometry,p=h.attributes.position,t=m.material.defines?.RAG?h.attributes.aT:undefined;let c=cw.get(m);

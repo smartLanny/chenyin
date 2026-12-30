@@ -22,7 +22,7 @@ G.MOVES={
  // a bolt from far off, the butt of the staff from close by. what he swallows he gives back with the next great spell
  zhu:{L:[mv('c',.26,.1,.26,4,6,10,0,{far:15,proj:{n:1,sp:17,d:13,r:.55,ttl:1.05,kind:'soul',h:3.6}}),mv('c',.22,.1,.26,4,6,10,0,{far:15,proj:{n:1,sp:17,d:13,r:.55,ttl:1.05,kind:'soul',h:3.6}}),mv('v',.34,.12,.42,4,6,16,0,{far:15,proj:{n:3,spread:.5,sp:15,d:11,r:.55,ttl:1.2,kind:'soul',h:5}})],
   N:[mv('r',.24,.14,.32,16,22,12,2.7,{lun:.7}),mv('l',.21,.14,.32,16,22,12,2.7,{lun:.7}),mv('p',.32,.14,.44,12,30,18,2,{shock:{r:3,d:16,p:34,sp:14}})],
-  K:[mv('p',.34,.14,.42,0,0,22,0,{far:13,erupt:{n:3,dt:.17,st:1.9,r:1.75,d:16,p:22}}),mv('b',.3,.52,.44,11,14,24,4.6,{arc:.55,tk:4,flame:1})],
+  K:[mv('p',.34,.14,.42,0,0,22,0,{far:13,erupt:{n:3,dt:.17,st:1.9,r:1.75,d:16,p:22}}),mv('pour',.3,.52,.44,11,14,24,4.6,{vl:0,arc:.55,tk:4,flame:1})],
   H:mv('v',.34,.12,.5,6,20,26,0,{far:19,proj:{n:1,sp:27,d:40,r:.8,ttl:.8,kind:'lance',p:52}}),H2:mv('v',.2,.14,.72,6,20,44,0,{far:22,big:1,proj:{n:1,sp:31,d:84,r:1.25,ttl:.8,kind:'lance',p:120}}),cf:1.15,
   D:mv('c',.13,.1,.3,4,6,11,0,{far:15,proj:{n:1,sp:20,d:17,r:.55,ttl:.95,kind:'soul',h:3}}),R:mv('z',.18,.16,.4,22,30,15,2.8,{lun:2.6}),C:mv('b',.1,.16,.44,30,92,14,3.7,{arc:.95,flame:2,spit:1}),U:mv('v',.7,.2,.7,0,0,0,0,{far:16,armor:1,sun:1,big:1}),X:120},
  // two weapons in one: seated on the pole it is a hook, let out it is four metres of chain. every branch changes it from one to the other
@@ -61,8 +61,10 @@ Object.assign(G.KIND,{
  x:{A:P({w:[.16,-.02,.24],d:[.75,.62,.2],lh:[-.16,-.1,.28],c:[.06,-.1,0],hd:[-.05,.1,0],h:[0,-.16,-.12],fw:1.1}),M:P({w:[-.06,-.14,.52],d:[.1,.05,1],lh:[.08,-.18,.5],c:[.16,0,0],h:[0,-.14,.12],fw:1.2}),E:P({w:[-.5,-.26,.16],d:[-.9,-.12,.42],lh:[.5,-.28,.16],c:[.34,0,0],hd:[-.25,0,0],h:[0,-.24,.26],fw:1.8}),ro:-1.57,arc:1.35}});
 // spells: c pushes the open hand out, v raises the staff and levels it
 Object.assign(G.KIND,{
+ // Keep the long butt outside the right elbow, with the head of the staff still aimed forward.
+ pour:{...G.KIND.b,A:{...G.KIND.b.A,w:[-.34,-.025,.20],d:[.19,.15,1]},M:{...G.KIND.b.M,w:[-.35,.015,.26],d:[.20,.06,1]},E:{...G.KIND.b.E,w:[-.35,.015,.26],d:[.20,.06,1]}},
  c:{A:P({w:[-.36,-.24,.02],d:[-.3,.86,-.35],lh:[.16,-.06,.02],c:[-.04,.55,0],hr:[0,.2,0],hd:[0,-.5,0],h:[0,-.06,-.12],fw:1}),M:P({w:[-.36,-.24,.06],d:[-.3,.9,-.2],lh:[.1,-.02,.5],c:[.1,-.1,0],hd:[0,.1,0],h:[0,-.1,.06],fw:1.2}),E:P({w:[-.38,-.26,.0],d:[-.35,.88,-.3],lh:[-.02,.0,.64],c:[.14,-.45,0],hr:[0,-.12,0],hd:[-.05,.5,0],h:[0,-.12,.14],fw:1.4}),ro:0,arc:.4},
- v:{A:P({w:[-.16,.34,.04],d:[-.1,.95,-.3],lh:[.3,-.1,.1],c:[-.28,-.3,0],hr:[-.08,-.1,0],hd:[.1,.3,0],h:[0,.02,-.12],fw:.9}),M:P({w:[-.12,.1,.4],d:[0,.7,.72],lh:[.24,-.02,.3],c:[.04,0,0],h:[0,-.08,.05],fw:1.1}),E:P({w:[-.1,-.08,.5],d:[.02,.16,1],lh:[.3,-.2,-.05],c:[.24,.18,0],hr:[.05,.1,0],hd:[-.12,-.2,0],h:[0,-.18,.18],fw:1.5}),ro:0,arc:.4}});
+ v:{A:P({w:[-.23,.34,.04],d:[0,.95,-.3],lh:[.3,-.1,.1],c:[-.28,-.3,0],hr:[-.08,-.1,0],hd:[.1,.3,0],h:[0,.02,-.12],fw:.9}),M:P({w:[-.28,.1,.42],d:[.06,.7,.72],lh:[.24,-.02,.3],c:[.04,0,0],h:[0,-.08,.05],fw:1.1}),E:P({w:[-.28,-.08,.52],d:[.1,.16,1],lh:[.3,-.2,-.05],c:[.24,.18,0],hr:[.05,.1,0],hd:[-.12,-.2,0],h:[0,-.18,.18],fw:1.5}),ro:0,arc:.4}});
 // a thrust goes where the body goes, whatever the shoulders do
 G.KIND.t={A:A({w:[-.3,-.16,-.3],d:[.08,.04,1],c:[.05,-.85,0],hr:[0,-.3,0],hd:[0,.9,0],h:[0,-.1,-.18],fw:1.1}),M:A({w:[-.14,-.16,.3],d:[.02,.02,1],c:[.12,-.3,0],hr:[0,-.1,0],hd:[0,.3,0],h:[0,-.14,.1],fw:1.3}),E:A({w:[-.05,-.12,.66],d:[0,0,1],c:[.18,.35,0],hr:[0,.1,0],hd:[0,-.35,0],h:[0,-.18,.28],fw:1.8}),ro:0,arc:.4};
 // the shield arm leads and the shoulder is behind it
@@ -82,23 +84,32 @@ const st=(o,k)=>[A(o),k],HA=V3(),HB=V3();
 G.slash=(x,y,z,yaw,tilt,len,c,s=.26,life=.3)=>{const cx=Math.cos(yaw)*Math.cos(tilt),cz=-Math.sin(yaw)*Math.cos(tilt),cy=Math.sin(tilt),n=Math.ceil(len*19);for(let i=0;i<=n;i++){const u=i/n*2-1,w=1-u*u;G.spark(x+cx*u*len/2,y+cy*u*len/2,z+cz*u*len/2,0,0,0,life*(.55+.45*w),s*(.25+.75*w),c,0)}};
 const thrustA=(q,h=0)=>({w:[-.24,-.12,-.3],d:[.04,q.dy*.5,q.ds],c:[-.05,-.95,0],hr:[0,-.35,0],hd:[0,.95,0],h:[0,-.08+h,-.24],fw:1.4});
 const thrustE=(q)=>({w:[-.06,-.16+clamp(q.dy*.35,-.3,.25),.6],d:[0,q.dy,q.ds],c:[.26-Math.min(.3,q.dy*.3),.3,0],hr:[.06,.12,0],hd:[-.05,-.35,0],h:[0,-.24,.32],fw:1.9});
+// Spread the exponential pose blend across the approach to contact. span keeps
+// the reach at impact when the blade starts moving earlier. Backstabs use k as before.
+const impactRate=(t,dt,k,start,end,span=end-start)=>{
+  if(!(dt>.001&&t>=start&&t-dt<end))return k;
+  const a=1-Math.exp(-k*span);
+  return Math.log((1-a*smooth(start,end,t-dt))/(1-a*smooth(start,end,t)))/dt
+};
 G.EXEC={
  // the drum in the face, then the mallet
  shi:{T:1.5,dist:.5,kb:1,lay:1,hits:[[.24,.25,1.25],[.88,.75,.5]],
-  key(t,q){if(t<.17)return[G.BASHA,22];if(t<.42)return[G.BASH,56];if(t<.78)return[P({w:[-.1,.42,-.04],d:[.05,.45,-.9],c:[-.48,-.35,0],hr:[-.16,-.2,0],hd:[.25,.25,0],h:[0,.06,-.16],fw:1}),15];
-   return t<1.16?st({w:[-.04,-.42,.5],d:[0,q.big?q.dy-.1:-.62,q.big?q.ds:.8],c:[.82,.1,0],hr:[.26,.1,0],hd:[-.4,0,0],h:[0,-.36,.28],fw:1.8},56):st({w:[-.24,-.32,.1],d:[-.3,.7,.5],c:[.12,-.4,0],h:[0,-.1,-.08],fw:1.3},9)},
+  key(t,q,dt){if(t<.17)return[G.BASHA,22];if(t<.42)return[G.BASH,impactRate(t,dt,56,.17,this.hits[0][0])];if(t<.78)return[P({w:[-.1,.42,-.04],d:[.05,.45,-.9],c:[-.48,-.35,0],hr:[-.16,-.2,0],hd:[.25,.25,0],h:[0,.06,-.16],fw:1}),15];
+   return t<1.16?st({w:[-.04,-.42,.5],d:[0,q.big?q.dy-.1:-.62,q.big?q.ds:.8],c:[.82,.1,0],hr:[.26,.1,0],hd:[-.4,0,0],h:[0,-.36,.28],fw:1.8},impactRate(t,dt,56,.78,this.hits[1][0])):st({w:[-.24,-.32,.1],d:[-.3,.7,.5],c:[.12,-.4,0],h:[0,-.1,-.08],fw:1.3},9)},
   vic(t,q){if(q.big)return kneel(t,this.hits);return t<.24?[G.KNEEL,12,0]:t<.88?[G.OPEN,t<.42?46:7,0]:[G.LIE,40,smooth(.88,1,t)]},
   on(a,x,i){if(i===0){x.kx=Math.sin(a.yaw)*(x.boss?0:2.4);x.kz=Math.cos(a.yaw)*(x.boss?0:2.4)}else a.shock({r:3.4,d:10,p:32,sp:15,not:x},x.r+1)}},
  // the blade goes through, its strings are drawn like a bow, and let go
  jiang:{T:1.62,dist:.86,kb:6.5,hits:[[.26,.3,1.1],[1.02,.7,1.1]],
-  key(t,q){if(t<.18)return st(thrustA(q),20);if(t<.42)return st(thrustE(q),56);if(t<1.02){const u=EASE.io(clamp((t-.42)/.46)),y=-.1+clamp(q.dy*.35,-.25,.2),s=u>.96?Math.sin(t*80)*.006:0;return st({w:[-.1,y,.56],d:[0,q.dy,q.ds],lh:mix([.02,y,.46],[.16,.04,-.2+s],u),c:[lerp(.16,-.14,u),lerp(.3,.95,u),0],hr:[0,lerp(.1,.35,u),0],hd:[0,lerp(-.3,-1.1,u),0],h:[0,lerp(-.22,-.16,u),lerp(.28,.02,u)],fw:2},16)}
+  key(t,q,dt){if(t<.18)return st(thrustA(q),20);if(t<.42)return st(thrustE(q),impactRate(t,dt,56,.18,this.hits[0][0]));if(t<1.02){const u=EASE.io(clamp((t-.42)/.46)),y=-.1+clamp(q.dy*.35,-.25,.2),s=u>.96?Math.sin(t*80)*.006:0;return st({w:[-.1,y,.56],d:[0,q.dy,q.ds],lh:mix([.02,y,.46],[.16,.04,-.2+s],u),c:[lerp(.16,-.14,u),lerp(.3,.95,u),0],hr:[0,lerp(.1,.35,u),0],hd:[0,lerp(-.3,-1.1,u),0],h:[0,lerp(-.22,-.16,u),lerp(.28,.02,u)],fw:2},16)}
    return t<1.2?st({w:[-.34,.1,.34],d:[-.1,.95,.2],lh:[.5,.1,-.42],c:[-.2,.9,0],hr:[-.05,.35,0],hd:[0,-1.1,0],h:[0,-.1,-.1],fw:1.9},50):st({w:[-.2,-.36,.18],d:[-.35,-.2,-.8],c:[.05,-.2,0],h:[0,-.06,0],fw:1},8)},
   vic(t,q){if(t<.26)return[G.KNEEL,12,0];if(q.big)return kneel(t,this.hits);return t<1.02?[G.OPEN,t<.45?46:6,0]:[G.HURT,40,smooth(1.02,1.2,t)]},
   tick(a,x,t,dt){if(t>.46&&t<1.02){const h=a.rig.world(5,0,-.06,0,HA);for(const e of[.62,1.62]){const b=a.rig.world(15,0,e,0,HB);for(let q=0;q<15;q++){const u=q/14;G.spark(lerp(h.x,b.x,u),lerp(h.y,b.y,u),lerp(h.z,b.z,u),0,0,0,.05,.075,a.glow.map(v=>v*(.7+t)),0)}}if(t>.9)G.spark(h.x,h.y,h.z,0,0,0,.05,.5,a.glow,0)}},
   on(a,x,i,hx,hy,hz){if(i===1){const s=Math.sin(a.yaw),c=Math.cos(a.yaw);for(let q=0;q<22;q++)G.spark(hx+s*q*.26,hy,hz+c*q*.26,0,0,0,.36-q*.01,.34-q*.01,a.glow,0);G.shots.push({x:hx+s*.6,y:hy,z:hz+c*.6,vx:s*22,vy:0,vz:c*22,t:.28,d:18,r:1,by:a,kind:'wave',hit:new Set([x]),a:a.yaw})}}},
  // two short stabs, then both blades open sideways and the thief is already leaving
  xun:{T:1.34,dist:.4,kb:4,hits:[[.16,.17,1.1],[.33,.17,1.2],[.70,.66,1.15]],
-  key(t,q){if(t<.13)return st({w:[-.3,-.14,-.12],d:[0,q.dy*.5,q.ds],lh:[.2,-.12,.3],c:[.1,-.7,0],hd:[0,.65,0],h:[0,-.12,-.08],fw:1.2},30);if(t<.27)return st({w:[-.08,-.08,.56],d:[0,q.dy*.8,q.ds],lh:[.3,-.12,-.1],c:[.2,.5,0],hd:[-.05,-.4,0],h:[0,-.16,.2],fw:1.5},60);if(t<.42)return st({w:[-.36,-.12,-.1],d:[-.2,.1,.95],lh:[.08,-.02,.56],c:[.2,-.55,0],hd:[-.05,.45,0],h:[0,-.14,.24],fw:1.5},60);
+  key(t,q,dt){if(t<.07)return st({w:[-.3,-.14,-.12],d:[0,q.dy*.5,q.ds],lh:[.2,-.12,.3],c:[.1,-.7,0],hd:[0,.65,0],h:[0,-.12,-.08],fw:1.2},30);
+   if(t<.24)return st({w:[-.08,-.08,.56],d:[0,q.dy*.8,q.ds],lh:[.3,-.12,-.1],c:[.2,.5,0],hd:[-.05,-.4,0],h:[0,-.16,.2],fw:1.5},impactRate(t,dt,60,.07,this.hits[0][0],.046));
+   if(t<.42)return st({w:[-.36,-.12,-.1],d:[-.2,.1,.95],lh:[.08,-.02,.56],c:[.2,-.55,0],hd:[-.05,.45,0],h:[0,-.14,.24],fw:1.5},impactRate(t,dt,60,.24,this.hits[1][0]));
    if(t<.6)return[P({...G.KIND.x.A,h:[0,-.02,-.02],c:[-.12,-.1,0]}),26];if(t<.84)return[G.poseAt('x',1,clamp((t-.6)/.1)),54];return[G.DG2,14]},
   hop:t=>t>.84&&t<1.24?(t-.84)/.4:null,
   vic(t,q){if(q.big)return kneel(t,this.hits);return t<.16?[G.KNEEL,12,0]:t<.70?[jolt(t,this.hits,.09)?G.HURT:G.OPEN,40,0]:[G.HURT,40,smooth(.70,.9,t)]},

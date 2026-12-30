@@ -36,15 +36,32 @@ const U=G.U={uDepth:{value:null},uN:{value:null},uStar:{value:null},uT:{value:0}
 
 // one definition of the Hush colour, shared by the sea plane and everything sinking into it
 const HUSH=`vec3 hush(vec2 xz,float D,vec3 F,vec3 S,float t,sampler2D n,float rp){float a=texture2D(n,xz*.012+vec2(t*.006,-t*.003)).r,b=texture2D(n,xz*.031+a*.12-vec2(t*.007,t*.002)).r;float h=a*.62+b*.38;vec3 c=mix(F*.66,F*1.12+S*.035,smoothstep(.25,.72,h));vec2 q=xz*vec2(.021,.034);float w=texture2D(n,q+vec2(b*.05+t*.0035,-t*.002)).g*6.+a*2.2;float e=abs(fract(w)-.5),fw=fwidth(w)+.0001;float l=(1.-smoothstep(.035+fw*.5,.06+fw*1.5,e))*clamp(1.4-fw*3.5,0.,1.)*smoothstep(.36,.58,b+.08*sin(w*3.))*rp;c+=(F*.75+vec3(.030,.026,.018))*l*exp(-D*.018);return mix(c,F,1.-exp(-max(0.,D-40.)*.012));}`;
+// A pixel centre can lie outside a thin stair. Sample cutouts and shadows inside the covered area,
+// but keep the centre for texture gradients so an occluding figure cannot change the stone grain.
+const shadowPars=stage=>`
+#if !defined(SKIN)&&!defined(CAPE)
+#define CITY_SAMPLE centroid
+#ifndef SOLID
+centroid varying vec3 vClip;
+#endif
+#else
+#define CITY_SAMPLE
+#define vClip vW
+#endif
+${T.ShaderChunk['shadowmap_pars_'+stage].replace('varying vec4 vDirectionalShadowCoord','CITY_SAMPLE varying vec4 vDirectionalShadowCoord')}`;
 const VS=`
 #include <common>
-#include <shadowmap_pars_vertex>
+${shadowPars('vertex')}
 attribute vec4 aN; attribute vec4 aC; attribute vec4 aL;
 #ifdef RAG
 attribute vec3 aT; varying vec3 vT;
 #endif
 varying vec3 vW,vP,vNr; centroid varying vec4 vC; centroid varying vec4 vL; varying float vM;
+#if !defined(SKIN)&&!defined(CAPE)
+varying float vShade;
+#endif
 uniform float uT,uWind;
+uniform float uSunK;
 #ifdef SKIN
 uniform float uTelM; varying float vTl; varying vec3 vH;
 attribute vec3 aB; uniform vec4 uB[NB*3];
@@ -54,18 +71,31 @@ void main(){
   vec3 p=position, n=aN.xyz; vP=position;
   #ifdef SKIN
     vec4 a=vec4(0.),b=vec4(0.),c=vec4(0.); int i0=int(aB.x+.5),i1=int(aB.y+.5); bone(i0,1.-aB.z,a,b,c); bone(i1,aB.z,a,b,c);
-    vTl=uTelM>7.?(i0==2?.1:i0>14?.5:(i0==5||i0==8)?.3:0.):uTelM>1.5?((uTelM!=3.&&uTelM!=5.&&(i0==5||i0==9||i0==11)||uTelM>2.5&&uTelM<4.5&&(i0==8||i0==10||i0==12)||uTelM==5.&&(i0==2||i0==17||i0==19))?.34:0.):uTelM<.5?(i0==15?1.:(i0==8||i0==5)?.6:(i0==7||i0==4)?.24:0.):((i0==2||i0==16)?.85:(i0==1)?.15:0.);
+    vTl=uTelM>7.?(uTelM>63.?(float(i0)>=floor(uTelM/64.)-1.&&float(i0)<=mod(uTelM,64.)?.6:0.):i0==2?.1:i0>14?.5:(i0==5||i0==8)?.3:0.):uTelM>1.5?((uTelM!=3.&&uTelM!=5.&&(i0==5||i0==9||i0==11)||uTelM>2.5&&uTelM<4.5&&(i0==8||i0==10||i0==12)||uTelM==5.&&(i0==2||i0==17||i0==19))?.34:0.):uTelM<.5?(i0==15?1.:(i0==8||i0==5)?.6:(i0==7||i0==4)?.24:0.):((i0==2||i0==16)?.85:(i0==1)?.15:0.);
     vec4 q=vec4(p,1.); p=vec3(dot(a,q),dot(b,q),dot(c,q)); n=vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));
     #ifdef SWAY
     p.xz+=vec2(sin(uT*2.1+p.y*3.),cos(uT*1.7+p.y*2.))*aL.a*.07;
     #endif
   #else
-    float s=aL.a; if(s>0.){ float ph=p.x*.7+p.z*.9; p.z+=s*uWind*(sin(uT*1.5+ph+p.y*.8)*.22+sin(uT*3.7+ph*2.+p.y*1.7)*.07); p.x+=s*uWind*sin(uT*1.1+ph)*.12; }
+    bool plank=abs(aC.a*255.-76.)<.5; float s=aL.a; if(s>0.&&!plank){ float ph=p.x*.7+p.z*.9; p.z+=s*uWind*(sin(uT*1.5+ph+p.y*.8)*.22+sin(uT*3.7+ph*2.+p.y*1.7)*.07); p.x+=s*uWind*sin(uT*1.1+ph)*.12; }
   #endif
   vec4 worldPosition=modelMatrix*vec4(p,1.); vec3 transformedNormal=normalize(normalMatrix*n);
   vW=worldPosition.xyz; vNr=normalize(mat3(modelMatrix)*n); vC=aC; vL=vec4(aL.rgb*aL.rgb*4.,aN.w); vM=floor(aC.a*255./16.+.1);
   #ifndef SKIN
   vP=vW;
+  #ifndef CAPE
+  #ifndef SOLID
+  vClip=vW;
+  #endif
+  // The baked direction only holds at night. Retire it as the sun moves.
+  vShade=step(aN.w,-.01)*max(0.,.91-uSunK*1.82);
+  vL.a=abs(aN.w);
+  #endif
+  if(plank){
+    // Material 4.5 carries the grain in model space, so a boat can turn under it.
+    float a=aL.a*3.14159265; vec2 d=vec2(cos(a),-sin(a)); float u=dot(position.xz,d);
+    vP=abs(n.y)>.6?vec3(dot(position.xz,vec2(-d.y,d.x)),position.y,u):vec3(position.y,u,position.y);
+  }
   #else
   vH=aL.rgb; vL.rgb=vec3(0.);
   #endif
@@ -81,7 +111,7 @@ const FS=HUSH+`
 #include <common>
 #include <packing>
 #include <lights_pars_begin>
-#include <shadowmap_pars_fragment>
+${shadowPars('fragment')}
 #ifdef FADE
 uniform float uFade;
 #endif
@@ -92,6 +122,9 @@ uniform float uFade;
 uniform sampler2D uN; uniform float uT,uFogY,uFogK,uCut,uGlow,uPipe,uLow; uniform vec3 uSunC,uSky,uGnd,uFogC,uFogD,uPl,uCam; uniform vec4 uTg,uAr;
 uniform vec4 uLP[${NL}]; uniform vec3 uLC[${NL}];
 varying vec3 vW,vP,vNr; centroid varying vec4 vC; centroid varying vec4 vL; varying float vM;
+#if !defined(SKIN)&&!defined(CAPE)
+varying float vShade;
+#endif
 #ifdef SKIN
 uniform vec4 uFlash; uniform vec3 uRim; uniform float uDis,uTone,uTel,uPeel,uInk,uRip,uLit,uNear; uniform vec3 uTelC; varying float vTl; varying vec3 vH; uniform sampler2D uFace; uniform vec4 uFr;
 #endif
@@ -162,17 +195,22 @@ ${G.ragCut}
   #else
   float lowY=uLow;
   #endif
-  if(uCut>0. && vW.y>uPl.y+lowY){
+  if(uCut>0. && vClip.y>uPl.y+lowY){
     #ifndef WORN /* a curtain between the lens and you goes see-through; what somebody wears does not, unless the lens is right behind it */
-    vec3 L=uCam-uPl; float l=length(L); L/=l; vec3 q=vW-uPl; float t=dot(q,L); if(t>.7&&t<l){ float r=length(q-L*t); cov=smoothstep(.55,1.5,r); }
-    #ifndef QUILT
-    if(uTg.w>.1){ vec3 M=uCam-uTg.xyz; float m=length(M); M/=m; vec3 g=vW-uTg.xyz; float u=dot(g,M); if(u>uTg.w*.8&&u<m) cov=min(cov,smoothstep(uTg.w*.6,uTg.w*1.15,length(g-M*u))); }
+    vec3 L=uCam-uPl; float l=length(L); L/=l; vec3 q=vClip-uPl; float t=dot(q,L); if(t>.7&&t<l){ vec3 off=q-L*t;
+    #if defined(CLOTH)&&!defined(QUILT)
+      // A high hanging cloth can cover the head even when the feet are clear.
+      if(vM>6.5&&vM<7.5) off-=clamp(off.y,0.,1.5*(1.-t/l))*(vec3(0.,1.,0.)-L*L.y);
     #endif
-    if(uAr.w>.01){ vec2 a=vW.xz-uAr.xy,b=uCam.xz-uAr.xy; float r=length(a),s=dot(a,b)/(r*length(b)+.01);
-      /* what only stands before the ground outside the ring stays: follow the sight line down to the floor of the ring */ float h=uCam.y-vW.y; vec2 f=b+(vW.xz-uCam.xz)*(uCam.y-uPl.y)/max(h,.01); float o=h>.3&&dot(f,b)>0.?smoothstep(uAr.z+.3,uAr.z+1.5,length(f)):0.;
+      cov=smoothstep(.55,1.5,length(off)); }
+    #ifndef QUILT
+    if(uTg.w>.1){ vec3 M=uCam-uTg.xyz; float m=length(M); M/=m; vec3 g=vClip-uTg.xyz; float u=dot(g,M); if(u>uTg.w*.8&&u<m) cov=min(cov,smoothstep(uTg.w*.6,uTg.w*1.15,length(g-M*u))); }
+    #endif
+    if(uAr.w>.01){ vec2 a=vClip.xz-uAr.xy,b=uCam.xz-uAr.xy; float r=length(a),s=dot(a,b)/(r*length(b)+.01);
+      /* what only stands before the ground outside the ring stays: follow the sight line down to the floor of the ring */ float h=uCam.y-vClip.y; vec2 f=b+(vClip.xz-uCam.xz)*(uCam.y-uPl.y)/max(h,.01); float o=h>.3&&dot(f,b)>0.?smoothstep(uAr.z+.3,uAr.z+1.5,length(f)):0.;
       cov=min(cov,1.-uAr.w*(1.-o)*step(uAr.z,r)*smoothstep(.12,.42,s)); }
     #endif
-    if(D<2.4) cov=min(cov,smoothstep(.9,2.2,D));
+    float d=distance(uCam,vClip); if(d<2.4) cov=min(cov,smoothstep(.9,2.2,d));
     if(cov<.99){ cov+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uTa.y,vec2(.06711056,.00583715))))-.5)*.16; if(cov<.06) discard; cov=min(cov,.9); } }
   #elif defined(FADE)
   cov=mix(1.,uFade,smoothstep(.45,.9,vW.y-uPl.y)); cov+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uTa.y,vec2(.06711056,.00583715))))-.5)*.16*step(cov,.99); if(cov<.06) discard; if(cov<.99) cov=min(cov,.9);
@@ -201,7 +239,8 @@ ${G.ragCut}
   vec3 N0=N; float rag=(t2.r-.5)*.62+(t2.b-.5)*.22; float lin=1.-FW*9.; lin=clamp(lin,0.,1.);
   if(m<.5){ alb*=.62+t1.r*.7; alb=mix(alb,alb*vec3(.62,.68,.66),smoothstep(.55,.9,t1.g)*.6); h=t2.r*.02; 
     #ifndef SKIN
-    float c=smoothstep(.70,.715+FW,t1.r*.62+t2.r*.45); alb=mix(alb,LIME*.8,c*.55); alb*=1.-.45*(smoothstep(.665,.70,t1.r*.62+t2.r*.45)-c); h-=c*.012;
+    // Plain material .5 marks a pane or its wooden divider. Plaster belongs on the wall.
+    if(vC.a*255.<8.){float c=smoothstep(.70,.715+FW,t1.r*.62+t2.r*.45); alb=mix(alb,LIME*.8,c*.55); alb*=1.-.45*(smoothstep(.665,.70,t1.r*.62+t2.r*.45)-c); h-=c*.012;}
     #endif
   }
   else if(m<1.5){ // brick under lime plaster, and what is left of the painting on it
@@ -259,7 +298,7 @@ ${G.ragCut}
         float d1=min(SEG(c,a0,b0),SEG(c,b0,c0)),d2=SEG(c,a1,b1); float in2=step(d2,.15)*step(.15,d1); float dd=in2>.5?d2:d1; float cb=1.-smoothstep(.148,.156+FW,dd); vec3 cl=vec3(.026,.026,.042)*(.7+.6*t1.r); cl=mix(cl,vec3(.52,.48,.40),(1.-smoothstep(.007,.014+FW,abs(dd-.118)))*.85); alb=mix(alb,cl,cb); alb*=1.-.6*(1.-smoothstep(.0,.035+FW,abs(dd-.17)))*(1.-cb);
         // the throat of it is empty
         float nk=1.-smoothstep(.0,.05,max(abs(c.x)-.40*(1.-c.y/1.12),c.y-1.05)); alb*=1.-.93*nk*(1.-cb); }
-      emi+=vec3(2.5,.44,.15)*uHot*(st*1.35+seam*.16+smoothstep(uQ.x*.45,uQ.x,qp.y)*(.045+.55*gl0*hb)); emi+=vec3(1.5,1.2,.85)*uFl*(.05+.30*seam); }
+      emi+=(uHot<0.?vec3(1.5,.32,2.4):vec3(2.5,.44,.15))*abs(uHot)*(st*1.35+seam*.16+smoothstep(uQ.x*.45,uQ.x,qp.y)*(.045+.55*gl0*hb)); emi+=vec3(1.5,1.2,.85)*uFl*(.05+.30*seam); }
     #endif
     // drapery in iron-wire line: long folds that gather toward the waist
     #ifdef SKIN
@@ -276,7 +315,32 @@ ${G.ragCut}
     h=t1.r*.008;
     #endif
   }
-  else if(m<8.5){ float fl=.86+.14*sin(uT*2.3+P.x*3.+P.z*5.)*sin(uT*3.1+P.y); emi=alb*(alb.r>alb.b*1.5?5.:.62)*uGlow*fl; alb*=.2; }
+  else if(m<8.5){
+    float fl=.86+.14*sin(uT*2.3+P.x*3.+P.z*5.)*sin(uT*3.1+P.y);
+    emi=alb*(alb.r>alb.b*1.5?5.:.62)*uGlow*fl; alb*=.2;
+    #if !defined(SKIN)&&!defined(CAPE)
+    if(vC.a*255.>133.){
+      float y=(vC.a*255.-134.)/7.,h=abs(y-.5),u=N.x/max(.01,length(N.xz));
+      // cos(8a): eight bamboo ribs, equally spaced on a curved shade.
+      u=2.*u*u-1.;u=2.*u*u-1.;u=2.*u*u-1.;
+      float rim=smoothstep(.74,.99,u),tie=1.-smoothstep(.004,.016+FW,abs(h-.34));
+      float bar=abs(h-.298);
+      // Reed-print petals. Lose the inner lines before they are a pixel across.
+      float ax=sqrt(max(0.,(u+1.)*.5)),ay=h*4.3;
+      float arm=max(ax,ay),waist=min(ax,ay);
+      float outer=abs(arm+waist*.62-.66);
+      float flower=1.-smoothstep(.10,.185+FW*3.,abs(arm-.24)+waist*.96);
+      float stamp=max(1.-smoothstep(.012,.072+FW*3.,outer),flower);
+      stamp=max(.77*stamp,1.-smoothstep(.001,.008+FW,bar));
+      float center=(1.-smoothstep(.02,.46,h))*(.36+.64*smoothstep(.02,.96,dot(N,V)));
+      float edge=1.-.90*max(max(rim,tie),stamp*(1.-smoothstep(.003,.014,FW)));
+      float light=(.07+.39*center)*edge*(.57+.64*t2.r+.22*t3.g);
+      float paper=1.-smoothstep(.012,.043,min(FW,D*.00185));
+      emi*=mix(vec3(1.),(alb.r>alb.b*1.5?vec3(1.,.71,.55):vec3(2.6,2.9,3.1))*light,paper);
+      alb*=mix(1.,light,paper);
+    }
+    #endif
+  }
   else if(m<9.5){ float ck=smoothstep(.485,.5,t2.r)-smoothstep(.5,.515,t2.r); alb*=.72+t1.r*.5; alb*=1.-ck*.6*lin; alb*=1.-.25*smoothstep(.55,.62,t3.r); spec=.12; gl=30.; }
   #if defined(CLOTH)&&!defined(WORN)&&!defined(QUILT)
   else if(m>9.5&&m<11.5){ // a wheel of pine needles (10), a tuft of grass (11): drawn on six flat triangles. red and green tell where on the wheel, blue how much light the tuft keeps
@@ -346,7 +410,12 @@ ${G.ragCut}
   litFace=litFace&&(uTa.z<=0.||nl>=0.);
   #endif
   if(litFace){ sh=uTa.z>0.?shad(directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,vDirectionalShadowCoord[0],abs(dot(N0,L))):getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,1.,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);
-    vec2 se=abs(vDirectionalShadowCoord[0].xy/vDirectionalShadowCoord[0].w-.5); sh=mix(sh,1.,smoothstep(.43,.495,max(se.x,se.y))); /* the map ends somewhere out there: shadows thin out before it, or its edge cuts them off with a ruler and runs over the hill as you walk */ }
+    vec2 se=abs(vDirectionalShadowCoord[0].xy/vDirectionalShadowCoord[0].w-.5);float edge=max(se.x,se.y),sunFar=1.;
+    #if !defined(SKIN)&&!defined(CAPE)
+    // Crossfade at the near map edge, then let the far shadows disappear into fog.
+    sunFar-=vShade*clamp(3.-1.94*edge,0.,1.);
+    #endif
+    sh=mix(sh,sunFar,smoothstep(.43,.495,edge)); /* the map ends somewhere out there: shadows thin out before it, or its edge cuts them off with a ruler and runs over the hill as you walk */ }
   #endif
   vec4 dr=texture2D(uN,vW.xz*.0135+vec2(uT*.005,-uT*.0034)); sh*=mix(mix(.42,.70,wear),1.,smoothstep(.18,.62,dr.g*.6+dr.r*.4));
   // light is laid on in two washes with a dry, ragged edge
@@ -411,7 +480,10 @@ ${G.ragCut}
   // alpha above 1 carries what the line pass needs: facing, pigment, depth; it fades with the haze. it stays close above 1, so that a pixel
   // with even one sample of a see-through wall in it always resolves to less than 1, and gets no line
   #ifndef SKIN
-  if(uCut>.8&&vW.y>uPl.y+1.05&&dot(emi,vec3(1.))>LIT) col*=mix(.035,1.,smoothstep(5.5,11.5,D)); // a lit pane right at the lens would be the brightest thing in the picture
+  if(uCut>.8&&vW.y>uPl.y+1.05&&dot(emi,vec3(1.))>LIT) {
+    // Lit windows would otherwise flood the foreground. Paper shades retain a small pool of light.
+    col*=(m>7.5&&m<8.5&&vC.a*255.>133.)?mix(.23,1.,smoothstep(1.,6.2,D)):mix(.035,1.,smoothstep(5.5,11.5,D));
+  }
   #endif
   if(cov>.99){ float vis=(1.-df*.9)*clamp(1.-hq*1.16,0.,1.)*(1.-step(LIT,dot(emi,vec3(1.)))); 
   float kd=(.62+.7*t1.r)*clamp(.52+.2*dot(N0,vec3(.9,.3,-.55))+.42*(dot(vC.rgb,vec3(.6,.3,.1))-.4)-.05*log2(D*.1),.08,1.2);
@@ -438,11 +510,22 @@ G.robeMat=()=>{const m=G.clothMat();m.defines.QUILT=1;Object.assign(m.uniforms,{
 G.fadeMat=()=>{const m=G.worldMat();m.defines={CAPE:1,FADE:1};m.uniforms.uFade={value:1};return m};
 // Three sizes for everybody: each length of the bone list is a program of its own, and the rows left over stay empty.
 G.NBS=[18,39,74];
+// Blend by distance without taking the alpha channel away from the ink pass.
+G.roadFade=(m,t)=>{
+  m.transparent=true;m.visible=t>0;m.blending=T.CustomBlending;
+  m.blendSrc=T.ConstantAlphaFactor;m.blendDst=T.OneMinusConstantAlphaFactor;m.blendAlpha=t*t
+};
 G.skinMat=(nb)=>{const NB=G.NBS.find(n=>n>=nb)??nb,own={uB:{value:Array.from({length:NB*3},()=>new T.Vector4())},uFlash:{value:new T.Vector4(1,1,1,0)},uRim:{value:V3(.25,.32,.36)},uDis:{value:0},uTone:{value:1},uTel:{value:0},uTelC:{value:V3(2.3,.42,.13)},uTelM:{value:0},uPeel:{value:0},uInk:{value:0},uRip:{value:0},uLit:{value:0},uNear:{value:0},uFace:{value:null},uFr:{value:new T.Vector4(1,1,0,0)}};
-  const m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:Object.assign(lightU(),U,own),lights:true,defines:{SKIN:1,NB,SWAY:1},side:T.DoubleSide});
-  const d=new T.ShaderMaterial({uniforms:own,defines:{NB},side:T.DoubleSide,vertexShader:`attribute vec3 aB; uniform vec4 uB[NB*3]; varying vec2 vZ; void main(){ int i=int(aB.x+.5),j=int(aB.y+.5); float w=aB.z; vec4 q=vec4(position,1.); vec4 a=mix(uB[i*3],uB[j*3],w),b=mix(uB[i*3+1],uB[j*3+1],w),c=mix(uB[i*3+2],uB[j*3+2],w); gl_Position=projectionMatrix*modelViewMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.); vZ=gl_Position.zw; }`,
+  // Skin alpha is at least 1 outside the giant sleeve cut. Share one program across both draw queues.
+  const m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:Object.assign(lightU(),U,own),lights:true,alphaToCoverage:true,defines:{SKIN:1,NB,SWAY:1},side:T.DoubleSide});
+  const d=new T.ShaderMaterial({uniforms:{...own,uN:U.uN},defines:{NB},side:T.DoubleSide,vertexShader:`attribute vec3 aB; uniform vec4 uB[NB*3]; varying vec2 vZ,vD; void main(){ int i=int(aB.x+.5),j=int(aB.y+.5); float w=aB.z; vec4 q=vec4(position,1.); vec4 a=mix(uB[i*3],uB[j*3],w),b=mix(uB[i*3+1],uB[j*3+1],w),c=mix(uB[i*3+2],uB[j*3+2],w); gl_Position=projectionMatrix*modelViewMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.); vZ=gl_Position.zw; vD=position.xy*.6+position.z*.4; }`,
     fragmentShader:`#include <packing>
-    varying vec2 vZ; void main(){ gl_FragColor=packDepthToRGBA(.5*vZ.x/vZ.y+.5); }`});
+    uniform sampler2D uN; uniform float uDis;
+    varying vec2 vZ,vD; void main(){
+      // Use the same holes in the skin and in its cast shadow.
+      if(uDis>0.&&texture2D(uN,vD).r<uDis*1.15-.05)discard;
+      gl_FragColor=packDepthToRGBA(.5*vZ.x/vZ.y+.5);
+    }`});
   return{m,d,own}};
 // drawn just before the player: shows as a flat ghost wherever something else is in front
 G.ghostMat=(own)=>new T.ShaderMaterial({uniforms:{...own,uFl:G.U.uFl||(G.U.uFl={value:0})},defines:{NB:own.uB.value.length/3},depthFunc:T.GreaterDepth,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.SrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,vertexShader:`attribute vec3 aB; uniform vec4 uB[NB*3]; varying float vH; void main(){ int i=int(aB.x+.5),j=int(aB.y+.5); float w=aB.z; vec4 q=vec4(position,1.); vec4 a=mix(uB[i*3],uB[j*3],w),b=mix(uB[i*3+1],uB[j*3+1],w),c=mix(uB[i*3+2],uB[j*3+2],w); vec4 p=viewMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.); vH=dot(b,q); p.xyz-=normalize(p.xyz)*.45; gl_Position=projectionMatrix*p; }`,fragmentShader:`uniform float uDis,uFl; varying float vH; void main(){ if(uDis>.1||vH<uFl) discard; gl_FragColor=vec4(.05,.075,.075,.5); }`});
@@ -467,42 +550,30 @@ function skinBounds(m){
   const s=m.boundingSphere||(m.boundingSphere=new T.Sphere());bb.getBoundingSphere(s);s.radius+=.11;m.frustumCulled=true;
 }
 
-// Trim only the ends of an indexed static chunk. The light and the eye have different frusta.
+// Only city geometry close to a sight line needs to be cut away. The rest can write depth early.
 function trimChunks(r){
-  const ranges=new WeakMap(),tmp=new T.Vector3(),step=512*3,draw=r.renderBufferDirect;
-  const view=new T.Frustum(),light=new T.Frustum(),vp=new T.Matrix4(),pad=new T.Vector3(.13,.01,.30);
-  function bounds(o,g,p,I){
-    const b=[],a=I.array;for(let i=0;i<a.length;i+=step){
-      const q=new T.Box3(),end=Math.min(i+step,a.length);
-      for(let j=i;j<end;j++)q.expandByPoint(tmp.fromBufferAttribute(p,a[j]));
-      b.push(q.expandByVector(pad).applyMatrix4(o.matrixWorld));
-    }
-    ranges.set(o,{p,I,pv:p.version,iv:I.version,m:o.matrixWorld.clone(),b});return b;
-  }
-  // Only geometry close to the two sight lines can be cut away. Other chunks can write depth early.
-  const solid=G.worldMat(),cut=new T.Box3(),target=new T.Vector3(),ball=new T.Sphere();solid.defines.SOLID=1;solid.alphaToCoverage=false;
-  let seen=false,lit=false;
+  const draw=r.renderBufferDirect,solid=G.worldMat(),cut=new T.Box3(),target=new T.Vector3();
+  solid.defines.SOLID=1;
   r.renderBufferDirect=function(c,s,g,m,o,k){
-    if((o.material!==G.wMat&&o.material!==G.cMat)||o.matrixAutoUpdate||k||!g.index||Math.abs(U.uWind.value)>1)return draw.call(r,c,s,g,m,o,k);
-    const eye=c===G.cam;if(!eye&&c!==G.sun.shadow.camera)return draw.call(r,c,s,g,m,o,k);
-    // City batches can supply their own ranges for the eye and the sun.
-    if(g.drawRange.start||g.drawRange.count!==Infinity){
-      if(eye&&m===G.wMat&&U.uAr.value.w<=.01&&g.boundingSphere){ball.copy(g.boundingSphere);ball.radius+=.33;if(U.uCut.value<=0||!cut.intersectsSphere(ball.applyMatrix4(o.matrixWorld)))m=solid}
+    if(!g.drawRange.count)return;
+    // A fading outline discards every sample above .1. The skin itself lasts
+    // until its noise threshold exceeds 1. Keep both depth and motion passes.
+    if(c===G.cam&&s===G.scene&&g.attributes.aB){
+      const d=m.uniforms?.uDis?.value;
+      if(d>.10001&&(o===G.P?.ghost||d>=.92&&m.defines?.SKIN&&m.fragmentShader===FS&&m.uniforms.uN===U.uN))return
+    }
+    if(!o.drawCity||o.matrixAutoUpdate||k||!g.index||Math.abs(U.uWind.value)>1||c!==G.cam&&c!==G.sun.shadow.camera)
       return draw.call(r,c,s,g,m,o,k);
-    }
-    const fr=eye?view:light;
-    if(eye?!seen:!lit){fr.setFromProjectionMatrix(vp.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));if(eye)seen=true;else lit=true}
-    const a=ranges.get(o),p=g.attributes.position,I=g.index,b=a&&a.p===p&&a.I===I&&a.pv===p.version&&a.iv===I.version&&a.m.equals(o.matrixWorld)?a.b:bounds(o,g,p,I);
-    let i=0,j=b.length-1;while(i<=j&&!fr.intersectsBox(b[i]))i++;if(i>j)return;while(j>i&&!fr.intersectsBox(b[j]))j--;
-    if(eye&&m===G.wMat&&U.uAr.value.w<=.01){
-      let h=i;if(U.uCut.value>0.)while(h<=j&&!cut.intersectsBox(b[h]))h++;if(U.uCut.value<=0||h>j)m=solid;
-    }
-    g.setDrawRange(i*step,(j+1-i)*step);try{draw.call(r,c,s,g,m,o,k)}finally{g.setDrawRange(0,Infinity)}
+    const plain=c===G.cam&&m===G.wMat;
+    return o.drawCity(r,c,s,m,draw,plain?solid:null,U.uCut.value>0?cut:null);
   };
   return ()=>{
-    seen=lit=false;const t=U.uTg.value;
+    const t=U.uTg.value,a=U.uAr.value;
+    cut.arena=a.w>.01?a:null;cut.dx=U.uCam.value.x-a.x;cut.dz=U.uCam.value.z-a.y;
     cut.makeEmpty().expandByPoint(U.uCam.value).expandByPoint(U.uPl.value);if(t.w>.1)cut.expandByPoint(target.copy(t));
-    cut.expandByScalar(Math.max(2.41,t.w*1.15+.01));cut.min.y=Math.max(cut.min.y,U.uPl.value.y+U.uLow.value-.01);
+    cut.expandByScalar(Math.max(2.41,t.w*1.15+.01));
+    // Keep low slopes in the arena test too. A sample near a steep edge can interpolate above it.
+    cut.min.y=cut.arena?-Infinity:Math.max(cut.min.y,U.uPl.value.y+U.uLow.value-.01);
   };
 }
 
@@ -527,9 +598,31 @@ G.initGfx=function(canvas){
   // fog sea surface
   G.initWater(sc);
   // post
-  const gl=r.getContext();const hf=!!(gl.getExtension('EXT_color_buffer_half_float')||gl.getExtension('EXT_color_buffer_float'));G.hdr=hf;
-  const mk=(w,h,o={})=>new T.WebGLRenderTarget(w,h,Object.assign({type:hf?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false},o));
-  const rt=G.rt={main:mk(4,4,{depthBuffer:true,samples:4,depthTexture:new T.DepthTexture(4,4,T.UnsignedIntType)}),b:[]};for(let i=0;i<5;i++)rt.b.push(mk(4,4));
+  const gl=r.getContext();
+  G.hdr=!!(gl.getExtension('EXT_color_buffer_half_float')||gl.getExtension('EXT_color_buffer_float'));
+  const mk=(w,h,o={})=>new T.WebGLRenderTarget(w,h,Object.assign({type:G.hdr?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false},o));
+  // An extension alone does not promise a complete framebuffer for this format and sample count.
+  const complete=t=>{
+    let ok=false;
+    try{r.setRenderTarget(t);ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE}
+    catch(e){}finally{r.setRenderTarget(null)}
+    while(gl.getError()!==gl.NO_ERROR)ok=false;
+    if(!ok)t.dispose();return ok};
+  const counts=f=>gl.getInternalformatParameter(gl.RENDERBUFFER,f,gl.SAMPLES)||[];
+  const depth=counts(gl.DEPTH_COMPONENT24),rt=G.rt={main:null,b:[]};
+  for(;;){
+    const first=mk(4,4);
+    if(complete(first)){
+      const color=counts(G.hdr?gl.RGBA16F:gl.RGBA8);
+      for(const n of [4,2,0]){
+        if(n&&(!color.includes(n)||!depth.includes(n)))continue;
+        const t=mk(8,8,{depthBuffer:true,samples:n,depthTexture:new T.DepthTexture(8,8,T.UnsignedIntType)});
+        if(complete(t)){rt.main=t;break}}
+      if(rt.main){rt.b.push(first);break}
+      first.dispose()}
+    if(!G.hdr)throw Error('No complete colour target');
+    G.hdr=false}
+  for(let i=1;i<5;i++)rt.b.push(mk(4,4));
   const qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(new T.PlaneGeometry(2,2));q.frustumCulled=false;qs.add(q);
   const vs='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';const pm=(fs,u)=>new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,uniforms:u,depthTest:false,depthWrite:false});
   const down=pm(`varying vec2 v;uniform sampler2D t;uniform vec2 px;uniform float th;vec3 f(vec2 o){vec3 c=min(max(vec3(0.),texture2D(t,v+o*px).rgb),vec3(12.));/* max first: it also drops a colour that is not a number */ float l=max(c.r,max(c.g,c.b));return th>0.?c*smoothstep(th,th+.9,l):c;}void main(){gl_FragColor=vec4((f(vec2(-1.,-1.))+f(vec2(1.,-1.))+f(vec2(-1.,1.))+f(vec2(1.,1.))+f(vec2(0.))*2.)/6.,1.);}`,{t:{value:null},px:{value:new T.Vector2()},th:{value:0}});
@@ -539,7 +632,7 @@ G.initGfx=function(canvas){
     vec2 x=(b-1.+(2.-f)/w)*px,y=(b+1.+f/h)*px;
     vec3 c=w.y*(w.x*texture2D(t,x).rgb+h.x*texture2D(t,vec2(y.x,x.y)).rgb)+h.y*(w.x*texture2D(t,vec2(x.x,y.y)).rgb+h.x*texture2D(t,y).rgb);
     gl_FragColor=vec4(c/16.*k,1.);}`,{t:{value:null},px:{value:new T.Vector2()},k:{value:1}});up.blending=T.AdditiveBlending;up.transparent=true;
-  const fu={t:{value:null},b:{value:null},px:{value:new T.Vector2()},ln:{value:1},uT:U.uT,desat:{value:.06},hurt:{value:0},fade:{value:0},fadeC:{value:V3()},asp:{value:1},ab:{value:0},tintS:{value:V3(.93,1,1.08)},tintH:{value:V3(1.03,1,.95)},i:{value:null},ip:{value:new T.Vector2()},sh:{value:0}};
+  const fu={t:{value:null},b:{value:null},px:{value:new T.Vector2()},ln:{value:1},uT:U.uT,desat:{value:.06},hurt:{value:0},fade:{value:0},fadeC:{value:V3()},asp:{value:1},ab:{value:0},tintS:{value:V3(.93,1,1.08)},tintH:{value:V3(1.03,1,.95)},i:{value:null},ip:{value:new T.Vector2()},sh:{value:0},stride:{value:0}};
   // lines, bloom and grade, at the size the scene is drawn
   const fin=G.fin=pm(`varying vec2 v;uniform sampler2D t,b;uniform vec2 px;uniform float desat,asp,ab,ln;uniform vec3 tintS,tintH;
   vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
@@ -560,20 +653,110 @@ G.initGfx=function(canvas){
   col=pow(max(col,0.),vec3(1./2.2)); col=mix(col,col*col*(3.-2.*col),.32);
   /* a wall that has been made see-through is marked: two things lie in that spot, each going its own way */ gl_FragColor=vec4(col,step(.97,mid.a));}`,fu);
   // last step, at the size of the canvas: a little sharpening held back where it would ring, the flash of a blow, grain, fades
-  const out=pm(`varying vec2 v;uniform sampler2D i;uniform vec2 ip;uniform float uT,hurt,fade,sh;uniform vec3 fadeC;void main(){vec4 c0=texture2D(i,v);vec3 col=c0.rgb;
+  const out=pm(`varying vec2 v;uniform sampler2D i;uniform vec2 ip;uniform float uT,hurt,fade,sh,stride;uniform vec3 fadeC;void main(){vec4 c0=texture2D(i,v);vec3 col=c0.rgb;
   if(sh>0.){float fr=mod(floor(c0.a*3.+.5),2.); /* a spot with no past yet is not worth sharpening */vec3 a=texture2D(i,v-vec2(ip.x,0.)).rgb,b=texture2D(i,v+vec2(ip.x,0.)).rgb,c=texture2D(i,v-vec2(0.,ip.y)).rgb,d=texture2D(i,v+vec2(0.,ip.y)).rgb;float lo=min(col.g,min(min(a.g,b.g),min(c.g,d.g))),hi=max(col.g,max(max(a.g,b.g),max(c.g,d.g)));float w=-sqrt(clamp(min(lo,1.-hi)/max(hi,1e-3),0.,1.))*sh*.2*(1.-fr);
     // Filter along moving edges. Keep the sharpener from amplifying isolated peaks.
     if(c0.a>.5){
       vec2 g=vec2(b.g-a.g,d.g-c.g),t=vec2(g.y,-g.x)*ip/max(.001,max(abs(g.x),abs(g.y)));
-      vec3 x=(textureLod(i,v+t,0.).rgb+textureLod(i,v-t,0.).rgb)*.5;
+      vec3 left=textureLod(i,v+t,0.).rgb,right=textureLod(i,v-t,0.).rgb,x=(left+right)*.5;
       float l=length(g);col=mix(col,x,.4*smoothstep(.035,.10,l));
-      w*=1.-.5*smoothstep(.45,1.1,(4.*col.g-a.g-b.g-c.g-d.g)/(l+.005));
+      // A fine line has a bright neighbour. A single glint that slides along a lock of hair does not.
+      float peak=col.g-max(max(a.g,b.g),max(c.g,d.g));
+      float glint=smoothstep(0.,.07,peak)*smoothstep(.022,.09,col.r-col.b);
+      col*=1.-.82*glint*max(0.,peak)/max(col.g,.001);
+      // A pair of warm pixels can still flash as the sharpener catches it.
+      // A line continues on both sides along an axis or the tangent.
+      if(stride>0.){
+        float through=max(max(min(a.g,b.g),min(c.g,d.g)),min(left.g,right.g));
+        float crest=col.g-.25*(a.g+b.g+c.g+d.g);
+        float fleck=stride*(1.-fr)*smoothstep(.024,.09,col.g-through)*smoothstep(.018,.085,crest)
+          *smoothstep(.050,.145,col.r-col.b)*smoothstep(.012,.07,col.g-col.b)*(1.-smoothstep(.58,.85,col.g));
+        col*=1.-fleck*min(.052,.46*crest)/max(.001,col.g);
+        w*=1.-fleck;
+      }
+      w*=(1.-glint)*(1.-.5*smoothstep(.45,1.1,(4.*col.g-a.g-b.g-c.g-d.g)/(l+.005)));
     }
     col=clamp((col+(a+b+c+d)*w)/(1.+4.*w),0.,1.);}
   float l=dot(col,vec3(.299,.587,.114));col=mix(col,vec3(.42,.06,.05)*(.4+l),hurt*smoothstep(.28,.8,length(v-.5)*1.25));uvec2 k=uvec2(gl_FragCoord.xy)+uint(fract(uT)*61.)*uvec2(971u,383u);k=k*1664525u+1013904223u;k.x+=k.y*1664525u;k.y+=k.x*1664525u;k^=k>>16u;k.x+=k.y*1664525u;float g=float((k.x>>16u)&65535u)/65535.;col+=(g-.5)*.026;
   gl_FragColor=vec4(mix(col,fadeC,fade),1.);}`,fu);
   const pass=(m,to)=>{q.material=m;r.setRenderTarget(to);r.render(qs,qc)};
-  if(G.initTaa)G.initTaa(r,rt,pass,pm);const taa=G.taa;
+  if(G.initTaa)G.initTaa(r,rt,pass,pm,complete);const taa=G.taa;
+  // Shade the small patch between a boot and the surface we actually saw, after
+  // resolving depth. Preserve the alpha bit that tells temporal AA about a wall.
+  const contact=(()=>{
+    const N=8,feet=new T.InstancedBufferGeometry(),box=new T.BoxGeometry(2,2,2);
+    feet.setIndex(box.index);feet.setAttribute('position',box.attributes.position);
+    const slots=()=>({value:Array.from({length:N},()=>new T.Vector4())});
+    const u={heel:slots(),toe:slots(),inv:{value:new T.Matrix4()},land:{value:null}};
+    const mat=new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,side:T.BackSide,
+      transparent:true,blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.OneMinusSrcAlphaFactor,
+      blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
+      vertexShader:`uniform vec4 heel[${N}],toe[${N}];flat varying vec4 begin,end;
+      void main(){
+        vec4 a=heel[gl_InstanceID],b=toe[gl_InstanceID];
+        vec3 p=(a.xyz+b.xyz)*.5-vec3(0.,.077,0.)*a.w;
+        p+=position*(.5*abs(a.xyz-b.xyz)+vec3(.235,.18,.235)*a.w);
+        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+        begin=vec4(a.xyz-cameraPosition,a.w);end=vec4(b.xyz-a.xyz,b.w);
+      }`,fragmentShader:`uniform highp sampler2D land;uniform mat4 inv;flat varying vec4 begin,end;
+      void main(){
+        float z=texelFetch(land,ivec2(gl_FragCoord.xy),0).r;
+        vec2 v=gl_FragCoord.xy/vec2(textureSize(land,0));
+        vec4 h=inv*vec4(v*2.-1.,z*2.-1.,1.);
+        vec3 p=h.xyz/h.w-begin.xyz,n=cross(dFdx(p),dFdy(p));
+        float floorN=smoothstep(.28,.84,n.y*inversesqrt(dot(n,n)+1e-16));
+        float f=clamp(dot(p.xz,end.xz)/max(1e-5,dot(end.xz,end.xz)),0.,1.);
+        vec3 q=(p-f*end.xyz)/begin.w;
+        float gap=smoothstep(-.075,-.005,-q.y)*(1.-smoothstep(.018,.192,-q.y));
+        float t=dot(q.xz,q.xz),core=max(0.,1.-t*74.),rim=max(0.,1.-t*21.);
+        gl_FragColor=vec4(0.,0.,0.,end.w*floorN*gap*(.30*core*core+.115*rim*rim));
+      }`});
+    const shadow=new T.Mesh(feet,mat),scene=new T.Scene(),fr=new T.Frustum(),sphere=new T.Sphere(),vp=new T.Matrix4();
+    shadow.frustumCulled=false;scene.add(shadow);feet.instanceCount=1;
+    // The regular effect batch has a sun and MSAA. This draw has neither, so
+    // prepare its actual program and blend state on the resolved ink target.
+    G.hook('warm',()=>{
+      if(!taa.ok||!rt.main.depthTexture)return;
+      G.later(()=>{
+        const prev=r.getRenderTarget();
+        u.land.value=rt.main.depthTexture;
+        try{r.setRenderTarget(rt.ink);r.render(scene,G.cam)}
+        finally{r.setRenderTarget(prev);u.land.value=null}
+      })
+    },'*');
+    const front=V3(),back=V3();
+    // The plain preset deliberately skips the depth resolve.
+    return ()=>{
+      const cast=G.mode==='select',cam=G.cam;
+      if(!taa.on||!rt.main.depthTexture||!cast&&!G.P)return;
+      let n=0;
+      for(const a of G.actors){
+        const rig=a.rig;
+        if(!a.mesh.visible||!rig.hm?.H||!a.isP&&!a.boss&&!cast||rig.ride||rig.wx==null||a.state==='blink'||a.gone)continue;
+        const s=rig.s,k=clamp(rig.hm.H/1.76,.8,1.35),size=k*s;
+        const d=cam.position.distanceToSquared(sphere.center.set(a.x,a.y,a.z))/(size*size);
+        const vis=(a.walkThru?1:1-smooth(0,.23,a.air||0))*(1-smooth(49,144,d))*(1-smooth(.03,.88,a.own.uDis.value))*smooth(-.19,.08,a.y-U.uFogY.value);
+        if(!vis||G.canal?.visible&&G.city==='que'&&a.y< -5.8)continue;
+        if(!n)fr.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+        for(let b=11;b<=14;b+=3){
+          const q=rig.q[b],down=1-smooth(.23,.56,q.x*q.x+q.z*q.z);
+          if(!down)continue;
+          rig.world(b,0,-rig.d.ank,-.023*k,back);rig.world(b,0,-rig.d.ank,.147*k,front);
+          if(Math.min(back.y,front.y)-a.y>size*.21&&a.fl?.t!=='s')continue;
+          sphere.center.copy(front).lerp(back,.5);sphere.radius=.49*size;
+          if(!fr.intersectsSphere(sphere))continue;
+          u.heel.value[n].set(back.x,back.y,back.z,size);
+          u.toe.value[n++].set(front.x,front.y,front.z,vis*down)
+        }
+        if(n>N-2)break
+      }
+      if(!n)return;
+      u.inv.value.copy(taa.u.iVP.value);
+      const clear=r.autoClear;
+      feet.instanceCount=n;u.land.value=rt.main.depthTexture;r.autoClear=false;
+      try{r.render(scene,cam)}finally{r.autoClear=clear;u.land.value=null}
+    }
+  })();
   // dpr: size the scene is drawn at; full: size of the canvas, reached by gathering frames
   G.setSize=function(w,h,dpr,full){const W=w*dpr|0,H=h*dpr|0;if(!taa.on||!full||full<dpr)full=dpr;if(r.domElement.width!==(w*full|0)||r.domElement.height!==(h*full|0))r.setSize(w*full|0,h*full|0,false);rt.main.setSize(W,H);taa.size(W,H,w*full|0,h*full|0);let a=W,b=H;for(const x of rt.b){a=Math.max(2,a>>1);b=Math.max(2,b>>1);x.setSize(a,b)}G.cam.aspect=w/h;fin.uniforms.asp.value=w/h;G.W=W;G.H=H};
   const H0=()=>rt.main.height;
@@ -601,7 +784,9 @@ G.initGfx=function(canvas){
     startCull();shadowTarget();if(!G.cityCulling||!G.fitSkins)sc.traverseVisible(skinBounds);taa.begin(G.cam);r.setRenderTarget(rt.main);r.render(sc,G.cam);releaseMS();taa.end(G.cam);const au=r.shadowMap.autoUpdate;r.shadowMap.autoUpdate=false;
     let src=rt.main;rt.b.forEach((x,i)=>{down.uniforms.t.value=src.texture;down.uniforms.px.value.set(1/src.width,1/src.height);down.uniforms.th.value=i?0:.95;pass(down,x);src=x});
     r.autoClear=false;for(let i=4;i>0;i--){up.uniforms.t.value=rt.b[i].texture;up.uniforms.px.value.set(1/rt.b[i].width,1/rt.b[i].height);up.uniforms.k.value=.8;pass(up,rt.b[i-1])}r.autoClear=true;
-    fin.uniforms.t.value=rt.main.texture;fin.uniforms.px.value.set(Math.max(1,H0()/1500)/rt.main.width,Math.max(1,H0()/1500)/rt.main.height);fin.uniforms.b.value=rt.b[0].texture;pass(fin,rt.ink);const pic=taa.go();fu.i.value=pic;fu.ip.value.set(1/pic.image.width,1/pic.image.height);fu.sh.value=taa.on?taa.sharp:0;pass(out,null);r.shadowMap.autoUpdate=au;
+    fin.uniforms.t.value=rt.main.texture;fin.uniforms.px.value.set(Math.max(1,H0()/1500)/rt.main.width,Math.max(1,H0()/1500)/rt.main.height);fin.uniforms.b.value=rt.b[0].texture;pass(fin,rt.ink);contact();const pic=taa.go();fu.i.value=pic;fu.ip.value.set(1/pic.image.width,1/pic.image.height);fu.sh.value=taa.on?taa.sharp:0;
+    fu.stride.value=G.mode==='game'&&G.P?.state==='free'&&!G.talking&&!G.cine()?smooth(.5,3,G.P.mvd||0):0;
+    pass(out,null);r.shadowMap.autoUpdate=au;
   };
 };
 }

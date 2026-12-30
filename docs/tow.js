@@ -30,7 +30,7 @@ class Tow{
 const all=new Set(),tick0=G.combatTick;G.combatTick=dt=>{tick0(dt);for(const r of all){if(r.a.gone&&!r.a.rig||!G.actors.includes(r.a)){r.drop();all.delete(r);continue}r.tick(dt)}};
 // what burns before the blow: the hand with the rope, the board on the back
 const lit=m=>{const t='vTl=uTelM>7.?';if(m.vertexShader.includes(t)&&!m.vertexShader.includes('>12.5')){m.vertexShader=m.vertexShader.replace(t,'vTl=uTelM>12.5?(i0==1?.17:0.):uTelM>11.5?(i0==5?.8:i0==4?.4:0.):uTelM>7.?');m.needsUpdate=true}};
-G.hook('warm',w=>w.skin('qian',lit),'*');
+G.hook('warm',w=>w.road('qian',lit),'*');
 // ---------- 纤夫
 MO.qian={...MO.husk,L:[...MO.husk.L,mv('c',1.0,.5,.85,0,0,0,{far:8.6,rope:1,nm:'甩纤',tp:'绳圈在头顶越转越快就是要甩出来。往旁边躲，它拐不了弯'}),mv('o',.62,.15,1.25,26,36,2.3,{lun:.5,nm:'拖回来',tp:'被拖到他面前就是这一下。落地马上往旁边滚'})]};
 G.MINDS.qian=class extends G.MonBrain{

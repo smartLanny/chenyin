@@ -80,6 +80,6 @@ G.Robe=class{
     if(this.thr!==0)for(let i=0;i<6;i++)if(this.held[i]>0){const s=[-1,1,-.7,.7,-.24,.24][i];V.set(s*POLE,-.1*s*s+.1,0).applyQuaternion(this.q).add(this.c);G.thr(V.x,V.y,V.z,lerp(V.x,this.cx0??this.x,.5)+(i%3-1)*1.1,this.fy+26,lerp(V.z,this.cz0??this.z,.5)-1.5,.95*this.held[i],0,SILK,.02)}}
   kick(x,y,z,dx,dy,dz,r){for(const q of this.all)q.kick(x,y,z,dx,dy,dz,r)}
   hot(i,k){this.all[i].u.uHot.value=k}
-  remove(){G.scene.remove(this.mesh);for(const q of[...this.all,this.pall])q.free()}
+  remove(){G.scene.remove(this.mesh);this.mesh.material.dispose();for(const q of[...this.all,this.pall])q.free()}
 };
 }

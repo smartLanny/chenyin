@@ -62,7 +62,7 @@ function build({k,R,F,AREAS,terr}){
       const L=[];if(s>1)continue;for(const i of[0,2,3.4,4.3,5]){const p=pt(s,1,i/5);L.push([p[0],p[1]+.05,p[2]])}const E=L[4],G1=L[3],vx=(E[0]-G1[0])*.7,vz=(E[2]-G1[2])*.7;{for(const m of[1,-1]){const Q=L.map(p=>[p[0]*m,p[1],p[2]]);Q.push([(E[0]+vx)*m,E[1]+.34,E[2]+vz]);k.tube(Q,.095,4,c,5,{rf:t=>t>.85?.7:1})}}}
     if(rx>.2||rz>.2)k.tube([[-rx-.12,rise+.2,-rz],[-rx*.6,rise+.07,-rz*.6],[0,rise+.04,0],[rx*.6,rise+.07,rz*.6],[rx+.12,rise+.2,rz]],.12,6,c,5);
     k.sub=s0;if(vox)k.vbox(0,-.1,0,w+.8,rise*.7,d+.8)});
-  const lantern=(x,y,z,s=1,i=1.1,r=7)=>{k.lathe(x,y,z,[[.07*s,0],[.17*s,.05*s],[.2*s,.2*s],[.17*s,.36*s],[.07*s,.41*s]],10,0xd98a45,8,{cap:false,j:0});for(const h of[-.02,.39])k.lathe(x,y+h*s,z,[[.085*s,0],[.085*s,.05*s]],8,INK,4,{j:0});k.lamp(x,y+.2*s,z,0xffc070,i,r)};
+  const lantern=(x,y,z,s=1,i=1.1,r=7)=>{k.paperLamp(x,y,z,0xd98a45,s);k.lamp(x,y+.2*s,z,0xffc070,i,r)};
   // a lantern on a pole that leans over the edge
   const lamp=(x,y,z,a=0,h=2.6)=>{const c=Math.cos(a),s=Math.sin(a);k.lathe(x,y-.03,z,[[.2,0],[.2,.1],[.1,.14]],8,STONE,1);k.tube([[x,y,z],[x-c*.05,y+h*.7,z-s*.05],[x+c*.2,y+h,z+s*.2],[x+c*.62,y+h+.04,z+s*.62]],.05,6,OLD,4,{rf:t=>1.1-.45*t});k.tube([[x+c*.6,y+h,z+s*.6],[x+c*.6,y+h-.22,z+s*.6]],.012,4,INK,4);lantern(x+c*.6,y+h-.64,z+s*.6);G.addOb(x,y,z,.2,h)};
   // a strip of paper on a sliver of bamboo: torn into tails at the foot, browned by the damp, a few words brushed down the middle of it

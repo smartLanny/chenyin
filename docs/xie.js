@@ -51,7 +51,7 @@ const stick=s=>{let q=PG[0];for(const o of PG)if(o.t<q.t)q=o;const y=G.ground(s.
   for(const c of CO){c.m=add(box(c.i));c.ob=[-.85,0,.85].map(d=>{const o=G.addOb(c.x+d,FY,c.z,3.4,1.5);o.r=-9;o.d=d;return o});c.l=add(kit(k=>k.tube([[0,0,0],[0,0,.5],[0,0,1]],.026,4,0xa89a78,4)))}
   for(const q of PG)q.m=add(peg,0);D.fly=Array.from({length:8},()=>add(peg,0));D.rope=add(kit(k=>k.tube([[0,0,0],[0,0,.5],[0,0,1]],.030,5,0xa89a78,4)),0);
   // while the walls are taken away for the lens: the rock they were cut from, dark. the hill, the well and the river are left out of the picture then (see below)
-  {const g=kit(k=>{k.lathe(C.x,0,C.z,[[24,44],[24,FY+9],[22.6,FY+4],[19.4,FY+1.1],[15,FY-.05],[7.5,FY-.16]],40,0x0b0d12,4,{cap:false,j:0});k.lathe(C.x,0,C.z,[[34,FY+14],[.01,FY+14]],24,0x0b0d12,4,{cap:false,j:0})/* no moon through the roof */}),m=G.worldMat();m.defines={...m.defines,SOLID:1};m.alphaToCoverage=false;D.hull=new T.Mesh(g,m);D.hull.visible=false;D.hull.frustumCulled=false;D.hull.castShadow=true;sc.add(D.hull);
+  {const g=kit(k=>{k.lathe(C.x,0,C.z,[[24,44],[24,FY+9],[22.6,FY+4],[19.4,FY+1.1],[15,FY-.05],[7.5,FY-.16]],40,0x0b0d12,4,{cap:false,j:0});k.lathe(C.x,0,C.z,[[34,FY+14],[.01,FY+14]],24,0x0b0d12,4,{cap:false,j:0})/* no moon through the roof */}),m=G.worldMat();m.defines={...m.defines,SOLID:1};D.hull=new T.Mesh(g,m);D.hull.visible=false;D.hull.frustumCulled=false;D.hull.castShadow=true;sc.add(D.hull);
    // and at other times, when the lens is pressed into the wall behind somebody: more rock, a little further out
    const[Q0,F0]=D.crust(),s=kit(k=>{const q=k.col(0x0b0d12,0),v=i=>[Q0[i*3],Q0[i*3+1],Q0[i*3+2]];for(let i=0;i<F0.length;i+=4){const f=[0,1,2,3].map(e=>v(F0[i+e]));k.quad(...f,q,4);k.quad(...f.reverse(),q,4)/* the outside of it, for the moon */}
      // and round the hole, so that nobody sees the back of the pier
@@ -70,7 +70,7 @@ const swing=(dt,a,p)=>{const n=Math.max(1,Math.ceil(dt/.012)),h=dt/n;for(const c
   if(av>4&&y<FY+1.5&&RD()<dt*60)G.spark(c.x+(RD()-.5)*2.4,FY+.1+RD()*.5,z,0,.3,v*.3,.6,.16,[.40,.34,.27],1,{a:.5,dr:2});
   if(av>2.2)for(const o of G.actors){if(o.dead||o.gone||c.hit.has(o)||o.state==='leap'||o.sj&&o.air>.2)continue;if(c.rd&&o===a||Math.abs(o.x-c.x)>HALF+o.r*.7+(c.rd?.35:0)||Math.abs(o.z-z)>.52+o.r||y>o.y+1.62*(o.s||1)||y+.75<o.y)continue;c.hit.add(o);const s=Math.sign(v);
     if(o===a){if(o.hitT0>G.time||o.state==='broken'||o.state==='ride')continue;/* what he has hung up, he can be hit with */o.hitT0=G.time+5;if(p)o.hurt(26+av*3,0,p,0,s,{shock:1,quiet:1});if(o.dead)continue;o.po+=o.poM*(c.by===p?.46:.34);o.poT=5;o.kz=s*4.5;o.ai.q.length=0;o.sj=null;o.air=0;o.trail.on=false;G.sfx&&G.sfx.boom(o,3);G.shakeAt(o,.5);G.dust(o.x,FY,o.z,12,3,1);G.ui.word('撞上了自己挂的棺材');if(o.po>=o.poM)o.crack(0,s);else{o.state='reel';o.t=0;o.mv=null;o.ai.cd=.9}c.w*=.45}
-    else if(o.isP&&a&&!a.dead){/* once he is down they only swing */a.lm=MV.xie.L[c.rd?RIDE:CUT];if(a.land(o,(c.rd?17:13)+av*2.1,av>5?58:34,0,s,null,{shock:1})===1)c.w*=.7}}
+    else if(o.isP&&a&&!a.dead){/* once he is down they only swing */a.lm=MV.xie.L[c.rd?RIDE:CUT];if(a.land(o,(c.rd?17:13)+av*2.1,av>5?58:34,0,s,null,{shock:1,gd:c.rd?2:undefined})===1)c.w*=.7}}
  }};
 // where they are drawn, and where one that hangs still is in the way
 const show=dt=>{for(const c of CO){if(!c.m)continue;const j=c.st===0&&c.sh>0?Math.sin(G.time*46)*.006:c.k2>0?Math.sin(G.time*60)*.009*Math.min(1,c.k2*3):0;if(c.k2>0)c.k2-=dt;c.m.position.set(c.x+j*2,PV,c.z);c.m.rotation.x=-(c.th+j);const low=(c.st===2||c.st===1&&Math.abs(c.w*LEN)<1.1)&&Math.abs(c.th)<.34,z=cz(c);if(c.ob)for(const o of c.ob){o.x=c.x+o.d;o.z=z;o.r=low?.46:-9}
@@ -104,7 +104,7 @@ class Xie{
     // a box in the way of the mallet goes where the mallet was going
     if([HEW,BACK,STAKE,RAM,H1,H2,H3,TURN].includes(i))for(const c of CO)if(c.st===2||c.st===1&&Math.abs(c.w*LEN)<2){const dx=c.x-a.x,dz=cz(c)-a.z;if(Math.abs(dx)<HALF+2.1&&Math.abs(dz)<2.9&&(i===TURN||Math.abs(angDiff(a.yaw,Math.atan2(dx,dz)))<1.4)){shove(c,(Math.cos(a.aim)>=0?1:-1)*1.35,a);G.dust(c.x,cy(c)+.5,cz(c),8,2,.8)}}}
   // ---- he steps on one of his own boxes and lets go. there and back, and he is down again
-  mount(c){const a=this.a;this.rd={c,ph:0,n:0,x:a.x,y:a.y,z:a.z,un:0,w:0};c.sh=1.1;c.rd=this;a.state='ride';a.t=0;a.mv=null;a.sj=null;a.lm=a.M.L[RIDE];a.trail.on=false;a.vx=a.vz=0;lane(c,1.5);G.sfx&&G.sfx.wind&&G.sfx.wind(a,a.M.L[RIDE])}
+  mount(c){const a=this.a;this.rd={c,ph:0,n:0,x:a.x,y:a.y,z:a.z,un:0,w:0};c.sh=1.1;c.rd=this;a.state='ride';a.t=0;a.mv=null;a.sj=null;a.lm=a.M.L[RIDE];a.trail.on=false;a.vx=a.vz=0;lane(c,1.5);G.sfx&&G.sfx.wind&&G.sfx.wind(a,a.M.L[RIDE]);a.rig.world(1,0,.2,.1,V1);a.glint(V1,a.M.L[RIDE],1.4);G.sfx&&G.sfx.tele(a,2)}
   sit(){const a=this.a,q=this.rd;if(!q)return null;if(q.ph===0)return a.t<.42?[GRAB,8]:[HANG,13];if(q.ph===2)return[HANG,12];const c=q.c,v=c.w*Math.cos(a.yaw),p=G.P,s=p&&(p.x-a.x)*Math.cos(a.yaw)<0?-1:1;return Math.abs(c.th)<.52&&Math.abs(c.w)>.5?(c.th*Math.sign(c.w)<-.12?[RD0(s),13]:[RD1(s),30]):[RD0(s),6]}
   ride(dt){const a=this.a,q=this.rd;if(!q){a.state='free';return}const c=q.c,p=G.P,top=cy(c)+.60;const put=(x,y,z)=>{const dx=x-a.x,dz=z-a.z;a.x=x;a.y=y;a.z=z;for(const f of a.rig.f||[]){if(f.x!=null){f.x+=dx;f.z+=dz}if(f.wx!=null){f.wx+=dx;f.wz+=dz}}};
     a.mx=a.mz=0;a.vx=a.vz=0;
@@ -158,6 +158,11 @@ if(G.VIC)G.VIC.xie={open:t=>[mix(Math.sin(t*3.2)*.5+.5,{c:[.05,0,0],h:[0,-.02,0]
  on(x,a,i,fin){x.rig.world(1,0,.2,.2,V1);const n=fin?34:9;for(let q=0;q<n;q++){const h=RD()*TAU,v=1.4+RD()*(fin?4.2:2.2);G.spark(V1.x+(RD()-.5)*.5,V1.y+(RD()-.5)*.8,V1.z+(RD()-.5)*.5,Math.sin(h)*v,1.2+RD()*3,Math.cos(h)*v,.8+RD()*.6,.08+RD()*(fin?.18:.1),q%4?[.62,.48,.32]:[.80,.76,.66],1,{g:11,a:.95,dr:.8,fl:x.y+.03})}G.dust(x.x,x.y,x.z,fin?14:4,2.4,1);if(fin)G.shakeAt(x,.35)}};
 // ------------------------------------------------------------------ the fight. it is on no map, and nobody counts it
 const won=M=>!!M.R.boss.xie;
+// Only the night of fights closes the passage to the lift. The story still lets you walk out.
+const veil={b:'xie',x:-.5,y:FY,z:5.8,a:0,w:2.8,r:1};
+G.CITIES.xuan.winds.push(veil);
+// The shared path graph is built before the next fight is known.
+G.hook('props',()=>{G.windOn(veil,false);veil.k=0;veil.m.visible=false},'xuan');
 G.BOSSES.xie={id:'xie',city:'xuan',ord:-.5,k:'xie',dK:1,x:.3,y:FY,z:-10.9,yaw:PI,c:[0,C.z],in:[0,FY,3.2,PI],back:[-.6,FY,7.6],line:'他挂上去的，他又一根一根割断了',word:'棺材里有人在敲',down:'轮到他挂上去了',rem:[0,FY,C.z],open:1,lazy:1,hide:1,sr:7.1,qr:15,view:'den',cut:[0,C.z,8.7,0,1],due:(M,p)=>!M.rush&&(D.in(p)||LF.ph===2/* from the coffin one sees him at it, small, at the end of the way in */)};
 Object.assign(G.ITEMS,{wuzixie:{id:'wuzixie',slot:'ring',n:'无字楔',w:1,wg:.5,d:'一口棺材一根楔，楔上写名字。这根他留给自己，没写。敌人被打跪以后，要多跪一半的时间'}});
 Object.assign(G.ICOND||{},{wuzixie:[['f','#a07f58','M19 13H45L35 58H30Z'],['f','#7c6350','M34 13H45L35 58H33Z'],['f','#5a4030','M16 7H48V15H16Z'],['f','#cfc7b4','M26 20H37L35.500 35H28.500Z'],['s','#a89a78',3.4,'M22 41C28 45 37 45 42 41M23 46C29 50 36 50 40 46'],['k',1.3,'M24 20L28 38M41 20L36 40'],['g',1.4,'M19 10H40']]});
@@ -165,7 +170,10 @@ Object.assign(G.ICOND||{},{wuzixie:[['f','#a07f58','M19 13H45L35 58H30Z'],['f','
  G.Actor.prototype.crack=function(...o){const r=c0.apply(this,o),p=G.P;if(this.mon&&this.state==='broken'&&this.t===0&&p&&p.b.wg)this.brk*=1+p.b.wg;return r}}
 G.CAST.xuan.loot.push({k:'x_xie',it:'wuzixie',x:3.1,y:FY,z:-10.2,b:'xie'});
 // ------------------------------------------------------------------ what is drawn at all. the room is under the hill: from out there nobody sees it, but for the hole. and while the lens looks in through the rock, nobody sees what is out there
-let ch=[];const seen=M=>{const p=M&&M.p,c=G.cam.position;if(!ch.length||ch[0].parent!==G.scene/* another city has stood here since */){ch=G.scene.children.filter(m=>m.isMesh&&!m.matrixAutoUpdate&&(m.material===G.wMat||m.material===G.cMat))}
+// Disposed meshes still hold the hillside's vertex buffers. Release the list when the other city goes up.
+let ch=[];
+G.hook('props',sc=>{ch=G.city==='xuan'?sc.children.filter(m=>m.isMesh&&!m.matrixAutoUpdate&&(m.material===G.wMat||m.material===G.cMat)):[]},'*');
+const seen=M=>{const p=M&&M.p,c=G.cam.position;
   const inn=!!p&&D.in(p),lin=c.z<21&&c.y<10.5&&D.air(c.x,c.y,c.z,1)<1/* somebody has just left, and the lens has not */,off=inn||lin,cut=inn&&(G.U.uAr.value.w>.01||!!M.fight&&!!M.boss&&M.boss.id==='xie'),on=inn||!p||c.z>20.5&&c.z<76&&Math.abs(c.x)<24&&c.y<24||lin,mv=inn||on&&LF.ph>0/* from the ground one sees the hole, and not what hangs behind it */;D.hull.visible=cut;D.shell.visible=off&&!cut;for(const m of ch){const y=m.userData.layered;m.visible=y==='den'?on:y==='hill'?!off:!cut;if(y==='den')m.castShadow=inn}if(!mv){for(const c of CO){c.m.visible=c.l.visible=false}for(const m of[D.own,D.lid,D.ownR,D.rope,...D.fly])m.visible=false;for(const q of PG)q.m.visible=false}else{for(const c of CO)c.m.visible=true;D.own.visible=D.lid.visible=true}};
 // ------------------------------------------------------------------ afterwards. R.xie: 1 the lid is on, 2 he hangs with the others, and the weight that was wanting is there
 const BX=D.bench,TOP=FY+.67,HY=FY+5.0;let hoist=0,lidT=0;
@@ -178,10 +186,10 @@ G.hook('look',(M,p,act,nr)=>{if(M.rush||!won(M)||M.R.xie===2||hoist||lidT&&lidT<
 // ------------------------------------------------------------------ what gives him away before anybody has seen the hole
 let tk=2.4,tn=0;const hears=(M,k)=>{G.sfx&&G.sfx.wood({x:D.hole.x,y:D.hole.y+1,z:20},k)};
 {const t0=G.ui.toast;G.ui.toast=function(s,...o){const r=t0.call(this,s,...o),M=G.run;if(G.city==='xuan'&&M&&!M.rush&&!won(M)&&typeof s==='string'&&s.startsWith('上面没人应'))for(const x of[1.9,2.45,3.0])G.after(x,()=>{if(G.run!==M)return;hears(M,.9);if(x===3)G.ui.toast('半中腰，有人敲了三下')});return r}}
-G.hook('tick',(M,dt)=>{if(M.rush)return;const p=M.p,B=M.bs.xie;if(!(B&&!B.a.dead))swing(dt,null,p);push(p);
+G.hook('tick',(M,dt)=>{const p=M.p,B=M.bs.xie;if(M.rush&&!B)return;if(!(B&&!B.a.dead))swing(dt,null,p);push(p);
   // struck off his box, he comes down like anything else
   {const a=B&&B.a,g=a&&a.state!=='ride'&&!a.sj?G.ground(a.x,a.z,a.y,.5,9)??FY:0;if(g&&(a.fv>0||a.y>g+.6)&&a.y>g){a.fv=(a.fv||0)+22*dt;a.y=Math.max(g,a.y-a.fv*dt);if(a.y<=g){a.fv=0;G.dust(a.x,g,a.z,14,3,1);G.shakeAt(a,.4);G.sfx&&G.sfx.thump(a,1)}}else if(a)a.fv=0}
-  if(!won(M)&&!M.fight&&!D.known()&&p.y<13&&hyp(p.x-D.hole.x,p.z-24)<11&&!(p.x*p.x>60&&p.z<20)){if((tk-=dt)<0){hears(M,.42);tk=++tn%3?.62:7.5}}},'xuan');
+  if(!M.rush&&!won(M)&&!M.fight&&!D.known()&&p.y<13&&hyp(p.x-D.hole.x,p.z-24)<11&&!(p.x*p.x>60&&p.z<20)){if((tk-=dt)<0){hears(M,.42);tk=++tn%3?.62:7.5}}},'xuan');
 G.hook('prop',(M,dt)=>{if(!D.own||!CO[0].m)return;show(dt);const s=state(M),up=hoist?EASE.io(clamp((hoist-.5)/5)):s===2?1:0;if(hoist&&(hoist+=dt)){const h=hoist;if(h>.5&&h<5.6&&(D.cr=(D.cr||0)-dt)<0){D.cr=.5;G.sfx&&G.sfx.wood({x:0,y:FY+4,z:BX[2]},.35);G.sfx&&G.sfx.chain&&G.sfx.chain({x:0,y:FY+6,z:BX[2]},.35)}if(h>6){hoist=0;G.sfx&&G.sfx.gate();G.ui.toast('绞盘松开了。棺材能停在半中腰了')}}
   const y=lerp(TOP,HY,up),x=lerp(BX[0],0,up),z=lerp(BX[2],D.beams[1]-1.7,up),yw=BX[3],w=up>0?Math.sin(G.time*1.1)*.025*up:0;D.own.position.set(x,y,z);D.own.rotation.set(0,yw,w);D.ownR.visible=up>0;D.ownR.position.set(x,y,z);D.ownR.rotation.set(0,yw,w);
   if(lidT&&lidT<9)lidT+=dt;const l=s?lidT?EASE.io(clamp((lidT-.05)/1.3)):1:0;if(lidT>1.35&&lidT-dt<=1.35){G.sfx&&G.sfx.knock&&G.sfx.knock({x,y:TOP,z});G.dust(x,TOP+.7,z,8,1.6,.6)}

@@ -2,7 +2,7 @@
 'use strict';
 {
 const{B,M}=G.parts,MO=G.MONSTERS,{nz}=G.sculpt,H=2.03,PI2=PI/2,f=MO.heng;
-const BLK=0x2f2d2c,LACQ=0x33312f,ROBE=0x33302e,SKIRT=0x4b4845,LINEN=0xb9a78f,LINEN2=0x978976,GOLD=0x9c7842,BRONZE=0x6e5232,HAIR=0x2c2826,SKIN=0xb68862,BEAD=0xc6b6a2;
+const BLK=0x2f2d2c,LACQ=0x33312f,ROBE=0x33302e,SKIRT=0x4b4845,LINEN=0xb9a78f,LINEN2=0x978976,GOLD=0x9c7842,BRONZE=0x6e5232,HAIR=0x2c2826,SKIN=0xb68862,BEAD=0xf1e2cd;
 const CL=M.skin,bump=(x,m,w)=>Math.exp(-(((x-m)/w)**2)),old=()=>[1,0,1],dim3=(c,k)=>hex(c).map(x=>x*k);
 f.dim=G.bodyDim('heng',H);f.peel=0;
 // the painted mask is a little larger than the face behind it, and lower than it was drawn: .775 as wide as high
@@ -12,7 +12,7 @@ const RIM=[.427,.427,.423,.413,.398,.387,.376,.366,.358,.352,.344,.337,.331,.329
 // eight bones past the usual ones carry the skirts
 const FR=18,BK=19,TL=20,TR=21,SL=22,SR=23,WL=24,WR=25,NB=26;f.bones=NB;
 // the sword is carried low behind him: with its point forward the long hilt went through his back and out of the cape
-f.idle=G.calm(G.IDLE.rite,{fw:-.12,y:0,p:{lh:[.13,-.60,.05],w:[-.30,-.50,.14],d:[-.28,-.60,-.75]}});
+f.idle=G.calm(G.IDLE.rite,{fw:-.12,y:0,p:{lh:[.214,-.62,.155],w:[-.30,-.50,.14],d:[-.28,-.60,-.75]}});
 // ---- the cape: short, over both shoulders, tied in front. fifteen lines of points from his right front edge round the back to the left one
 const VA=[0,.17,.34,.5,.67,.83,1],AXX=[.058,.112,.140,.153,.165,.178,.189],BB=[.056,.084,.094,.099,.104,.108,.113],BF=[.080,.086,.097,.103,.108,.112,.117],YS=[.876,.862,.806,.750,.703,.657,.612],YB=[.880,.838,.780,.728,.676,.624,.574],YF=[.815,.783,.746,.710,.676,.642,.606];
 const CP=(i,j)=>{const ph=(i/7-1)*(j?lerp(2.72,2.84,j/6):2.80),s1=Math.sin(ph),c1=-Math.cos(ph),k=Math.pow(Math.abs(s1),1.4),fr=c1>0;let x=AXX[j]*Math.sign(s1)*Math.pow(Math.abs(s1),.86),z=(fr?BF:BB)[j]*c1-(fr?0:.004),y=lerp((fr?YF:YB)[j],YS[j],k);if(!j&&fr)z=.079*Math.pow(c1,1.2)-.004;return[x*H,y*H,z*H]};
@@ -39,15 +39,32 @@ class Capelet extends G.cloth.Drape{
       // never far from where it belongs, whatever the speed
       let dx=p[k]-cA.x,dy=p[k+1]-cA.y,dz=p[k+2]-cA.z,l=hyp(dx,dy,dz),m=(.02+.10*v)*S;if(l>m){m/=l;p[k]=cA.x+dx*m;p[k+1]=cA.y+dy*m;p[k+2]=cA.z+dz*m}}
     // it lies on the arms: whatever comes too near an arm is lifted off it
-    const E=this.E||(this.E=SEG.map(()=>[V3(),V3()]));SEG.forEach(([a,b],i)=>{r.world(a,0,0,0,E[i][0]);r.world(b,0,0,0,E[i][1])});
+    // The four arm segments move once per pose. Keep their bounds and direction
+    // for all points on both sides of the cape, still resolving hits in bone order.
+    const E=this.arms||(this.arms=SEG.map(()=>({a:V3(),d:V3(),lo:V3(),hi:V3(),l2:0,l:0})));
+    for(let i=0;i<4;i++){const e=E[i],seg=SEG[i];
+      r.world(seg[0],0,0,0,e.a);r.world(seg[1],0,0,0,e.d);
+      e.lo.copy(e.a).min(e.d);e.hi.copy(e.a).max(e.d);
+      e.d.sub(e.a);e.l2=e.d.lengthSq();e.l=Math.sqrt(e.l2)}
     // an arm is always under the cloth: seen from the middle of the trunk the cloth is the farther of the two. where the arm points straight away from the trunk the cloth is only kept off it
-    r.world(1,0,0,0,cE);const ux=r.world(1,0,1,0,cC).sub(cE).normalize().clone(),ox=cE.clone();
-    const push=(A,k,rad)=>{for(let i=0;i<4;i++){const[a,b]=E[i],R1=(SEG[i][2]*H*.5+rad)*S;if(R1<=0)continue;cB.copy(b).sub(a);const l2=cB.lengthSq();cD.set(A[k]-a.x,A[k+1]-a.y,A[k+2]-a.z);const t=clamp(cD.dot(cB)/l2);cD.addScaledVector(cB,-t);const l=cD.length();if(l>R1*2.2)continue;
-      cA.copy(a).addScaledVector(cB,t).sub(ox);cA.addScaledVector(ux,-cA.dot(ux)).normalize();const al=1-smooth(.55,.85,Math.abs(cA.dot(cB))/Math.sqrt(l2)),dn=cD.dot(cA),la=Math.sqrt(Math.max(0,l*l-dn*dn));
+    const ox=r.world(1,0,0,0,cE),ux=r.world(1,0,1,0,cC).sub(ox).normalize();
+    const push=(A,k,rad)=>{for(let i=0;i<4;i++){const e=E[i],R1=(SEG[i][2]*H*.5+rad)*S;if(R1<=0)continue;
+      // Pad only the quick rejection. The distance test below keeps the original limit.
+      const reach=R1*2.2+.00001,x=A[k],y=A[k+1],z=A[k+2],lo=e.lo,hi=e.hi;
+      if(x<lo.x-reach||x>hi.x+reach||y<lo.y-reach||y>hi.y+reach||z<lo.z-reach||z>hi.z+reach)continue;
+      const a=e.a,v=e.d;cD.set(x-a.x,y-a.y,z-a.z);const t=clamp(cD.dot(v)/e.l2);cD.addScaledVector(v,-t);const l=cD.length();if(l>R1*2.2)continue;
+      cA.copy(a).addScaledVector(v,t).sub(ox);cA.addScaledVector(ux,-cA.dot(ux)).normalize();const al=1-smooth(.55,.85,Math.abs(cA.dot(v))/e.l),dn=cD.dot(cA),la=Math.sqrt(Math.max(0,l*l-dn*dn));
       if(al>0&&la<R1){const m=(Math.sqrt(R1*R1-la*la)-dn)*al;if(m>0){A[k]+=cA.x*m;A[k+1]+=cA.y*m;A[k+2]+=cA.z*m}}
       if(al<1&&l<R1){const m=(R1/(l||1)-1)*(1-al);A[k]+=cD.x*m;A[k+1]+=cD.y*m;A[k+2]+=cD.z*m}}};
     // and off the trunk, however far an arm goes back
-    const T0=this.T0||(this.T0=[V3(),V3(),V3(),V3()]);r.world(1,0,0,0,T0[0]);for(let i=1;i<4;i++)r.world(1,i===1?1:0,i===2?1:0,i===3?1:0,T0[i]).sub(T0[0]);const cz=h.c[1][2],trunk=(A,k,e)=>{if(!TK)return;const X=A[k]-T0[0].x,Y=A[k+1]-T0[0].y,Z=A[k+2]-T0[0].z,d3=q=>(X*q.x+Y*q.y+Z*q.z)/(S*S),x=d3(T0[1]),y=d3(T0[2]),z=d3(T0[3]);if(y<TK[2][3]-.16||y>TK[0][3])return;const t=clamp((TK[0][3]-y)/(TK[0][3]-TK[2][3]))*2,i=Math.min(1,Math.floor(t)),a=TK[i],b=TK[i+1],f=t-i,rx=lerp(a[0],b[0],f)+e,zf=lerp(a[1],b[1],f)-cz,zb=lerp(a[2],b[2],f)-cz,m=(zf+zb)/2,rz=(zf-zb)/2+e,q=hyp(x/rx,(z-m)/rz);if(q<1&&q>.05){const g=1/q-1,dx=x*g*S/S,dz=(z-m)*g;for(let n=0;n<3;n++)A[k+n]+=T0[1].getComponent(n)*dx+T0[3].getComponent(n)*dz}};
+    const T0=this.T0||(this.T0=[V3(),V3(),V3(),V3()]);r.world(1,0,0,0,T0[0]);for(let i=1;i<4;i++)r.world(1,i===1?1:0,i===2?1:0,i===3?1:0,T0[i]).sub(T0[0]);const cz=h.c[1][2],O=T0[0],U=T0[1],V=T0[2],W=T0[3],ss=S*S;
+    const trunk=(A,k,e)=>{if(!TK)return;
+      const X=A[k]-O.x,Y=A[k+1]-O.y,Z=A[k+2]-O.z,y=(X*V.x+Y*V.y+Z*V.z)/ss;
+      if(y<TK[2][3]-.16||y>TK[0][3])return;
+      const x=(X*U.x+Y*U.y+Z*U.z)/ss,z=(X*W.x+Y*W.y+Z*W.z)/ss;
+      const t=clamp((TK[0][3]-y)/(TK[0][3]-TK[2][3]))*2,i=Math.min(1,Math.floor(t)),a=TK[i],b=TK[i+1],f=t-i,rx=lerp(a[0],b[0],f)+e,zf=lerp(a[1],b[1],f)-cz,zb=lerp(a[2],b[2],f)-cz,m=(zf+zb)/2,rz=(zf-zb)/2+e;
+      if(Math.abs(x)>Math.abs(rx)||Math.abs(z-m)>Math.abs(rz))return;
+      const q=hyp(x/rx,(z-m)/rz);if(q<1&&q>.05){const g=1/q-1,dx=x*g*S/S,dz=(z-m)*g;A[k]+=U.x*dx+W.x*dz;A[k+1]+=U.y*dx+W.y*dz;A[k+2]+=U.z*dx+W.z*dz}};
     for(let k=C*6;k<p.length;k+=3)trunk(p,k,.012);
     for(let k=C*6;k<p.length;k+=3)push(p,k,.034*smooth(.25,.7,Math.floor(k/3/C)/6)+.004);
     this.draw();const P1=this.out.p.array,P2=this.lin.p.array;for(let k=this.nc*12;k<P1.length;k+=3){const m=smooth(.25,.6,Math.floor(k/3/this.nc)/14);trunk(P1,k,.012);trunk(P2,k,.004);push(P1,k,.050*m-.024);push(P2,k,.050*m-.033)}}
@@ -141,8 +158,8 @@ f.mk=function(s){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,d=P.dim,wy=.636*H,ey=c
     {const R=Array.from({length:37},(_,i)=>sec(1,i/36*TAU,.0004));h.lock(R,()=>.0024*U,{c:G1,mat:M.metal,uv:gl,d:1,m:4,n:36,up:[0,.3,-1]})}
     // the pin, a gilt ball at each end, and what hangs from it
     const[px,py,pz]=PIN(L);h.lock([[-px,py,pz],[0,py,pz],[px,py,pz]],()=>.0026*U,{c:G1,mat:M.metal,uv:gl,d:1,m:6,n:4,up:[0,1,0]});
-    const ball=(x,y,z,r,cc,m,b,uv,g=8)=>h.grid(g,g>>1,(u,v)=>{const a=u*TAU,e=(v-.5)*PI;return[x+Math.cos(a)*Math.cos(e)*r,y+Math.sin(e)*r,z+Math.sin(a)*Math.cos(e)*r]},{close:true,flip:true,c:cc,mat:m,bone:b,uv});
-    for(const q of[1,-1]){ball(q*px,py,pz,.0062*H,G1,M.metal,B.hd,gl,12);h.lock([[q*(px-.012*H),py,pz],[q*(px-.006*H),py,pz]],()=>.0040*U,{c:G1,mat:M.metal,uv:gl,d:1,m:6,n:1,up:[0,1,0]});for(let i=0;i<13;i++)ball(q*px,py-(.0130+.0104*i)*H,pz,(.0050+.0006*(i/12))*H,BEAD,M.bone,q>0?B.x1:B.x2)}}
+    const ball=(x,y,z,r,cc,m,b,uv,g=8)=>h.grid(g,g>>1,(u,v)=>{const a=u*TAU,e=(v-.5)*PI;return[x+Math.cos(a)*Math.cos(e)*r,y+Math.sin(e)*r,z+Math.sin(a)*Math.cos(e)*r]},{close:true,flip:false,c:cc,mat:m,bone:b,uv});
+    for(const q of[1,-1]){ball(q*px,py,pz,.0062*H,G1,M.metal,B.hd,gl,12);h.lock([[q*(px-.012*H),py,pz],[q*(px-.006*H),py,pz]],()=>.0040*U,{c:G1,mat:M.metal,uv:gl,d:1,m:6,n:1,up:[0,1,0]});for(let i=0;i<9;i++)ball(q*px,py-(.0140+.0149*i)*H,pz,(.0072+.0005*(i/8))*H,BEAD,CL,q>0?B.x1:B.x2)}}
   // ---- the mask: a shell of its own, standing off the cheeks, half of it white and half of it grey
   P.face='heng';{const F=G.FACES.heng,W=F.w*H,cy=(F.y+.06*F.h)*H,zE=L.ear[2]+.013*U,cl=.0045*U,mem=new Map();
     const fz=(x,y)=>{const k=Math.round(x*2e4)+','+Math.round(y*2e4);let q=mem.get(k);if(q===undefined){q=h.face(x,Math.max(y,L.menton+.002*U));mem.set(k,q)}return q};

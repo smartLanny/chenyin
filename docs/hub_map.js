@@ -14,7 +14,8 @@ G.ext.floors.push(({rect,circ,seg,AREAS})=>{
   AREAS.yi={n:'义庄',fl:12,wall:STONE,pave:0x8a8376,c:0};AREAS.reed={n:'苇桥',fl:4,wall:0x6f6a58,pave:0x7d7058,c:0};
   seg('yi',-4,0,81.4,-4,1,85.2,5);rect('yi',-4,1,92,19,14);seg('yi',-4,1,98.8,-4,.4,106,3);circ('yi',-4,.4,109,3.4);
   // up to the dyers past the washing stage
-  seg('dyers',5.4,1,92,27,1,84,3.2);rect('dyers',29.5,1,81.5,6.5,7);seg('dyers',30,1,78.1,31,3,62.4,3.2);rect('dyers',31,3,58,8,9,{redo:1});seg('dyers',...W0,...W1,3.2);rect('dyers',NICHE.x,NICHE.y,NICHE.z,2.4,2.6,{nd:1});
+  // Tuck the paving of the side road under the yard at the join. Keep the walkable plane.
+  seg('dyers',5.4,1,92,27,1,84,3.2,{drawY:-.024});rect('dyers',29.5,1,81.5,6.5,7);seg('dyers',30,1,78.1,31,3,62.4,3.2);rect('dyers',31,3,58,8,9,{redo:1});seg('dyers',...W0,...W1,3.2);rect('dyers',NICHE.x,NICHE.y,NICHE.z,2.4,2.6,{nd:1});
   // over the reeds to the works
   seg('reed',Q.x,1,Q.z,Q.ex,1,Q.ez,2.3,{nd:1});rect('reed',-36,1,87,5.6,5.6,{nd:1});seg('reed',-36.2,1,84.3,-38.6,1,65.8,2.6,{nd:1});
   for(const r of RAFTS){const[a,b]=on(RAFT[0],r.s*.9),[c,d]=on(RAFT[0],r.s*(RAFT[1]-1));seg('reed',a,1,b,c,1,d,1.1,{nd:1});circ('reed',r.x,1,r.z,1.7,{nd:1})}});
@@ -39,7 +40,7 @@ G.ext.build.push(({k,R,post,candles,rubble,tree,terr})=>{
     k.tube([-1,-.5,0,.5,1].map(e=>[0,h+1.26+lift(e)*.5,e*(D+.05)]),.11,7,0x39435a,5,o);for(const s of[-1,1])for(let i=0;i<=Math.round(d/.42);i++){const e=i/Math.round(d/.42)*2-1;k.lathe(s*W,h+.2+lift(e)*1.2,e*D,[[.001,-.03],[.07,-.03],[.07,.03],[.001,.03]],8,0x39435a,5,{j:0})}
     for(const e of[-1,1])k.quad([-W*.72,h+.42,e*(d/2-.1)],[W*.72,h+.42,e*(d/2-.1)],[0,h+1.18,e*(d/2-.1)],[0,h+1.18,e*(d/2-.1)],k.col(0xa79c86,.03),0);
     k.vbox(0,h+.3,0,w+.6,.6,d+.6)});
-  const lantern=(x,y,z,s=1,c=PAPER)=>{k.lathe(x,y,z,[[.07*s,0],[.17*s,.05*s],[.2*s,.2*s],[.17*s,.36*s],[.07*s,.41*s]],10,c,8,{cap:false,j:0});for(const h of[-.02,.39])k.lathe(x,y+h*s,z,[[.085*s,0],[.085*s,.05*s]],10,INK,4,{j:0});k.lamp(x,y+.2*s,z,c===PAPER?0xffc070:c,1.15*s,6.5)};
+  const lantern=(x,y,z,s=1,c=PAPER)=>{k.paperLamp(x,y,z,c,s);k.lamp(x,y+.2*s,z,c===PAPER?0xffc070:c,1.15*s,6.5)};
   const strip=(x,y,z,w,h,a,c=PALE)=>k.at(x,y,z,a,()=>{const cc=k.col(c,.05);k.sub=.4;k.face([-w/2,-h,0],[w,0,0],[0,h,0],cc,7,{sway:(u,v)=>(1-v)*.9,c2:cc.map(q=>q*.86)});k.sub=1.7});
   const banner=(x,y,z,w,h)=>{const cc=k.col(PALE,.04),n=5;k.sub=.4;for(let i=0;i<n;i++){const l=h*[.93,1,.86,.97,.8][i],u0=i/n,sw=(u,v)=>(1-v)*.9,fold=[.05,-.04,.06,-.05,.03];const X=q=>x+(q-.5)*w*(1),zf=j=>z+(fold[(j+5)%5]);k.quad([X(u0),y-l,zf(i)+.05],[X(u0+1/n),y-l*(i%2?.95:1.03),zf(i+1)+.05],[X(u0+1/n),y,z],[X(u0),y,z],cc.map(v=>v*(i%2?.86:1)),7,(q,t)=>(1-t)*.9)}
     // what is left of a line of brushwork
@@ -99,13 +100,13 @@ G.ext.build.push(({k,R,post,candles,rubble,tree,terr})=>{
     k.cyl(NICHE.x+1.3,NICHE.y,NICHE.z+1.2,.05,.04,2.5,6,WOOD,4,o);lantern(NICHE.x+1.05,NICHE.y+1.75,NICHE.z+1.1,.9)}
 
   // ---- the reed causeway: planks on driven stakes, broken here and there
-  const planks=(x0,z0,x1,z1,w,y=1,gap=0)=>{const l=hyp(x1-x0,z1-z0),a=Math.atan2(x1-x0,z1-z0);k.at(x0,y,z0,a,()=>{const n=Math.round(l/.34);for(let i=0;i<n;i++){const sh=(hash2(i,x0*3|0)-.5)*.3,sk=(hash2(i,7)-.5)*.018;k.at(sh,0,(i+.5)*l/n,sk,()=>k.box(0,-.09+(i%2)*.014,0,w+.5+hash2(i,3)*.35,.08,l/n-.045,[0x7d6a52,0x6d5b48,0x8a7860][i%3],4,{vox:false,j:.14}))}
-      for(const s of[-1,1])k.box(s*(w/2-.1),-.26,l/2,.16,.18,l,0x4d3d30,4,o);const m=Math.max(1,Math.round(l/2.9));for(let i=0;i<=m;i++)for(const s of[-1,1]){const h=i%3===1&&i<m&&!gap?1.05:-.06;k.cyl(s*(w/2+.24),-4.6,l*i/m,.09,.075,4.6+h,7,0x57483c,4,o)}
+  const planks=(x0,z0,x1,z1,w,y=1,gap=0)=>{const l=hyp(x1-x0,z1-z0),a=Math.atan2(x1-x0,z1-z0);k.at(x0,y,z0,a,()=>{const n=Math.round(l/.34);for(let i=0;i<n;i++){const sh=(hash2(i,x0*3|0)-.5)*.3,sk=(hash2(i,7)-.5)*.018;k.at(sh,0,(i+.5)*l/n,sk,()=>k.box(0,-.09+(i%2)*.014,0,w+.5+hash2(i,3)*.35,.08,l/n-.045,[0x7d6a52,0x6d5b48,0x8a7860][i%3],k.plank(),{vox:false,j:.14}))}
+      for(const s of[-1,1])k.box(s*(w/2-.1),-.26,l/2,.16,.18,l,0x4d3d30,k.plank(PI/2),o);const m=Math.max(1,Math.round(l/2.9));for(let i=0;i<=m;i++)for(const s of[-1,1]){const h=i%3===1&&i<m&&!gap?1.05:-.06;k.cyl(s*(w/2+.24),-4.6,l*i/m,.09,.075,4.6+h,7,0x57483c,4,o)}
       if(!gap)for(const s of[-1,1])for(let i=1;i+3<=m;i+=3)k.tube([0,.25,.5,.75,1].map(t=>[s*(w/2+.24),.98-Math.sin(t*PI)*.42,l*(i+t*3)/m]),.025,4,ROPE,4)});k.vbox(0,0,0,0,0,0)};
   planks(Q.x+.5,Q.z+.15,Q.ex-.5,Q.ez-.15,2.3);planks(-38.8,87,-33.2,87,5.4);planks(-36.2,84.7,-38.65,66.4,2.6);
   for(const r of RAFTS){const[a,b]=on(RAFT[0],r.s*1.1),[c,d]=on(RAFT[0],r.s*(RAFT[1]-1.4));planks(a,b,c,d,.9,1.01,1);
     // a flat raft with a paper house on it, lamp lit: seen from the far end of the bridge
-    k.at(r.x,1,r.z,Math.atan2(U[0],U[1]),()=>{for(let i=0;i<9;i++)k.tube([[(i-4)*.42,-.14,-1.95-(i%2)*.16],[(i-4)*.42,-.14,1.95+(i%3)*.1]],.2,8,[0x7a6848,0x8a7850,0x6e5e44][i%3],4,{cap:1});for(const z of[-1.2,1.2])k.box(0,.05,z,3.9,.07,.12,0x4d3d30,4,o);
+    k.at(r.x,1,r.z,Math.atan2(U[0],U[1]),()=>{for(let i=0;i<9;i++)k.tube([[(i-4)*.42,-.14,-1.95-(i%2)*.16],[(i-4)*.42,-.14,1.95+(i%3)*.1]],.2,8,[0x7a6848,0x8a7850,0x6e5e44][i%3],4,{cap:1});for(const z of[-1.2,1.2])k.box(0,.05,z,3.9,.07,.12,0x4d3d30,k.plank(),o);
       const e=-r.s;for(const[x,z]of[[1.55*e,-1.4],[1.55*e,1.4]])k.cyl(x,0,z,.05,.04,2.7,6,WOOD,4,o);k.quad(...(e>0?[[1.6,.2,1.4],[1.6,.2,-1.4],[1.6,2.5,-1.4],[1.6,2.5,1.4]]:[[-1.6,.2,-1.4],[-1.6,.2,1.4],[-1.6,2.5,1.4],[-1.6,2.5,-1.4]]),k.col(0xb9b09a,.04),7);k.rnd(); // One sheet, facing up so that it casts. The spare draw keeps the colour sequence.
       k.quad([-.75+e*.95,2.75,-1.7],[-.75+e*.95,2.75,1.7],[.75+e*.95,2.5,1.7],[.75+e*.95,2.5,-1.7],k.col(REED,.06),7);
       lantern(1.35*e,1.75,1.3,1,0x8fd68a);lantern(1.35*e,1.75,-1.3,.8,0x8fd68a)})}
@@ -115,7 +116,10 @@ G.ext.build.push(({k,R,post,candles,rubble,tree,terr})=>{
   for(let i=0;i<26;i++){const t=R(),s=(R()<.5?-1:1)*(2.4+R()*4),x=lerp(-36.2,-38.4,t)+s,z=lerp(83,69,t);if(z<72&&x>-36)continue;reed(x,z,7,3.6+R()*1.4)}
   // what the bridge has already done to others: reed darts standing in the boards from both sides, a box dragged up as cover and left
   for(let i=0;i<26;i++){const t=RAFT[0]-3.6+R()*9.5,s=(R()-.5)*2.1,[x,z]=on(t,s),q=R()<.5?1:-1,[tx,tz]=on(RAFT[0],q*RAFT[1]),dx=tx-x,dz=tz-z,l=hyp(dx,dz),h=.5+R()*.2;k.tube([[x,.96,z],[x+dx/l*.42,.96+h,z+dz/l*.42]],.02,4,0xa9b27e,4);k.quad([x+dx/l*.36,.98+h*.84,z+dz/l*.36],[x+dx/l*.46,.98+h,z+dz/l*.46],[x+dx/l*.46,1.16+h,z+dz/l*.46],[x+dx/l*.3,1.16+h*.8,z+dz/l*.3],hex(0xf0e8d0),7)}
-  {const lid=(t,s,a,l)=>{const[x,z]=on(t,s);k.at(x,1,z,Math.atan2(U[0],U[1])+a,()=>{/* a coffin lid set up as a shield: three boards, two battens, and what has already been shot at it */for(let i=0;i<3;i++)k.box((i-1)*.30,0,0,.29,1.5+(i===1?.06:0),.09,[0x8a5f43,0x9b6c4a,0x82583e][i],4,{j:.02});for(const y of[.32,1.12])for(const q of[-1,1])k.box(0,y,q*.065,.92,.13,.05,0x5f4130,4,o);for(const q of[-.3,.3])k.tube([[q,1.2,.08],[q,0,.6]],.04,6,0x7a5c40,4);for(const[x,y,q]of[[-.21,.93,.1],[.08,.62,-.14],[.27,1.34,.05],[-.02,1.27,.2]]){k.tube([[x,y,-.04],[x+q*.4,y+.05,-.40]],.011,5,0xcbbd98,4);k.tube([[x+q*.34,y+.043,-.33],[x+q*.42,y+.053,-.43]],.03,6,0xe6ddc6,7,{rf:t=>.5+t})}});G.addOb(x,1,z,.34,1.6)};lid(15.6,.84,.5);lid(11.9,-.84,-.5);const[x,z]=on(3.6,0);note(x,1.04,z)}
+  {const lid=(t,s,a)=>{const[x,z]=on(t,s);k.at(x,1,z,Math.atan2(U[0],U[1])+a,()=>{
+    // A thin board can fall between voxel centres. The two lids and their battens each stop darts.
+    k.vbox(0,0,0,.98,1.5,.5);
+    for(let i=0;i<3;i++)k.box((i-1)*.30,0,0,.29,1.5+(i===1?.06:0),.09,[0x8a5f43,0x9b6c4a,0x82583e][i],4,{j:.02});for(const y of[.32,1.12])for(const q of[-1,1])k.box(0,y,q*.065,.92,.13,.05,0x5f4130,4,o);for(const q of[-.3,.3])k.tube([[q,1.2,.08],[q,0,.6]],.04,6,0x7a5c40,4);for(const[x,y,q]of[[-.21,.93,.1],[.08,.62,-.14],[.27,1.34,.05],[-.02,1.27,.2]]){k.tube([[x,y,-.04],[x+q*.4,y+.05,-.40]],.011,5,0xcbbd98,4);k.tube([[x+q*.34,y+.043,-.33],[x+q*.42,y+.053,-.43]],.03,6,0xe6ddc6,7,{rf:t=>.5+t})}});G.addOb(x,1,z,.34,1.6)};lid(15.6,.84,.5);lid(11.9,-.84,-.5);const[x,z]=on(3.6,0);note(x,1.04,z)}
   post(-37.9,1,84.9,2.6);rubble(-34.4,1,89,3,.4,0x6d5b48)});
 
 // ---- 千管廊's great stair: the groove a coffin has worn down the middle of it, and what is left of the last one at the foot

@@ -25,8 +25,16 @@ if(!G.PleatCape){const WA=new THREE.Vector3(),WB=new THREE.Vector3(),WC=new THRE
   // dropped here, and the cloth is drawn towards the way it hangs, harder near the shoulders, so a blow does not throw it over his helmet
   hold(dt,fresh){const{C,R,p,o,r}=this,sp=Math.min(1,hyp(this.vx||0,this.vz||0)/5),up=WA.set(0,1,0).applyQuaternion(r.q[1]).y,K=(r.ride?0:1)*smooth(.35,.85,up)*(1-.86*sp);
     for(let j=1;j<R;j++){const v=j/(R-1),k=fresh?1:1-Math.exp(-dt*lerp(22,6,v)*K);for(let i=0;i<C;i++){const a=(j*C+i)*3;this.want(i,j,WC);const w=[WC.x,WC.y,WC.z],kk=Math.max(k,(1-Math.exp(-dt*18))*smooth(.15,.5,(p[a+1]-w[1])/r.s)*smooth(.3,.7,up));for(let n=0;n<3;n++){const e=(w[n]-p[a+n])*kk;p[a+n]+=e;o[a+n]=fresh?p[a+n]:o[a+n]+e}}}
-    // elbow and upper arm stay on their own side of the cloth, also with the hammer on his shoulder
-    const S=r.s,sx=Math.sin(r.yaw),cx=Math.cos(r.yaw);if(!r.ride)for(const b of[4,7]){r.world(b,0,0,0,WA);r.world(b-1,0,0,0,WB);for(const f of[0,.45]){WC.copy(WA).lerp(WB,f);const D=(f?.160:.172)*S,M=.235*S;for(let j=1;j<7;j++)for(let i=0;i<C;i++){const a=(j*C+i)*3,x=(p[a]-WC.x)*cx-(p[a+2]-WC.z)*sx,z=(p[a]-WC.x)*sx+(p[a+2]-WC.z)*cx,y=(p[a+1]-WC.y)*.7,q=1-(x*x+y*y)/(M*M);if(q<=0)continue;const g=z+D*Math.sqrt(q);if(g>0&&g<.45*S){const e=g*.9;p[a]-=sx*e;p[a+2]-=cx*e;o[a]-=sx*e;o[a+2]-=cx*e}}}}
+    // On a shoulder cape use the chest direction through the whole swing. Hood tails keep their two original samples.
+    if(!r.ride){const S=r.s,shoulder=this.b===1;
+      if(shoulder){r.world(1,0,0,1,WA);r.world(1,0,0,0,WB);WA.sub(WB).setY(0).normalize()}
+      const sx=shoulder?WA.x:Math.sin(r.yaw),cx=shoulder?WA.z:Math.cos(r.yaw),end=C*3*Math.min(7,R);
+      for(const b of[4,7]){r.world(b-1,0,0,0,WA);r.world(b,0,0,0,WB);
+        for(let n=0;n<(shoulder?4:2);n++){if(n===3)r.world(b+1,0,0,0,WC);else WC.copy(WA).lerp(WB,shoulder?n*.5:1-n*.45);
+          const D=(shoulder?n===3?.125:n===0?.184:.207:n?.160:.172)*S,M=(shoulder?n===3?.165:.242:.235)*S;
+          for(let a=C*3;a<end;a+=3){const dx=p[a]-WC.x,dz=p[a+2]-WC.z,x=dx*cx-dz*sx,y=(p[a+1]-WC.y)*(shoulder?.82:.7),q=1-(x*x+y*y)/(M*M);if(q<=0)continue;
+            const z=dx*sx+dz*cx,g=z+D*Math.sqrt(q);
+            if(g>0&&(shoulder?z<.23*S:g<.45*S)){const e=g*(shoulder?.95:.9);p[a]-=sx*e;p[a+2]-=cx*e;o[a]-=sx*e;o[a+2]-=cx*e}}}}}
     if(!r.ride&&G.cloth)G.cloth.keepOut(this,this.off+.026)}
   step(dt){const fresh=!this.init;if(this.rp&&hyp(this.vx||0,this.vz||0)<.3)this.vx=this.vz=0;super.step(dt);if(!this.rp)return;this.hold(dt,fresh);const{C,R,N,K,cu,rv,p}=this,fx=Math.sin(this.r.yaw),fz=Math.cos(this.r.yaw),P=this.rp.array,A=this.rn.array,na=this.na.array,s=this.r.s;
     for(let j=0;j<K;j++){const v=rv[j][0],j0=Math.min(R-2,v|0),f=v-j0,am=this.pl*s*(.25+.75*smooth(0,.9,v/(R-1)));for(let i=0;i<N;i++){const u=cu[i][0],i0=Math.min(C-2,u|0),e=u-i0,a=j0*C+i0,w0=(1-e)*(1-f),w1=e*(1-f),w2=(1-e)*f,w3=e*f,k=(j*N+i)*3,W=-(this.wave(u/(C-1))+.8)*am,x=Math.abs(u/(C-1)*2-1),g=this.wr*s*x*x*(.35+.65*Math.min(1,v/(R-1)*1.6));for(let m=0;m<3;m++)P[k+m]=p[a*3+m]*w0+p[a*3+3+m]*w1+p[(a+C)*3+m]*w2+p[(a+C)*3+3+m]*w3+(na[a*4+m]*w0+na[a*4+4+m]*w1+na[(a+C)*4+m]*w2+na[(a+C)*4+4+m]*w3)*W;P[k]+=fx*g;P[k+2]+=fz*g}}
@@ -49,8 +57,8 @@ const lace=(h,S,a0,a1,n,y,e,bone,o={})=>{const P=[],g=Math.max(4,n>>1);for(let i
 const bead=(h,P,w,c,bone,o={})=>h.lock(P,()=>w,{c,mat:M.metal,uv:()=>[.7,0,1],d:.8,m:4,n:P.length-1,bone,...o});
 // the hammer keeps its shape; its iron loses the polish and most of the blue
 {const w0=W.clapper;W.clapper=(s,g)=>{const b=s.k.single,n=b.n,r=w0(s,g);dull(b,n,150);for(let i=n;i<b.n;i++)if((b.c[i*4+3]>>4)===M.metal&&b.c[i*4+2]>b.c[i*4]){const m=(b.c[i*4]+b.c[i*4+1]+b.c[i*4+2])/3*1.15;b.c[i*4]=m*1.03;b.c[i*4+1]=m;b.c[i*4+2]=m*.94}return r}}
-F.shi.dim=G.bodyDim('shi',H);
-F.shi.cape=[{w:.54,h:1.095,cols:9,rows:10,flare:1.6,top:[0,.350,-.140],arc:.55,rag:0,hang:1,bz:[.135,.06],off:.032,pleat:.022,np:9,wrap:.20,hem:.80,zd:-.25,trim:PAL.shi.trim}];
+F.shi.dim=G.bodyDim('shi',H,{swingElbow:[-2.2,.74,-.88]});
+F.shi.cape=[{w:.54,h:1.095,cols:9,rows:10,flare:1.6,top:[0,.350,-.140],arc:.31,rag:0,hang:1,bz:[.135,.06],off:.032,pleat:.022,np:9,wrap:.115,hem:.80,zd:-.25,trim:PAL.shi.trim}];
 F.shi.mk=function(s,p){const h=G.hum(s),P=h.o,c=P.c,L=h.L,sy=c[3][1],ey=c[4][1],hy=c[5][1],f=G.FACES.shi.s,sk=(f[0]<<16)+(f[1]<<8)+f[2],bell=!p.hd,own=p.bd!==0,/* the plain travelling coat leaves his plates at home */cc=col(p.coat),ci=col(p.in),pl=p.plate,TR=p.trim,Y=s.d.hip+s.d.wst;
   // ---- skin. what the bell hides is left out
   const ln=h.hairline({peak:.002,up:.004});
@@ -62,7 +70,7 @@ F.shi.mk=function(s,p){const h=G.hum(s),P=h.o,c=P.c,L=h.L,sy=c[3][1],ey=c[4][1],
     h.cut('head',{keep:v=>L.eye[1]-.038*H-v.r[1],c:v=>nkC(v,v.r[1],v.r[2]),mat:M.skin,ao:v=>.5+.4*v.ao})}
   else h.head(sk,{face:'shi',neck:.80*H,tint:h.shade(ln)});
   // the neck: shadow under the bell, the two cords that run down to the breastbone, the hollow between them
-  if(bell)h.cut('rest',{keep:v=>v.arm>.35||v.z<-.02?-1:Math.min(v.y-.795*H,.874*H-v.y),sub:1,where:v=>v.z>.03&&Math.abs(v.x)<.04*H&&v.y<.855*H,mat:M.skin,ao:v=>.45+.55*v.ao,c:v=>nkC(v,v.y,v.z)});
+  if(bell)h.cut('rest',{keep:v=>v.arm>.35||v.z<-.02?-1:Math.min(v.y-.770*H,.874*H-v.y),sub:1,where:v=>v.z>.03&&Math.abs(v.x)<.04*H&&v.y<.855*H,mat:M.skin,ao:v=>.45+.55*v.ao,c:v=>nkC(v,v.y,v.z)});
   h.hands(sk,{L:'g',R:'g',keep:v=>hy-.100+.10*Math.max(0,v.z-c[5][2]-.03)-v.y});
   // ---- gloves without fingers
   h.cut('hand',{pose:'g',keep:v=>v.y-(hy-.112+.10*Math.max(0,v.z-c[5][2]-.03)),off:.0042,c:LEA2,mat:M.skin,ao:v=>.4+.6*v.ao});
@@ -78,7 +86,10 @@ F.shi.mk=function(s,p){const h=G.hum(s),P=h.o,c=P.c,L=h.L,sy=c[3][1],ey=c[4][1],
     const R=[];for(let i=0;i<=12;i++)R.push(at(lerp(A[0],A[1],i/12),0,.001));for(let i=1;i<=6;i++)R.push(at(A[1],i/6,.001));for(let i=11;i>=0;i--)R.push(at(lerp(A[0],A[1],i/12),1,.001));for(let i=5;i>=0;i--)R.push(at(A[0],i/6,.001));bead(h,R,.0072,TR,h.wt(q,{}));
     for(const y of[.200*H,.104*H])h.strap(q,[[A[1]-.1,y],[PI+.4,y+.002],[PI*1.5,y],[TAU-.4,y+.002],[A[0]+.1+TAU,y]],.0095,{e:.021,c:LEA2,mat:M.skin,th:.005,m:1,n:14})}
   // ---- the coat under everything: shoulders and sleeves, wide above the elbow and gathered into the bracers
-  h.cut('shell',{keep:v=>v.arm>.5?Math.min(1.36-v.s,1):Math.min(v.y-.695*H,.835*H-v.y,Math.abs(v.x)-.070*H),sub:1,where:v=>v.arm>.4&&v.s>.80,c:v=>cc.map(x=>x*(1-.30*smooth(1.2,1.36,v.s)*(v.arm>.5?1:0))*(v.arm>.5?1-.16*Math.max(0,Math.sin(v.s*19+Math.sin(v.a+.6)*2.2))*bump(v.s,1.05,.3):.8)),off:v=>{if(v.arm<.5)return .010;const q=v.s,a=v.a;return .012+.020*smooth(.1,.6,q)*smooth(1.42,1.2,q)+.026*bump(q,1.12,.17)+.0085*Math.sin(q*19+Math.sin(a+.6)*2.2)*bump(q,1.02,.30)*(.7+.3*Math.cos(a-1.2))+.004*Math.sin(a*5+q*4)}});
+  const sleeve=col(0x45352b),crease=(q,a)=>Math.sin(q*34+1.6*Math.sin(a+.55+q*2)+.5*Math.sin(q*9-a))*smooth(.14,.40,q)*smooth(1.36,1.21,q);
+  h.cut('shell',{keep:v=>v.arm>.5?Math.min(1.36-v.s,1):Math.min(v.y-.695*H,.835*H-v.y,Math.abs(v.x)-.070*H),sub:1,where:v=>v.arm>.4&&v.s>.32,
+    c:v=>v.arm>.5?dim3(sleeve,(1+.25*crease(v.s,v.a))*(1-.30*smooth(1.2,1.36,v.s))):dim3(cc,.8),
+    off:v=>{if(v.arm<.5)return .010;const q=v.s,a=v.a;return .012+.026*smooth(.1,.6,q)*smooth(1.42,1.2,q)+.027*bump(q,1.12,.17)+.011*crease(q,a)+.004*Math.sin(a*5+q*4)}});
   // ---- armour of the trunk
   const Ch=(a,y,e=0)=>{const r=Math.max(h.R(1,y,a),h.R(1,y+.035,a)*.5+h.R(1,y-.035,a)*.5)+.016+.022*bump(y,.622*H,.045*H)+e,q=h.prof(1,y);return[q.cx+Math.cos(a)*r,y,q.cz+Math.sin(a)*r]},wC=h.wt(1,{});
   const PR=(y0,y1,hw,n)=>{if(hw>=PI){plates(h,Ch,-PI2,PI*1.5,n,y0*H,y1*H,{c:pl,bone:wC});lace(h,Ch,-PI2,PI*1.5,n,y1*H+.014,.015,wC)}else for(const m of y0>.78?[PI2]:[PI2,-PI2]){plates(h,Ch,m-hw,m+hw,n,y0*H,y1*H,{c:pl,bone:wC});lace(h,Ch,m-hw,m+hw,n,y1*H+.014,.015,wC)}};
@@ -110,11 +121,11 @@ F.shi.mk=function(s,p){const h=G.hum(s),P=h.o,c=P.c,L=h.L,sy=c[3][1],ey=c[4][1],
     h.grid(14,5,(u,v)=>at(u,v),{flip:true,c:(u,v)=>col(pl).map(x=>x*(1-.2*bump(v,.05,.1))),mat:M.metal,uv:OLD,th:.006,bone:h.wt(q,{})});const R=[];for(let i=0;i<=14;i++)R.push(at(i/14,0,.001));for(let i=1;i<=5;i++)R.push(at(1,i/5,.001));for(let i=13;i>=0;i--)R.push(at(i/14,1,.001));for(let i=4;i>=0;i--)R.push(at(0,i/5,.001));bead(h,R,.0072,TR,h.wt(q,{}));
     for(const t of[.22,.5,.78]){const y=lerp(y0,y1,t);h.strap(q,[[m+hw-.05,y],[m+PI,y+.003],[m+TAU-hw+.05,y]],.0045,{e:.016,c:KNOT,mat:M.skin,th:.004,m:1,n:6})}}
   // ---- three plates down each shoulder: the first over the point of it, the others round the arm
-  if(own)for(const q of[1,-1]){const A=B[q>0?'uL':'uR'],cx=c[3][0],cz=c[3][2],cp=col(pl);
+  if(own)for(const q of[1,-1]){const A=B[q>0?'uL':'uR'],cx=c[3][0],cz=c[3][2],cp=mul0(pl,.81);
     const lay=(at,hw,k,nv)=>{const n=12;h.grid(n,nv,(u,v)=>at((u*2-1)*hw,v,0),{flip:q<0,c:(u,v)=>cp.map(x=>x*(1-.34*smooth(.30,0,v))*(1+.10*bump(v,.8,.1))),mat:M.metal,uv:OLD,th:.007,ao:(u,v)=>.45+.55*smooth(0,.35,v),bone:[B.ch,A,k]});const R=[];for(let i=nv;i>=1;i--)R.push(at(-hw,1-i/nv,.0015));for(let i=0;i<=n;i++)R.push(at((i/n*2-1)*hw,1,.0015));for(let i=nv-1;i>=0;i--)R.push(at(hw,i/nv,.0015));bead(h,R,.0078,TR,[B.ch,A,k])};
     const tube=(ya,yb,ra,rb,za,zb)=>(az,v,g)=>{const rx=lerp(ra,rb,v)+g,rz=lerp(za,zb,v)+g,ca=Math.cos(az),sa=Math.sin(az),n=1/Math.pow(Math.abs(ca)**2.5+Math.abs(sa)**2.5,1/2.5);return[q*(cx+ca*rx*n),lerp(ya,yb,v)-.020*(1-Math.cos(az*1.15))*v,cz+sa*rz*n]};
-    lay(tube(.752*H,.7040*H,.132,.174,.108,.130),1.24,.86,3);lay(tube(.790*H,.7410*H,.120,.164,.102,.126),1.40,.80,3);
-    lay((az,v,g)=>{const e=lerp(60,-14,v)*PI/180,p=h.cop(1,az,e,lerp(.006,.046,v)+g,{rz:.036,ry:.042,e:.004});return[q*p[0],p[1]-.016*(1-Math.cos(az))*v,p[2]]},1.42,.68,5)}
+    lay(tube(.746*H,.6940*H,.132,.174,.108,.130),1.24,.86,3);lay(tube(.785*H,.7340*H,.120,.164,.102,.126),1.40,.80,3);
+    lay((az,v,g)=>{const e=lerp(60,-18,v)*PI/180,p=h.cop(1,az,e,lerp(.006,.046,v)+g,{rz:.036,ry:.042,e:.004});return[q*p[0],p[1]-.016*(1-Math.cos(az))*v,p[2]]},1.42,.68,5)}
   // ---- the fur: tufts in rows from the neck outwards, each row lying over the next
   {const R=RNG(12),fr=a=>bump(angDiff(PI2,a),0,.40),y0=a=>{const z=Math.sin(a);return(z<0?lerp(.862,.868,smooth(0,.8,-z)):lerp(.796,.862,Math.pow(Math.min(1,Math.abs(Math.cos(a))/.80),.85)))*H},mem={};
     // down the shoulders in a direction: the place and the way the hair lies
@@ -122,15 +133,15 @@ F.shi.mk=function(s,p){const h=G.hum(s),P=h.o,c=P.c,L=h.L,sy=c[3][1],ey=c[4][1],
     const pt=(a,l,e)=>{const Q=run(a);let i=0;while(i<Q.length-2&&Q[i+1][0]<l)i++;const A=Q[i],C=Q[i+1],t=clamp((l-A[0])/(C[0]-A[0]||1),0,1.6),p=[0,1,2].map(k=>lerp(A[1][k],C[1][k],t)),d=nz([0,1,2].map(k=>C[1][k]-A[1][k])),rad=[Math.cos(a),0,Math.sin(a)],up=nz([rad[0]*-d[1],hyp(d[0],d[2]),rad[2]*-d[1]]);return[p.map((x,k)=>x+up[k]*e),up]};
     const reach=a=>{const s0=Math.sin(a);return s0>0?lerp(.275,.085-.055*fr(a),smooth(.35,.88,s0)):lerp(.275,.200,smooth(.15,.75,-s0))},C1=[0x856a55,0x785e4b,0x6a5342,0x937962];
     // a tuft: three thin locks that part towards their points, dark at the root and light at the tip
-    const bf=s.k.single,vt=(p,n,c,w)=>{const id=bf.v(...p,...n,...c.map(x=>Math.min(1,x)),11,0);bf.l[id*4+2]=255;s.b.push(...w);return id};
-    const tuft=(Q,w0,cq,up,w)=>{const t=nz([0,1,2].map(m=>Q[2][m]-Q[0][m])),x=nz([up[1]*t[2]-up[2]*t[1],up[2]*t[0]-up[0]*t[2],up[0]*t[1]-up[1]*t[0]]);for(const q of[-1,1,0]){const o=q*w0*.52,sp=q*w0*(.50+.55*R())+(R()-.5)*w0*.4,k=q?.80+.22*R():1,g=.88+.24*R(),b=w0*.50,m=lerp(0,1,k*.62),M0=[0,1,2].map(e=>lerp(Q[1][e],Q[2][e],clamp((m-.33)/.33,0,1))),E0=[0,1,2].map(e=>lerp(Q[2][e],Q[3][e],clamp((k-.66)/.34,0,1))),h0=q?0:w0*.30,
+    const bf=s.k.single,vt=(p,n,c,w)=>{const id=bf.v(...p,...n,...c.map(x=>Math.min(1,x)),M.hair,0);bf.l[id*4]=Math.round(125+70*Math.sin(p[0]*27)+45*n[0]);bf.l[id*4+1]=Math.round(105+60*Math.cos(p[1]*12));s.b.push(...w);return id};
+    const tuft=(Q,w0,cq,up,w)=>{const t=nz([0,1,2].map(m=>Q[2][m]-Q[0][m])),x=nz([up[1]*t[2]-up[2]*t[1],up[2]*t[0]-up[0]*t[2],up[0]*t[1]-up[1]*t[0]]);for(const q of[-1,1,0]){const o=q*w0*.52,sp=q*w0*(.50+.55*R())+(R()-.5)*w0*.4,k=q?.80+.22*R():1,g=.88+.24*R(),b=w0*.58,m=lerp(0,1,k*.62),M0=[0,1,2].map(e=>lerp(Q[1][e],Q[2][e],clamp((m-.33)/.33,0,1))),E0=[0,1,2].map(e=>lerp(Q[2][e],Q[3][e],clamp((k-.66)/.34,0,1))),h0=q?0:w0*.30,
       at=(P,c,h1)=>[0,1,2].map(e=>P[e]+x[e]*c+up[e]*h1),nn=z=>nz([0,1,2].map(e=>up[e]+x[e]*(z*.75+q*.3))),c=u=>cq.map(z=>z*g*u);
-      const A=vt(at(Q[0],o-b,0),nn(-1),c(.42),w),B0=vt(at(Q[0],o+b,0),nn(1),c(.42),w),C=vt(at(M0,o+sp*.45-b*.92,h0),nn(-1),c(.92),w),D=vt(at(M0,o+sp*.45+b*.92,h0),nn(1),c(.92),w),T0=vt(at(E0,o+sp,h0*.6),nn(0),c(1.22),w);bf.ix.push(A,B0,D,A,D,C,C,D,T0)}};
+      const A=vt(at(Q[0],o-b,0),nn(-1),c(.42),w),B0=vt(at(Q[0],o+b,0),nn(1),c(.42),w),C=vt(at(M0,o+sp*.45-b*.62,h0),nn(-1),c(.92),w),D=vt(at(M0,o+sp*.45+b*.62,h0),nn(1),c(.92),w),T0=vt(at(E0,o+sp,h0*.6),nn(0),c(1.22),w);bf.ix.push(A,B0,D,A,D,C,C,D,T0)}};
     // dark under-wool, so that nothing shows between the tufts
     h.grid(28,4,(u,v)=>{const a=-PI2+u*TAU,l=reach(a)*v*1.05,b=pt(a,l,0)[0];return pt(a,l,.007+.031*smooth(.09,.180,Math.abs(b[0]))+.020*smooth(.1,.8,-Math.sin(a))*v)[0]},{close:true,flip:true,c:0x5a493b,mat:11,ao:.6,bone:p=>h.near(...p).w});
     const rows=6;for(let j=rows-1;j>=0;j--){const sj=j/(rows-1),ring=[],G0=96;let len=0;for(let i=0;i<=G0;i++){const a=-PI2+i/G0*TAU,q=pt(a,reach(a)*sj*.98,.01)[0];if(i)len+=hyp(q[0]-ring[i-1].q[0],q[1]-ring[i-1].q[1],q[2]-ring[i-1].q[2]);ring.push({a,q,l:len})}
-      const n=Math.round(len/.0372);let g=0;for(let i=0;i<n;i++){const l1=(i+(j%2)*.5+.25+(R()-.5)*.5)/n*len;while(g<G0-1&&ring[g+1].l<l1)g++;const a=lerp(ring[g].a,ring[g+1].a,(l1-ring[g].l)/(ring[g+1].l-ring[g].l||1)),rc=reach(a),l0=Math.max(0,rc*sj*.98+(R()-.5)*.012-.008),b0=pt(a,l0+.05,0)[0],lift=.056*smooth(.095,.175,Math.abs(b0[0])),bk=.036*smooth(.1,.8,-Math.sin(a))*smooth(.06,.16,l0),ez=.012+lift+bk,ln0=(.108+.030*R())*(j<1?.8:1)*(1-.36*smooth(.35,.88,Math.sin(a))),[p0,up]=pt(a,l0,ez-lift*.3),w0=h.near(...p0).w,/* over the shoulder it goes with the plate it lies on */so=smooth(.115,.175,Math.abs(b0[0])),w=so>0?[B.ch,b0[0]>0?B.uL:B.uR,lerp(w0[1]>2?Math.min(.5,w0[2]):0,/* behind it stays with the back, or an arm swung forward bares the coat */lerp(.60,.26,smooth(.15,.65,-Math.sin(a))),so)]:w0,da=(R()-.5)*.09;
-        tuft([0,.30,.66,1].map(t=>pt(a+da*t,l0+ln0*t,ez-lift*.3*(1-t)+.022*Math.sin(t*2.3)+.004*t)[0]),.0202+.0030*R()+.003*smooth(.02,.034,lift),dim3(col(C1[(i*3+j)%4]),.88+R()*.24),up,w)}}
+      const n=Math.round(len/.0200);let g=0;for(let i=0;i<n;i++){const l1=(i+(j%2)*.5+.25+(R()-.5)*.5)/n*len;while(g<G0-1&&ring[g+1].l<l1)g++;const a=lerp(ring[g].a,ring[g+1].a,(l1-ring[g].l)/(ring[g+1].l-ring[g].l||1)),rc=reach(a),l0=Math.max(0,rc*sj*.98+(R()-.5)*.012-.008),b0=pt(a,l0+.05,0)[0],lift=.056*smooth(.095,.175,Math.abs(b0[0])),bk=.036*smooth(.1,.8,-Math.sin(a))*smooth(.06,.16,l0),ez=.012+lift+bk,ln0=(.083+.049*R())*(j<1?.8:1)*(1-.36*smooth(.35,.88,Math.sin(a))),[p0,up]=pt(a,l0,ez-lift*.3),w0=h.near(...p0).w,/* over the shoulder it goes with the plate it lies on */so=smooth(.115,.175,Math.abs(b0[0])),w=so>0?[B.ch,b0[0]>0?B.uL:B.uR,lerp(w0[1]>2?Math.min(.5,w0[2]):0,/* behind it stays with the back, or an arm swung forward bares the coat */lerp(.68,.43,smooth(.15,.65,-Math.sin(a))),so)]:w0,da=(R()-.5)*.09;
+        tuft([0,.30,.66,1].map(t=>pt(a+da*t,l0+ln0*t,ez-lift*.3*(1-t)+.022*Math.sin(t*2.3)+.004*t)[0]),.0115+.0022*R()+.0015*smooth(.02,.034,lift),dim3(col(C1[(i*3+j)%4]),.88+R()*.24),up,w)}}
     // the cord that closes it
     for(const q of[1,-1]){const T0=[[q*.006,.815],[q*.012,.790],[q*.010,.762],[q*.016,.735],[q*.013,.712]].map(([x,y],i)=>{const b=Ch(PI2,y*H,.034);return[x,b[1],b[2]]});h.lock(T0,t=>.0042+.0045*bump(t,.62,.05)+.003*smooth(.9,1,t),{c:CORD,mat:M.skin,uv:null,d:.8,m:4,n:12,bone:B.ch})}}
   // ---- his shield, as it was: the wall of a broken bell

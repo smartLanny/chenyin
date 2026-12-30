@@ -18,16 +18,33 @@ class Drape extends Base{
       g.setAttribute('aC',new T.BufferAttribute(c,4,true));g.setAttribute('aL',new T.BufferAttribute(l,4,true));g.setAttribute('aT',new T.BufferAttribute(tt,3));g.setIndex(ix)}
     /* the inside hangs on the outside, not in a group: a group of its own would be drawn before the ghost */const M2=g=>{const m=new T.Mesh(g,G.capeMat||(G.capeMat=G.wornMat()));m.castShadow=m.receiveShadow=true;m.frustumCulled=false;return m},li=M2(lin.g);li.renderOrder=2;this.mesh=M2(out.g);this.mesh.add(li);this.S=new Float32Array(N*3);this.SN=new Float32Array(N*3);this.sf=z.soft??.45;this.row=new Float32Array(C*3)}
   draw(){const{p,nc,nr,wu,wv,S,SN,sf,D,out,lin,row,C,R,th}=this,W3=C*3;
-    for(let j=0;j<nr;j++){const[j0,a,b,c,d]=wv[j],r0=Math.max(0,j0-1)*W3,r1=j0*W3,r2=(j0+1)*W3,r3=Math.min(R-1,j0+2)*W3;for(let k=0;k<W3;k++)row[k]=p[r0+k]*a+p[r1+k]*b+p[r2+k]*c+p[r3+k]*d;
-      for(let i=0;i<nc;i++){const[i0,e,f,g,h]=wu[i],k0=Math.max(0,i0-1)*3,k1=i0*3,k2=k1+3,k3=Math.min(C-1,i0+2)*3,q=(j*nc+i)*3;for(let n=0;n<3;n++)S[q+n]=row[k0+n]*e+row[k1+n]*f+row[k2+n]*g+row[k3+n]*h}}
-    const P=out.p.array,N=out.a.array,L=lin.p.array,Q=lin.a.array,s=this.r.s,[a0,a1]=this.a0;
+    for(let j=0;j<nr;j++){const v=wv[j],j0=v[0],a=v[1],b=v[2],c=v[3],d=v[4],r0=Math.max(0,j0-1)*W3,r1=j0*W3,r2=(j0+1)*W3,r3=Math.min(R-1,j0+2)*W3;for(let k=0;k<W3;k++)row[k]=p[r0+k]*a+p[r1+k]*b+p[r2+k]*c+p[r3+k]*d;
+      for(let i=0;i<nc;i++){const u=wu[i],i0=u[0],e=u[1],f=u[2],g=u[3],h=u[4],k0=Math.max(0,i0-1)*3,k1=i0*3,k2=k1+3,k3=Math.min(C-1,i0+2)*3,q=(j*nc+i)*3;for(let n=0;n<3;n++)S[q+n]=row[k0+n]*e+row[k1+n]*f+row[k2+n]*g+row[k3+n]*h}}
+    const P=out.p.array,N=out.a.array,L=lin.p.array,Q=lin.a.array,s=this.r.s,a0=this.a0[0],a1=this.a0[1];
     // u runs from the right hand to the left, v down: the outside of the cloth is u x v
-    const nrm=(A,i,j)=>{const a=(j*nc+Math.min(nc-1,i+1))*3,b=(j*nc+Math.max(0,i-1))*3,c=(Math.min(nr-1,j+1)*nc+i)*3,d=(Math.max(0,j-1)*nc+i)*3,ux=A[a]-A[b],uy=A[a+1]-A[b+1],uz=A[a+2]-A[b+2],vx=A[c]-A[d],vy=A[c+1]-A[d+1],vz=A[c+2]-A[d+2];const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx,l=hyp(x,y,z)||1;NN[0]=x/l;NN[1]=y/l;NN[2]=z/l};
-    for(let j=0;j<nr;j++)for(let i=0;i<nc;i++){const k=j*nc+i,f=D[k]*s;nrm(S,i,j);for(let n=0;n<3;n++){P[k*3+n]=S[k*3+n]+NN[n]*f;SN[k*3+n]=NN[n]}}
-    for(let j=0;j<nr;j++)for(let i=0;i<nc;i++){const k=j*nc+i;nrm(P,i,j);/* the light takes the folds softer than they are, or the pen draws every one of them */for(let n=0;n<3;n++){const q=lerp(NN[n],SN[k*3+n],sf);N[k*4+n]=q;Q[k*4+n]=-q;L[k*3+n]=P[k*3+n]-NN[n]*th*s}N[k*4+3]=clamp(a0+D[k]*a1,.45,1);Q[k*4+3]=.55}
+    // Offset the folds along the smooth normal first. Read the folded surface only once it is complete.
+    for(let pass=0;pass<2;pass++){
+      const A=pass?P:S;
+      for(let j=0;j<nr;j++)for(let i=0;i<nc;i++){
+        const k=j*nc+i,q=k*3,a=i+1<nc?q+3:q,b=i?q-3:q,c=j+1<nr?q+nc*3:q,d=j?q-nc*3:q;
+        const ux=A[a]-A[b],uy=A[a+1]-A[b+1],uz=A[a+2]-A[b+2],vx=A[c]-A[d],vy=A[c+1]-A[d+1],vz=A[c+2]-A[d+2];
+        const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx,l=Math.sqrt(x*x+y*y+z*z)||1,nx=x/l,ny=y/l,nz=z/l;
+        if(!pass){
+          const f=D[k]*s;
+          P[q]=S[q]+nx*f;P[q+1]=S[q+1]+ny*f;P[q+2]=S[q+2]+nz*f;
+          SN[q]=nx;SN[q+1]=ny;SN[q+2]=nz
+        }else{
+          // The light takes the folds softer than they are, or the pen draws every one of them.
+          const u=k*4,r=lerp(nx,SN[q],sf),v=lerp(ny,SN[q+1],sf),w=lerp(nz,SN[q+2],sf);
+          N[u]=r;N[u+1]=v;N[u+2]=w;N[u+3]=clamp(a0+D[k]*a1,.45,1);
+          Q[u]=-r;Q[u+1]=-v;Q[u+2]=-w;Q[u+3]=.55;
+          L[q]=P[q]-nx*th*s;L[q+1]=P[q+1]-ny*th*s;L[q+2]=P[q+2]-nz*th*s
+        }
+      }
+    }
     out.p.needsUpdate=out.a.needsUpdate=lin.p.needsUpdate=lin.a.needsUpdate=true}
 }
-const WA=V3(),WB=V3(),WC=V3(),NN=[0,0,1];
+const WA=V3(),WB=V3(),WC=V3();
 // a last look after all pulling: no point of the cloth inside the body or the skirt
 const keepOut=(t,off)=>{const r=t.r;if(!r.hm)return;const{p,o,C,R}=t,s=r.s,sx=Math.sin(r.yaw),cx=Math.cos(r.yaw);r.world(0,0,0,0,WC);const X=WC.x,Z=WC.z,bk=G.backMap(r,WC);for(let j=1;j<R;j++)for(let i=0;i<C;i++){const k=(j*C+i)*3,dx=p[k]-X,dz=p[k+2]-Z,x=(dx*cx-dz*sx)/s,y=(p[k+1]-r.wy)/s;let g=9;for(const e of[-.05,0,.05])g=Math.min(g,G.backAt(bk,x+e,y));if(g>8)continue;const f=dx*sx+dz*cx-(g-off*Math.min(1,j/2))*s;if(f>0){p[k]-=sx*f;p[k+2]-=cx*f;o[k]-=sx*f;o[k+2]-=cx*f}}};
 // a cloak laid round the back from arm to arm, lined with red. cut: half width and depth at the shoulders and at the hem, where its front edges hang
@@ -48,18 +65,18 @@ class Cloak extends Drape{
     if(!r.ride)keepOut(this,this.kp);this.draw()}
 }
 // long hair: one bundle of single locks, drawn to a point. it keeps outside the cloak. the two ends of the blindfold swing with it
-const mane=()=>{const p=[],ix=[],R=RNG(5),C3=[0xa99c91,0x978a80,0x7b6f67].map(hex),n=16,m=11,red=hex(0x7a2a2c),
+const mane=o=>{const p=[],ix=[],R=RNG(5),C3=[0xa99c91,0x978a80,0x7b6f67].map(hex),n=16,m=11,red=hex(0x7a2a2c),
   quad=(b,w,h)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++){const a=b+j*(w+1)+i,d=a+w+1;ix.push(a,a+1,d,a+1,d+1,d)}},nar=v=>lerp(1,.10,Math.pow(clamp((v-.40)/.60),1.45));
   for(let j=0;j<=9;j++)for(let i=0;i<=6;i++){const v=j/9*.90;p.push([.5+(i/6-.5)*.84*nar(v),v,-.001,...C3[2].map(q=>q*.72),i*.09,v*.8,.3])}quad(0,6,9);
   for(let k=0;k<n;k++){const c=((k*7%n)+.5)/n*2-1+(R()-.5)*.08,v1=lerp(1,.68,Math.pow(Math.abs(c),1.3))-R()*.13*(k%3?1:.2),hw=.060+R()*.028,dk=.003+(k%4)*.0042,C=C3[(k*5%8)<4?0:(k*5%8)<6?1:2],b=p.length;
     for(let j=0;j<=m;j++){const t=j/m,v=v1*t,w=hw*(1-Math.pow(t,2.6))*(.62+.38*smooth(0,.2,t))+.002,x0=.5+.43*c*nar(v)+.012*Math.sin(v*8+k*2.1)*t;for(const x of[-1,0,1])p.push([x0+x*w,v,dk+(x?0:.0042*(1-.5*t)),...C.map(q=>q*(x?.90:1.06)*(1-.10*t)),k*.37+x*.10,t,.42])}quad(b,2,m)}
-  for(const[x,l,k]of[[-.10,.33,.92],[.10,.45,.78]]){const b=p.length;for(let j=0;j<=8;j++){const t=j/8;for(const e of[-1,0,1])p.push([.5+x*(.35+1.4*t)+.03*Math.sin(t*5+x*30)+e*.074*(.60+.40*smooth(0,.3,t)),l*t*(1+(t>.9?.10*e*Math.sign(x):0)),.024+.003*e*Math.sin(t*7),...red.map(q=>q*k*(e?1:1.12)),.2,t*.3,0,7])}quad(b,2,8)}
+  if(o.ribbon)for(const[x,l,k]of[[-.10,.33,.92],[.10,.45,.78]]){const b=p.length;for(let j=0;j<=8;j++){const t=j/8;for(const e of[-1,0,1])p.push([.5+.19*(1-t)+x*(.35+1.4*t)+.03*Math.sin(t*5+x*30)+e*.074*(.60+.40*smooth(0,.3,t)),l*t*(1+(t>.9?.10*e*Math.sign(x):0)),.024+.003*e*Math.sin(t*7),...red.map(q=>q*k*(e?1:1.12)),.2,t*.3,0,7])}quad(b,2,8)}
   return{p,ix}};
 class Tail extends G.Hang{
   constructor(r,o){super(r,o);this.z0=o.lie}
   lay(dt,fresh){const r=this.r,p=this.p,o=this.o,s=r.s,c=r.cloak,sx=Math.sin(r.yaw),cx=Math.cos(r.yaw),z=this.z0,C=this.C;
     // as far as the shoulder blades it lies on the hair under it, below that it is free
-    for(let j=0;j<this.R;j++){const y=z.y-j*this.h/(this.R-1),f=smooth(z.fr,z.to,y),k=fresh?1:j?f*(1-Math.exp(-dt*26)):1;if(k<.001)continue;const w=smooth(z.a,z.b,y);for(let i=0;i<C;i++){const u=i/(C-1)*2-1,x=u*z.wd(j/(this.R-1)),q=z.at(y)+.052*u*u*smooth(1.80,1.74,y)-(fresh&&y<z.fr?.02:0);r.world(2,x,y-r.hm.c[2][1],q-r.hm.c[2][2],WA);r.world(1,x,y-r.hm.c[1][1],q-r.hm.c[1][2],WB);WA.lerp(WB,w);const a=(j*C+i)*3,W=[WA.x,WA.y,WA.z];for(let n=0;n<3;n++){const e=(W[n]-p[a+n])*k;p[a+n]+=e;o[a+n]=fresh?p[a+n]:o[a+n]+e}}}
+    for(let j=0;j<this.R;j++){const y=z.y-j*this.h/(this.R-1),f=smooth(z.fr,z.to,y),k=fresh?1:j?f*(1-Math.exp(-dt*26)):1;if(k<.001)continue;const w=smooth(z.a,z.b,y);for(let i=0;i<C;i++){const u=i/(C-1)*2-1,x=u*z.wd(j/(this.R-1)),q=z.at(y)+.018*u*u*smooth(1.80,1.74,y)-(fresh&&y<z.fr?.02:0);r.world(2,x,y-r.hm.c[2][1],q-r.hm.c[2][2],WA);r.world(1,x,y-r.hm.c[1][1],q-r.hm.c[1][2],WB);WA.lerp(WB,w);const a=(j*C+i)*3,W=[WA.x,WA.y,WA.z];for(let n=0;n<3;n++){const e=(W[n]-p[a+n])*k;p[a+n]+=e;o[a+n]=fresh?p[a+n]:o[a+n]+e}}}
     this.fall(dt);
     // `back` is where the chest has its back: in a blow it turns away from the way she goes
     if(c&&c.init){r.world(1,0,0,1,WA);r.world(1,0,0,0,WB);WA.sub(WB).setY(0).normalize();const ex=WA.x,ez=WA.z,q=c.p,fd=(A,k)=>(A[k]-r.wx)*ex+(A[k+2]-r.wz)*ez,sd=(A,k)=>(A[k]-r.wx)*ez-(A[k+2]-r.wz)*ex;
@@ -67,9 +84,9 @@ class Tail extends G.Hang{
 
 G.cloth={Drape,Cloak,keepOut};
 F.jiang.dim=G.bodyDim('jiang',H);
-F.jiang.cape=[
+F.jiang.cape=({hd}={})=>{const helm=hd===2;return[
  {cls:Cloak,w:.44,h:1.44,flare:2.5,top:[0,.340,-.097],arc:.20,bz:[.02,.02],off:.02,mat:M.skin,cut:{w0:.212,w1:.415,d0:.090,d1:.305,z0:-.026,z1:-.055,zt:-.086,ze:-.042,y0:1.552,y1:.075,sl:.45}},
- {cls:Tail,pat:mane,b:2,w:.150,h:.565,cols:7,rows:12,flare:.10,top:[0,.080,-.106],arc:.09,c:HAIR,rag:.42,mat:15,hang:1,bz:[.070,.11],lie:{y:1.779,wd:v=>lerp(.036,.080,smooth(0,.26,v)),a:.895*H,b:.845*H,fr:1.36,to:1.54,at:y=>lerp(-.053,lerp(-.054,-.146,Math.pow(smooth(.915*H,.785*H,y),1.1)),clamp((.925*H-y)/(.105*H)))-.0155}}];
+ {cls:Tail,pat:mane,ribbon:!hd,b:helm?1:2,w:.150,h:helm?.42:.565,cols:7,rows:12,flare:.10,top:helm?[0,.22,-.119]:[0,.080,-.106],arc:.09,c:HAIR,rag:.42,mat:15,hang:1,bz:[.070,.11],lie:{y:helm?.862*H:1.779,wd:v=>lerp(helm?.065:.042,.080,smooth(0,.26,v)),a:.895*H,b:.845*H,fr:1.36,to:1.54,at:y=>lerp(-.053,lerp(-.054,-.146,Math.pow(smooth(.915*H,.785*H,y),1.1)),clamp((.925*H-y)/(.105*H)))-(helm?.031:.0155)}}]};
 
 F.jiang.idle=G.calm(G.IDLE.scythe,{fw:.10,y:0});
 F.jiang.mk=function(s,p){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,d=P.dim,wy=.636*H,hy=c[5][1],ky=c[10][1],f=G.FACES.jiang.s,sk=(f[0]<<16)+(f[1]<<8)+f[2];
@@ -84,7 +101,8 @@ F.jiang.mk=function(s,p){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,d=P.dim,wy=.63
   h.grid(12,2,(u,v)=>{const a=u*2-1;return[a*L.lip[0]*.97,L.lip[1]+(.0002-(v-.5)*.0030*(1-.5*a*a))*H,L.lip[2]-(.0027+.0135*a*a)*H]},{c:(u,v)=>v===.5?0x5e332e:0x8c5b53,mat:M.skin,ao:.9});
   // ---- legs: dark trousers let into boots, a long plate on the shin
   const bt=.236*H;
-  h.cut('shell',{keep:v=>v.arm>.4?-1:Math.min(v.y-bt+.010,.445*H-v.y),sub:1,where:v=>v.y<.275*H&&v.y>.215*H,c:v=>mul([.190,.165,.170],1-.35*bump(v.y,bt,.02)),off:v=>.004+.016*bump(v.y,bt+.035,.030)+.004*Math.sin(v.a*5+v.y*50)*bump(v.y,bt+.06,.06)});
+  // Taper the inside of the trousers above the boot so the lifted thigh stays behind the front seam.
+  h.cut('shell',{keep:v=>v.arm>.4?-1:Math.min(v.y-bt+.010,.445*H-v.y),sub:1,where:v=>v.y<.275*H&&v.y>.215*H,c:v=>mul([.190,.165,.170],1-.35*bump(v.y,bt,.02)),off:v=>.004+.016*bump(v.y,bt+.035,.030)+.004*Math.sin(v.a*5+v.y*50)*bump(v.y,bt+.06,.06)-.018*smooth(ky-.05,ky+.06,v.y)*smooth(.075,.03,Math.abs(v.x))});
   h.cut('shell',{keep:v=>v.arm>.4?-1:bt-v.y,sub:1,where:v=>v.y<.030*H,c:v=>mul(col0(LEA),1-.25*bump(v.y,.052*H,.007)-.2*bump(v.y,.098*H,.008)),off:v=>.007+.006*bump(v.y,bt,.012)+.006*bump(v.y,.080*H,.016)*Math.sin(v.y*170+v.a)+.007*smooth(.06,.01,v.y)+.012*smooth(c[11][2]+.10,c[11][2]+.20,v.z)*smooth(0,.02,v.y),mat:M.skin});
   h.cut('shell',{keep:v=>v.arm>.4?-1:Math.min(.021-v.y,.25-v.ny),c:0x5b4b41,off:.018,mat:M.skin});
   for(const q of[9,12]){const y0=.224*H,y1=.096*H,at=a=>.013*Math.max(0,1-Math.abs(a-PI2)*2.0);
@@ -162,6 +180,13 @@ F.jiang.mk=function(s,p){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,d=P.dim,wy=.63
   // loose behind the ears down to the shoulders: clear of the collar, then out over the cloak. hr: how far out the head reaches at a height and angle, ears left out
   h.sph([0,1,0]);const sc=h.sc,hr=(a,y)=>{const dy=y-sc[1];let r=.055*U;for(let g=0;g<5;g++)r=Math.sqrt(Math.max(1e-4,h.sph([Math.cos(a)*r,dy,Math.sin(a)*r])**2-dy*dy));return r},rp=(a,y,e)=>{const r=hr(a,y)+e;return[Math.cos(a)*r,y,sc[2]+Math.sin(a)*r]};
   const mb=g=>[B.hd,B.ch,smooth(.895*H,.845*H,g[1])],zb=y=>lerp(-.054,-.146,Math.pow(smooth(.915*H,.785*H,y),1.1));
+  // A central fall from the parting passes over the thorns and cloth into the moving tail.
+  if(!p.helm)for(const q of[-1,1])for(let i=0;i<5;i++){
+    const a=q*(.038+i*.089),Q=[],lift=.00095*(i%3);
+    for(let j=0;j<=8;j++){const t=j/8,b=lerp(.14+i*.053,PI2,t),x=a*(1+.32*Math.sin(t*PI))+.048*Math.sin(t*5+i*.37)*Math.sin(t*PI),v=[Math.sin(x)*Math.sin(b),Math.cos(b),-Math.cos(x)*Math.sin(b)],r=h.sph(v)+(.009+.010*smooth(.32,.68,t)-.005*smooth(.78,1,t)+lift)*U;Q.push(v.map((g,k)=>sc[k]+r*g))}
+    const y0=L.eye[1],r=hr(-PI2+a,y0)+(.015+lift)*U;
+    for(let j=0;j<=6;j++){const t=j/6,y=lerp(y0,(.813+.015*(i%3))*H,t),k=smooth(.919*H,.823*H,y);Q.push([Math.sin(a)*r*(1+.13*t)+.0055*Math.sin(t*5+i*.67+q*.32),y,lerp(sc[2]-Math.cos(a)*r,zb(y)-.015+.040*a*a,k)])}
+    h.lock(Q,t=>U*(.0049+.0011*(i%2))*(.35+.65*smooth(0,.23,t))*(1-.96*smooth(.72,1,t)),{c:[HAIR2,HAIR,HAIR2,HAIR,HAIR3][i],m:4,n:17,d:.25,up:(v,g)=>nz([g[0],Math.max(0,g[1]-sc[1]),g[2]-sc[2]]),bone:mb,solid:i%3===0})}
   // single locks of many lengths, more of them behind the ears than over the nape, where the long bundle (Tail) hangs
   {const at=(ps,y,e)=>{const a=-PI2+ps,k=Math.pow(clamp((.925*H-y)/(.105*H)),1.25);let r=0;for(let q=0;q<4;q++){const Y=lerp(L.eye[1],y,q/3);if(Y>L.menton+.004*U)r=Math.max(r,hr(a,Y)+.0030*U)}r=r||.058*U;const x1=Math.sin(ps)*.0600*U,z1=lerp(L.ear[2]-.040,zb(y),Math.pow(Math.max(0,Math.cos(ps)),.9));return[lerp(Math.cos(a)*r,x1,k)*(1+e*6),y,lerp(sc[2]+Math.sin(a)*r,z1,k)-e*Math.cos(ps)]},up=(v,g)=>nz([g[0]*1.1,.02,g[2]-L.ear[2]+.02]);
     h.grid(14,7,(u,v)=>at((u*2-1)*1.16,lerp(L.eye[1],(.846+.010*(Math.round(u*14)&1))*H,v),-.002),{flip:true,c:mul(col0(HAIR3),.75),mat:M.hair,uv:(u,v)=>[u*.97+.01,v*.7],ao:.7,bone:mb});
@@ -182,7 +207,8 @@ F.jiang.mk=function(s,p){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,d=P.dim,wy=.63
       rows=[...Array(J+1)].map((_,j)=>{const v=j/J;let r=[];for(let i=0;i<n;i++){const a=i/n*TAU;r.push(Math.max(hr(a,yy(a,v)),lerp(hr(a,yy(a,0)),hr(a,yy(a,1)),v)-.0008*U))}for(let g=0;g<4;g++){const m=r.slice();for(let i=0;i<n;i++)r[i]=Math.max(m[i],(m[(i-1+n)%n]+m[(i+1)%n])/2)}for(let i=0;i<n;i++){const a=i/n*TAU,b=Math.sin(a);if(b>-.30&&b<.46)r[i]=Math.min(r[i],(L.skull-.0002*U)/Math.abs(Math.cos(a)));/* the tip of the nose stays the foremost point */if(b>.6)r[i]=Math.min(r[i],(L.ear[2]-sc[2]+lerp(.0672,.0712,v)*U)/b)}return r}),sm=rows[2];
     const at=(a,v,e)=>{const k=((a/TAU%1)+1)%1*n,i=Math.floor(k),z=clamp(v)*J,j=Math.min(J-1,Math.floor(z)),g=q=>lerp(rows[q][i%n],rows[q][(i+1)%n],k-i),r=lerp(g(j),g(j+1),z-j),q=r+(e+.0006*Math.sin(v*9+a*2)*Math.sin(v*PI)-.0008*Math.pow(Math.abs(v*2-1),4))*U;return[Math.cos(a)*q,yy(a,v),sc[2]+Math.sin(a)*q]};
     h.grid(n,5,(u,v)=>at(u*TAU,v,Math.sin(u*TAU)>0?lerp(.0014,.0020,smooth(.3,.9,Math.sin(u*TAU))):lerp(.0014,.0082,smooth(.10,-.22,Math.sin(u*TAU)))),{close:true,flip:true,th:.0014*U,c:(u,v)=>mul(col0(RED),.90+.16*Math.sin(v*9+u*TAU*2)),mat:M.cloth});
-    const kz=sc[2]-sm[Math.round(n*.75)]-.0185*U,ky0=L.eye[1]-.001*U,kn=(x,y,z)=>[x*U,ky0+y*U,kz+z*U];
+    if(p.helm)return;
+    const kz=sc[2]-sm[Math.round(n*.75)]-.0185*U,ky0=L.eye[1]-.001*U,kn=(x,y,z)=>[(x+.027)*U,ky0+y*U,kz+(z+.005+x*.36)*U];
     h.grid(8,6,(u,v)=>{const a=u*TAU,b=(v-.5)*PI;return kn(Math.cos(a)*Math.cos(b)*.0052,Math.sin(b)*.0078,Math.sin(a)*Math.cos(b)*.0048)},{close:true,flip:true,c:RED,mat:M.cloth});
     const rb=(Q,w,k,o={})=>h.ribbon(Q.map(a=>kn(...a)),w,mul(col0(RED),k),{d:.10,m:6,n:Q.length*4,...o});
     for(const q of[-1,1])rb([[0,0,-.002],[q*.009,.0045,-.010],[q*.018,-.002,-.016],[q*.021,-.018,-.016],[q*.015,-.030,-.011],[q*.006,-.018,-.006],[0,0,-.003]],t=>.0078*U*(.5+.5*Math.sin(t*PI)),.95,{d:.12,up:(v,g)=>nz([g[0]*.8,0,-.02*U])});}

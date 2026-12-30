@@ -98,20 +98,19 @@ f.mk=function(s){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,sy=c[3][1],ey=c[4][1],
     h.lock(R0,()=>.0062,{c:GOLD,mat:M.metal,uv:()=>[.6,0,1],d:.9,m:6,n:32,up:[0,0,1],bone:bn});h.grid(28,2,(u,v,i)=>{const p=R0[i],k=[1,.78,0][Math.round(v*2)];return[p[0]*k,by+(p[1]-by)*k,z+[.001,.0045,.0060][Math.round(v*2)]]},{close:true,c:(u,v)=>mul(PLATE,v<.3?.75:1.05),mat:M.skin,bone:bn});
     /* a small flower of four petals on it */h.grid(16,1,(u,v)=>{const a=u*TAU,r=v*(.0095+.0055*Math.abs(Math.cos(a*2)));return[Math.cos(a)*r,by+Math.sin(a)*r,z+.0085+.003*(1-v)]},{close:true,flip:true,c:GOLD,mat:M.metal,uv:()=>[.6,0,1],bone:bn})}
   // ---- feathers. D: how the mantle lies over the shoulders
-  const D=drape(h,{top:.864*H,bot:.57*H,cz:.010*H,r0:.040*H}),cb=p=>[B.ch,p[0]>0?B.uL:B.uR,smooth(.070*H,.118*H,Math.abs(p[0]))*smooth(.85*H,.80*H,p[1])],R=RNG(41);
+  const D=drape(h,{top:.864*H,bot:.57*H,cz:.010*H,r0:.040*H}),arm=p=>smooth(.060*H,.137*H,Math.abs(p[0]))*smooth(.852*H,.793*H,p[1]),cb=p=>[B.ch,p[0]>0?B.uL:B.uR,arm(p)],R=RNG(41);
   const vane=[.60,1,.80,0],VV=[0,.36,.74,1];
   // one feather on a surface S(u,s,e): u across, s along it. the quill stands up a little, so each catches its own light
   const feather=(S,u,s0,len,w,t,bone,o={})=>{const m=S(u,s0+len*.5,0),p1=S(u-.02,s0+len*.5,0),p2=S(u+.02,s0+len*.5,0),x=nz([p2[0]-p1[0],p2[1]-p1[1],p2[2]-p1[2]]),a=S(u,s0,0),b=S(u,s0+len,0),d=nz([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);let n=nz(cr(x,d));const out=S(u,s0+len*.5,.01);if((out[0]-m[0])*n[0]+(out[1]-m[1])*n[1]+(out[2]-m[2])*n[2]<0)n=n.map(v=>-v);const tw=(R()-.5)*.24+(o.fan||0),tl=(.010+.014*t+.012*R())*(.35+.65*smooth(.05*H,.13*H,s0)),bn=typeof bone==='function'?bone(m):bone,root=mix(FB1,FB2,clamp(t*1.25)),tip=mix(mix(FB1,FB2,.55),FW,smooth(.18,.62,t)),br=.93+.14*R(),lo=lerp(.45,-.05,t),hi=lerp(1.25,.62,t);
-    h.grid(2,3,(i,_,I,j)=>{const v=VV[j],q=S(u,s0+len*v,.012+tl*v),l=(i*2-1)*w*vane[j]+tw*len*v*v,k=(I===1?.0045:-.0035)*(1-v*.6);return[0,1,2].map(z=>q[z]+x[z]*l+n[z]*k)},{flip:!o.rev,c:(i,_,p)=>{const j=Math.round(_*3),v=VV[j];return mul(mix(root,tip,smooth(lo,hi,v)),br*(i===.5?1.10:.70)*(.66+.34*smooth(0,.45,v)))},mat:M.skin,bone:bn})};
-  {const S=(a,s,e)=>D.at(a,s,e+(.004+.046*Math.pow(Math.abs(Math.cos(a)),2))*smooth(.06*H,.20*H,s)),SP=.0350*H,aF=t=>lerp(.98,1.04,t);
+    // Across the shoulder, let each barb follow the cloth but keep some of the quill's weight. The long plumes hang in one piece.
+    h.grid(2,3,(i,_,I,j)=>{const v=VV[j],q=S(u,s0+len*v,.012+tl*v),l=(i*2-1)*w*vane[j]+tw*len*v*v,k=(I===1?.0045:-.0035)*(1-v*.6);return[0,1,2].map(z=>q[z]+x[z]*l+n[z]*k)},{flip:!o.rev,c:(i,_,p)=>{const j=Math.round(_*3),v=VV[j];return mul(mix(root,tip,smooth(lo,hi,v)),br*(i===.5?1.10:.70)*(.66+.34*smooth(0,.45,v)))},mat:M.skin,bone:o.flex?p=>[bn[0],bn[1],lerp(bn[2],arm(p),o.flex)]:bn})};
+  {const S=(a,s,e)=>D.at(a,s,e+(.004+.046*Math.pow(Math.abs(Math.cos(a)),2))*smooth(.06*H,.20*H,s)),SP=.0325*H,aF=t=>lerp(.98,1.04,t);
     const mb=a=>a<-PI2?-PI-a:a,yS=a=>{const b=mb(a);return lerp(.864,.752,smooth(-.45,-1.05,b))*H},yE=a=>{const b=mb(a);return(b>0?lerp(.600,.735,smooth(.10,.80,b)):lerp(.600,.590,smooth(0,-.8,b)))*H};
-    // a feather goes with the back or with the arm: half and half would crush it when the arm is raised
-    const fb=p=>{const[a,b,w]=cb(p);return[a,b,smooth(.12,.88,w)]};
     // what they are sewn on
-    h.grid(30,5,(u,v)=>{const a=lerp(.92,PI-.92-TAU,u),s0=D.s(a,yS(a)),s1=D.s(a,yE(a)+.030*H);return S(a,lerp(s0,s1,v),.009)},{c:(u,v)=>mul(mix(FB1,FB2,smooth(.45,1,v)),.80),mat:M.skin,bone:cb});
+    h.grid(30,5,(u,v)=>{const a=lerp(.92,PI-.92-TAU,u),s0=D.s(a,yS(a)),s1=D.s(a,yE(a)+.030*H);return S(a,lerp(s0,s1,v),.004)},{c:mul(FB1,.51),mat:M.skin,bone:cb});
     for(let r=0;r<12;r++){const t0=r/9;let a=1.06+(r%2)*.10;for(let g=0;g<90;g++){const b=mb(a),s0=D.s(a,yS(a))+r*SP,s1=D.s(a,yE(a)),t=clamp((s0-D.s(a,.864*H))/(D.s(a,.62*H)-D.s(a,.864*H))),p=D.at(a,s0,0),rad=hyp(p[0],p[2]-.010*H),edge=aF(t0);
-        if(s0<s1&&b>-PI2-.01&&b<edge+.02){const len=lerp(.074,.098,t)*H*(.92+.16*R());feather(S,a,s0,len,lerp(.0122,.0130,t)*H,t*.95,fb,{fan:0})}
-        a-=.0212*H/Math.max(rad,.05*H);if(a<PI-1.06-TAU)break}}}
+        if(s0<s1&&b>-PI2-.01&&b<edge+.02){const len=lerp(.074,.098,t)*H*(.92+.16*R());feather(S,a,s0,len,lerp(.0132,.0143,t)*H,t*lerp(.95,.39,smooth(-.25,-.76,b)),cb,{flex:.71})}
+        a-=.0198*H/Math.max(rad,.05*H);if(a<PI-1.06-TAU)break}}}
   // the long feathers down his back
   {const zb=[[.076],[.090],[.100],[.106],[.108],[.108],[.106],[.103]],wd=[[.125],[.165],[.195],[.200],[.176],[.126],[.066],[.014]],tt=y=>(.745*H-y)/(.490*H),S=(x,s,e)=>{const y=.745*H-s,t=tt(y);return[x,y,-(cat(zb,t)[0]*H+e)+2.0*x*x/H]},vb=p=>[B.ch,VF,smooth(.70*H,.58*H,p[1])];
     h.grid(10,10,(u,v)=>{const s=v*.430*H,w=Math.max(.004,cat(wd,tt(.745*H-s-.03*H))[0]*H-.012);return S((u*2-1)*w,s,.004)},{c:(u,v)=>mul(mix(mix(FB1,FB2,v*1.1),CREAM3,smooth(.45,.98,v)),.62),mat:M.skin,bone:vb,flip:true});

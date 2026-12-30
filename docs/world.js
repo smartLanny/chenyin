@@ -2,14 +2,17 @@
 'use strict';
 {
 const worker=typeof importScripts==='function';
-// The page hands over the addresses it used itself, after the #.
-const at=n=>decodeURIComponent(self.location.hash.slice(1)).split(',').find(u=>u.split('?')[0]===n)||n;
+// The page hands the worker its versioned paths, or local text when the entire game is one file.
+let sources,inline;
+// In a standalone file WebKit can start a Blob worker, but cannot import a Blob created
+// inside it. Encode the bundled scripts only on a cache miss, when they actually run.
+const at=n=>inline?'data:text/javascript;charset=utf-8,'+encodeURIComponent(inline[n]):sources[n]||n;
 const install=()=>{
 if(worker)importScripts(...['three.js','util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','pair_map.js','xuan_map.js'].map(at));
 const T=THREE;
 G.CITIES=G.CITIES||{};G.CITIES.que={n:'阕城'};
 // one city is laid at a time. everything below is made anew for it and hangs on G
-const LAID={},KEYS=['AREAS','floors','inF','yF','ground','floorsAt','obs','addOb','blocked','barred','walk','arcY','leapOK','findLeap','drafts','bells','HUB','winds','doors','gate','basket','bossSpots','buildNav','nav','nearNode','path','terrain','buildWorld','wasFloor'];
+const LAID={},KEYS=['AREAS','floors','inF','yF','ground','floorsAt','obs','addOb','tempOb','blocked','barred','covered','walk','arcY','leapOK','findLeap','drafts','bells','HUB','winds','doors','gate','basket','bossSpots','buildNav','nav','nearNode','path','terrain','buildWorld','wasFloor'];
 G.layCity=id=>{if(G.city&&LAID[G.city])for(const k of KEYS)LAID[G.city][k]=G[k];G.city=id;if(LAID[id])Object.assign(G,LAID[id]);else{LAID[id]={};lay(id,G.CITIES[id])}};
 const lay=(id,C)=>{const Q=id==='que';
 const S0=0xa89f8f,S1=0x8d8a8c,SL=0x656b84,DK=0x4b5068,BONE=0xc6bca8,WOOD=0x74594a,BRASS=0xb89252,VERD=0x5f8f80,RED=0x7a4438,TILE=0x46536f,TILE2=0x74485a,TILE3=0x4d7a72,GLOW=0xffa24a,ICE=0x8fd0ff;
@@ -72,11 +75,44 @@ for(let i=D.length;i--;)if(D[i].hid)D.splice(i,1);
 G.ground=(x,z,y,up=.75,dn=.75)=>{let b=null;for(const f of near(x,z))if(inF(f,x,z)){const h=yF(f,x,z);if(h<=y+up&&h>=y-dn&&(b===null||h>b)){b=h;G.gF=f}}return b};
 G.floorsAt=(x,z)=>near(x,z).filter(f=>inF(f,x,z));
 // round obstacles
-const OB=G.obs=[],obc=new Map(),unOb=()=>{OB.length=0;obc.clear()};G.addOb=(x,y,z,r,h=3)=>{const o={x,y,z,r,h},q=Math.max(r,.7)+1;/* one that starts switched off (r<0) still needs its place in the grid */OB.push(o);for(let a=Math.floor((x-q)/CS);a<=Math.floor((x+q)/CS);a++)for(let b=Math.floor((z-q)/CS);b<=Math.floor((z+q)/CS);b++){const k=a*1000+b;(obc.get(k)||obc.set(k,[]).get(k)).push(o)}return o};
+const OB=G.obs=[],obc=new Map(),unOb=()=>{OB.length=0;obc.clear()};G.addOb=(x,y,z,r,h=3,slots)=>{const o={x,y,z,r,h},q=Math.max(r,.7)+1;/* one that starts switched off (r<0) still needs its place in the grid */OB.push(o);for(let a=Math.floor((x-q)/CS);a<=Math.floor((x+q)/CS);a++)for(let b=Math.floor((z-q)/CS);b<=Math.floor((z+q)/CS);b++){const k=a*1000+b,L=obc.get(k)||obc.set(k,[]).get(k);L.push(o);if(slots)slots.push(L)}return o};
+// People come and go. Keep the city and its exact buckets so a late removal can't touch a different city's index.
+G.tempOb=(x,y,z,r,h)=>{
+  const slots=[OB],o=G.addOb(x,y,z,r,h,slots);
+  return ()=>{for(const L of slots){const i=L.lastIndexOf(o);if(i>=0)L.splice(i,1)}slots.length=0}
+};
 // e: whoever is walking. of all he touches, the bar he is walking into counts first, and a bar is never thinner than a body: a dodge does not slip past a barred door
 G.blocked=(x,z,y,r=.35,e)=>{const L=obc.get(Math.floor(x/CS)*1000+Math.floor(z/CS));let q=null;if(L)for(const o of L)if(o.r>0&&y<o.y+o.h&&y>o.y-1){const d=(x-o.x)**2+(z-o.z)**2;if(d>=(o.r+(o.bar&&r<.38?.38:r))**2)continue;if(!e||o.bar&&d<(e.x-o.x)**2+(e.z-o.z)**2)return o;q=q||o}return q};
-// a barred door or a curtain hangs across the straight line from e to there
-G.barred=(e,x,z)=>{const X=x-e.x,Z=z-e.z,l=X*X+Z*Z||1;return OB.some(o=>{if(!o.bar||o.r<=0||e.y>=o.y+o.h||e.y<=o.y-1)return false;const t=clamp(((o.x-e.x)*X+(o.z-e.z)*Z)/l);return(e.x+X*t-o.x)**2+(e.z+Z*t-o.z)**2<(o.r+.1)**2})};
+// A gate or wind curtain has no gaps. For a body-height attack also check substantial
+// cover, leaving room to reach past a post. All lookups use the live obstacle radii.
+G.barred=(a,x,z,y=a.y,lift=0)=>across(a.x,a.y+lift,a.z,x,y+lift,z);
+G.covered=(a,b,point=b)=>across(a.x,a.y+1.15,a.z,point.x,b.y+1.15,point.z,a.r||.4,b.r||.4);
+function across(ax,ay,az,bx,by,bz,ar=0,br=0){
+  const dx=bx-ax,dz=bz-az,ll=dx*dx+dz*dz;
+  if(!ll&&ar)return false;
+  // Buckets reach at least 1 m beyond an obstacle. Sample every 2 m and test
+  // the full segment in each bucket, including both ends for shots and blinks.
+  const n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))*.5));
+  let last;
+  for(let i=0;i<n;i++){
+    const u=(i+.5)/n,key=Math.floor((ax+dx*u)/CS)*1000+Math.floor((az+dz*u)/CS);
+    if(key===last)continue;last=key;
+    const L=obc.get(key);if(!L)continue;
+    for(const o of L){
+      if(o.r<=0||!o.bar&&(!ar||o.r<.32||o.h<1.8))continue;
+      const x=o.x-ax,z=o.z-az,t=clamp((x*dx+z*dz)/(ll||1));
+      if(ar&&(t<=0||t>=1))continue;
+      const y=lerp(ay,by,t);
+      if(ar?y<o.y||y>o.y+o.h:y<=o.y-1||y>=o.y+o.h)continue;
+      const r=o.bar?o.r+.1:o.r-.45*lerp(ar,br,t);
+      if(r<=0||(x-t*dx)**2+(z-t*dz)**2>=r*r)continue;
+      // The giant's bell has its own impassable footprint.
+      if(!o.bar&&(x*x+z*z<o.r*o.r||(dx-x)**2+(dz-z)**2<o.r*o.r))continue;
+      return true
+    }
+  }
+  return false
+}
 // move with sliding; returns true if moved
 G.walk=(e,dx,dz,r=.35)=>{const l=hyp(dx,dz);if(l<1e-5)return false;const a=Math.atan2(dx,dz);let post=null;for(const t of[0,.35,-.35,.75,-.75,1.15,-1.15,1.45,-1.45]){const k=l*Math.cos(t),x=e.x+Math.sin(a+t)*k,z=e.z+Math.cos(a+t)*k;const y=G.ground(x,z,e.y);if(y===null)continue;const ob=G.blocked(x,z,e.y,r,e);if(ob&&(x-ob.x)**2+(z-ob.z)**2<(e.x-ob.x)**2+(e.z-ob.z)**2){if(!t)post=ob;continue}e.x=x;e.z=z;e.y=y;e.fl=G.gF;return true}
   // dead centre against a thin post every one of those steps goes a hair nearer to it: walk round it, on the side he is on already
@@ -130,36 +166,64 @@ G.path=(from,to)=>{const N=G.nav,s=G.nearNode(from),t=G.nearNode(to);if(!s||!t)r
     for(const e of N[c].e){const m=N[e.n];if(m.y<U.uFogY.value+.6&&m.y<=N[c].y+.1&&m.i!==t.i)continue;const q=g[c]+e.c;if(q<g[e.n]){g[e.n]=q;pr[e.n]=c;pe[e.n]=e;f[e.n]=q+H(m);open.push(e.n)}}}return null};
 
 // ---- terrain and city filler ----------------------------------------------
-const samp=[],samp1=[];for(const f of D){const n=(x,z)=>(f.late?samp1:samp).push([x,yF(f,x,z),z,f]);if(f.t==='s'){const k=Math.ceil(f.l/1.5);for(let i=0;i<=k;i++)for(const s of[-1,0,1])n(f.x0+f.dx*f.l*i/k+f.dz*s*f.w,f.z0+f.dz*f.l*i/k-f.dx*s*f.w)}else{const[a,b,c,d]=f.bb;for(let x=a;x<=b+.01;x+=Math.min(1.5,(b-a)/3))for(let z=c;z<=d+.01;z+=Math.min(1.5,(d-c)/3))if(inF(f,x,z,.2))n(x,z)}}
+// Each floor shares one small record of the flags the hill reads at every sample.
+const samp=[],samp1=[];for(const f of D){
+  const hill={air:!!f.air,br:!!f.br,lie:f.lie||0};
+  const n=(x,z)=>(f.late?samp1:samp).push([x,yF(f,x,z),z,f,hill]);if(f.t==='s'){const k=Math.ceil(f.l/1.5);for(let i=0;i<=k;i++)for(const s of[-1,0,1])n(f.x0+f.dx*f.l*i/k+f.dz*s*f.w,f.z0+f.dz*f.l*i/k-f.dx*s*f.w)}else{const[a,b,c,d]=f.bb;for(let x=a;x<=b+.01;x+=Math.min(1.5,(b-a)/3))for(let z=c;z<=d+.01;z+=Math.min(1.5,(d-c)/3))if(inF(f,x,z,.2))n(x,z)}}
 let index,index1;const samples=(x,z)=>index?index(x,z):samp,samples1=(x,z)=>index1?index1(x,z):samp1;
-const terr=G.terrain=!Q?C.terr({F,samp,inF,yF}):(x,z,old)=>{let h=1e9,wy=0,ws=0,md=1e9,ld=1e9,ly=0;for(const L of old?[samples(x,z)]:[samples(x,z),samples1(x,z)])for(const s of L){const dx=x-s[0],dz=z-s[2],d=Math.sqrt(dx*dx+dz*dz);if(d>30||s[3].air){/* the hill stays under a bridge */if(s[3].br&&d<4)h=Math.min(h,s[1]-1.6);continue}const w=1/(d*d*d+2);wy+=s[1]*w;ws+=w;if(d<md)md=d;if(s[3].lie&&d<ld){ld=d;ly=s[1]}const c=s[1]-(s[3].lie||.9)+Math.max(0,d-1.6)*(dz>0?.72:1.5);if(c<h)h=c}
+const terr=G.terrain=!Q?C.terr({F,samp,inF,yF}):(x,z,old)=>{let h=1e9,wy=0,ws=0,md=1e9,ld=1e9,ly=0;for(const L of old?[samples(x,z)]:[samples(x,z),samples1(x,z)])for(const s of L){const hill=s[4],dx=x-s[0],dz=z-s[2],d=Math.sqrt(dx*dx+dz*dz);if(d>30||hill.air){/* the hill stays under a bridge */if(hill.br&&d<4)h=Math.min(h,s[1]-1.6);continue}const w=1/(d*d*d+2);wy+=s[1]*w;ws+=w;if(d<md)md=d;if(hill.lie&&d<ld){ld=d;ly=s[1]}const c=s[1]-(hill.lie||.9)+Math.max(0,d-1.6)*(dz>0?.72:1.5);if(c<h)h=c}
   const base=ws?wy/ws:-20;const n=(fbm(x*.09,z*.09)-.5)*7*smooth(1.5,8,md);const fall=Math.max(0,md-11)*1.15;/* the bank is cut away before the landing of the coffin-house, or it would lie over the two boats */const cove=9*Math.max(smooth(109.6,112.4,z)*smooth(-40,-12,x)*(1-smooth(8,34,x)),1-smooth(4.5,8,hyp(x+10.4,(z-107)*.9)));/* open ground keeps its height for some way before it falls off */const even=ld<20?Math.min(h,ly-.2-Math.max(0,ld-6.5)*.8+n*.12):-99;return Math.max(-16,Math.max(even,Math.min(h,base-1+n-fall))-cove)};
 const cap=(x,z,hw,hd,S=samp)=>{let h=1e9;for(const s of S){const dx=Math.abs(s[0]-x)-hw-.8;if(dx>0)continue;const dz=(z-hd)-s[2];if(dz>-.3){const c=s[1]+Math.max(0,dz)*.74-.2;if(c<h)h=c}}return h};
 
 G.buildWorld=function(data){const k=G.kit=new G.Kit(),R=()=>k.rnd();G.anim=[];unOb();let late=0;
-  const post=(x,y,z,h=2.7,c=GLOW,ob=1)=>{k.box(x,y,z,.42,.35,.42,DK,1,{vox:false});k.cyl(x,y+.3,z,.075,.055,h-.3,8,0x343947,6,{vox:false});k.tube([[x,y+h-.1,z],[x+.05,y+h+.22,z],[x+.32,y+h+.3,z],[x+.5,y+h+.08,z]],.04,6,0x343947,6);k.lathe(x+.5,y+h-.55,z,[[.05,.0],[.17,.08],[.2,.4],[.03,.58]],8,c,8,{cap:false,j:0});k.lathe(x+.5,y+h-.1,z,[[.25,0],[.03,.2]],8,0x343947,6,{cap:false});k.lamp(x+.5,y+h-.35,z+.1,c,1.7,8.5);if(ob)G.addOb(x,y,z,.2)};
+  const post=(x,y,z,h=2.7,c=GLOW,ob=1)=>{k.box(x,y,z,.42,.35,.42,DK,1,{vox:false});k.cyl(x,y+.3,z,.075,.055,h-.3,8,0x343947,6,{vox:false});k.tube([[x,y+h-.1,z],[x+.05,y+h+.22,z],[x+.32,y+h+.3,z],[x+.5,y+h+.08,z]],.04,6,0x343947,6);k.paperLamp(x+.5,y+h-.55,z,c,1,true);k.lamp(x+.5,y+h-.35,z+.1,c,1.7,8.5);if(ob)G.addOb(x,y,z,.2)};
   if(data){k.unpack(data);G.VX.d=data.grid;G.houses=data.houses;G.TOMB.kl=data.tomb;G.post=post;for(const o of data.obs)G.addOb(o.x,o.y,o.z,o.r,o.h);return}
-  if(Q){index=neighborhood(samp,0,2,30,12);index1=neighborhood(samp1,0,2,30,12)}
+  if(Q){index=neighborhood(samp,0,2,30,16);index1=neighborhood(samp1,0,2,30,16)}
   // ----- floors: top, skirt, curbs
   const was=(x,z)=>gone.get(Math.floor(x/CS)*1000+Math.floor(z/CS))||NONE,other=(f,x,z,y)=>{for(const L of late?[near(x,z)]:[near(x,z),was(x,z)])for(const g of L)if(g!==f&&(late||!g.late)&&inF(g,x,z,.12)&&Math.abs(yF(g,x,z)-y)<.9)return true;return false};
+  // Only the market stairs meet the south faces of these two landings.
+  const heads=new Map();
+  if(Q)for(const s of F)if(s.area==='market'&&s.t==='s'&&s.dz===-1){
+    const f=F.find(g=>g.t!=='s'&&g.y===s.y1&&inF(g,s.x1,s.z1));if(f)heads.set(f,s)
+  }
   const curb=(f,x,y,z,ang,len,st)=>{ // z axis of local frame points outward
     k.at(x,y,z,ang,()=>{if(st==='rail'){k.box(0,0,.28,.14,.95,.14,0x3a3f4e,6,{vox:false,j:0});k.box(0,.82,.28,len,.07,.07,0x4a4f60,6,{vox:false,j:0});k.box(0,.42,.28,len,.05,.05,0x3a3f4e,6,{vox:false,j:0})}
       else if(st==='wood'){k.box(0,0,.28,.17,1,.17,WOOD,4,{vox:false});k.box(0,.7,.28,len,.12,.08,WOOD,4,{vox:false})}
-      else{k.box(0,-.05,.27,len+.02,.42,.34,st,1,{vox:false,j:.05});if(R()<.16)k.box(0,.37,.27,.46,.2,.46,st,1,{vox:false})}})};
-  const HID=F.filter(f=>f.hid);
-  const edge=(f,px,pz,ox,oz,y,len,st)=>{if(!other(f,px+ox*.6,pz+oz*.6,y)){const m=HID.some(g=>inF(g,px+ox*.3,pz+oz*.3,.3)&&Math.abs(g.y-y)<.9)&&k.mark();curb(f,px,y,pz,Math.atan2(ox,oz),len,st);if(m)k.cut(m)}};
+      else{const s=heads.get(f),foot=s&&z>s.z1-.6&&Math.abs(x-s.x1)<s.w+1?.3:0;
+        k.box(0,-.05-foot,.27,len+.02,.42+foot,.34,st,1,{vox:false,j:.05});if(R()<.16)k.box(0,.37,.27,.46,.2,.46,st,1,{vox:false})}})};
+  const HID=F.filter(f=>f.hid),mouth=f=>f.area==='quay'&&f.t==='c'?2.1:0;
+  const edge=(f,px,pz,ox,oz,y,len,st)=>{if(other(f,px+ox*.6,pz+oz*.6,y))return;
+    // At the western stair the canal is already below the edge probe. Keep the same dice.
+    const m=(ox<0&&Math.abs(pz-f.z)<mouth(f)||HID.some(g=>inF(g,px+ox*.3,pz+oz*.3,.3)&&Math.abs(g.y-y)<.9))&&k.mark();
+    curb(f,px,y,pz,Math.atan2(ox,oz),len,st);if(m)k.cut(m)};
+  // Pull the paving and its moulding back to the top block. Shift the next row too so the corners do not fold.
+  const trim=(f,s,m,M)=>{
+    for(const [key,b]of k.ch)for(let i=(m.b.get(key)?.[0]||0)*3;i<b.n*3;i+=3){
+      const x=b.p[i]-s.x1,z=b.p[i+2];
+      if(Math.abs(x)>s.w||z<s.z1-.8||b.p[i+1]<f.y-.65)continue;
+      if(Math.abs(x)>s.w/2)b.p[i]=s.x1+Math.sign(x)*(s.w+.1);
+      const lip=(f.r?Math.hypot(x,z-f.z)-f.r:z-f.z-f.hd)-M;
+      if(z>s.z1)b.p[i+2]=s.z1+.02+lip
+    }
+  };
   const lay=f=>{const A=AREAS[f.area],off=(f.i%9)*.004+(f.drawY||0),wall=A.wall,pv=A.pave,M=.5;if(f.nd)return;const st=f.br===2||A.bare?null:f.area==='bellows'||f.roof?'rail':f.area==='dyers'?'wood':A.st||wall;
     const topm=f.roof?(f.i%2?4:2):f.t==='c'?2:(A.fl||2),topc=f.roof?(f.i%2?0x7d6353:pv):pv;
+    const stair=heads.get(f),mark=stair&&k.mark();
     if(f.t==='r'){const w=f.hw*2+M*2,d=f.hd*2+M*2;const bot=f.br?1.4:Math.min(14,f.y-Math.min(terr(f.x-f.hw,f.z+f.hd),terr(f.x+f.hw,f.z+f.hd),terr(f.x,f.z+f.hd+1),terr(f.x-f.hw,f.z))+2);
       k.box(f.x,f.y-bot+off,f.z,w,bot,d,wall,f.roof?0:1,{top:topm,topc,sub:1.25});
       if(!f.roof)k.box(f.x,f.y-.55+off,f.z,w+.3,.3,d+.3,wall,1,{vox:false}); // cornice
+      if(mark)trim(f,stair,mark,M);
       if(f.br)for(const sx of[-1,1])for(const sz of[-1,1])k.box(f.x+sx*(f.hw-1),-16,f.z+sz*(f.hd-.4),1.5,f.y+15,1.5,wall,1);
       const n1=Math.round(f.hw*2/1.25)||1,n2=Math.round(f.hd*2/1.25)||1;if(st){for(let i=0;i<n1;i++){const x=f.x-f.hw+(i+.5)*f.hw*2/n1;edge(f,x,f.z+f.hd,0,1,f.y,f.hw*2/n1,st);edge(f,x,f.z-f.hd,0,-1,f.y,f.hw*2/n1,st)}for(let i=0;i<n2;i++){const z=f.z-f.hd+(i+.5)*f.hd*2/n2;edge(f,f.x+f.hw,z,1,0,f.y,f.hd*2/n2,st);edge(f,f.x-f.hw,z,-1,0,f.y,f.hd*2/n2,st)}}
       if(f.roof)facade(k,f.x,f.y-bot,f.z,w,bot,d,A,R)}
-    else if(f.t==='c'){const bot=Math.min(18,f.y-Math.min(...[0,1,2,3,4,5,6,7].map(i=>terr(f.x+Math.cos(i*PI/4)*(f.r+1),f.z+Math.sin(i*PI/4)*(f.r+1))))+2);const r=f.r+M,sg=Math.max(20,Math.round(r*4));
+    else if(f.t==='c'){const span=mouth(f),lip=span&&k.mark(),bot=Math.min(18,f.y-Math.min(...[0,1,2,3,4,5,6,7].map(i=>terr(f.x+Math.cos(i*PI/4)*(f.r+1),f.z+Math.sin(i*PI/4)*(f.r+1))))+2);const r=f.r+M,sg=Math.max(20,Math.round(r*4));
       if(!A.bare){k.lathe(f.x,f.y-bot+off,f.z,[[r+.9,0],[r,bot*.35],[r,bot*.7],[r,bot-.6]],sg,wall,1,{cap:false,smooth:false,vox:true});k.lathe(f.x,f.y-.6+off,f.z,[[r,0],[r+.22,.1],[r+.22,.38],[r,.45],[r,.6]],sg,wall,1,{cap:false,smooth:false})}k.vbox(f.x,f.y-1,f.z,r*1.4,1,r*1.4);
       // ring-laid floor, one segment count throughout so the rings stay watertight
-      const c0=k.col(pv,0);const n=Math.max(3,Math.ceil(r/1.25)),q0=Math.max(24,Math.round(r*4.2));for(let j=0;j<n;j++){const a=r*j/n,b=r*(j+1)/n;for(let i=0;i<q0;i++){const t0=i/q0*TAU,t1=(i+1)/q0*TAU;const ring=(j===n-2&&!A.bare)?.74:1;const cc=c0.map(v=>v*ring);const y=f.y+off;const P=(t,q)=>[f.x+Math.cos(t)*q,A.bare&&q===r?y-.4:y,f.z+Math.sin(t)*q];k.quad(P(t0,a),P(t1,a),P(t1,b),P(t0,b),cc,A.bare?11:2)}}
+      const c0=k.col(pv,0);const n=Math.max(3,Math.ceil(r/1.25)),q0=lip?sg:Math.max(24,Math.round(r*4.2));for(let j=0;j<n;j++){const a=r*j/n,b=r*(j+1)/n;for(let i=0;i<q0;i++){const t0=i/q0*TAU,t1=(i+1)/q0*TAU;const ring=(j===n-2&&!A.bare)?.74:1;const cc=c0.map(v=>v*ring);const y=f.y+off;const P=(t,q)=>[f.x+Math.cos(t)*q,A.bare&&q===r?y-.4:y,f.z+Math.sin(t)*q];k.quad(P(t0,a),P(t1,a),P(t1,b),P(t0,b),cc,A.bare?11:2)}}
+      if(mark)trim(f,stair,mark,M);
+      // The rim hid three treads. Keep the cap and wall on the same arc with 5.5 cm for the chord.
+      if(lip)for(const [key,b]of k.ch)for(let i=(lip.b.get(key)?.[0]||0)*3;i<b.n*3;i+=3){
+        const z=b.p[i+2]-f.z;if(Math.abs(z)<span)b.p[i]=Math.max(b.p[i],f.x-Math.sqrt((f.r+.055)**2-z*z))}
       const m=st?Math.round(f.r*TAU/1.25):0;for(let i=0;i<m;i++){const t=(i+.5)/m*TAU,c=Math.cos(t),s=Math.sin(t);edge(f,f.x+c*f.r,f.z+s*f.r,c,s,f.y,f.r*TAU/m+.12,st)}}
     else{const ang=Math.atan2(f.dx,f.dz),rise=f.y1-f.y0,W=f.w*2+M*2;k.at(f.x0,0,f.z0,ang,()=>{
         if(f.br===2){bridgeLight(f);return}
@@ -184,8 +248,10 @@ G.buildWorld=function(data){const k=G.kit=new G.Kit(),R=()=>k.rnd();G.anim=[];un
     k.rnd=r0}
   function bridgeLight(f){ // taut strings strung between ridge and choir
     for(let i=0;i<=1;i++){const s=i?1:-1;k.box(s*1.9,f.y0-1.5,-.2,.6,5,.6,BRASS,6);k.box(s*1.9,f.y1-1.5,f.l+.2,.6,5,.6,BRASS,6)}
-    for(let i=0;i<9;i++){const x=(i-4)*.4;k.tube([0,.25,.5,.75,1].map(t=>[x,f.y0-.06-Math.sin(t*PI)*.12,f.l*t]),.045,5,0xd9c48a,6)}
-    const n=Math.round(f.l/1.05);for(let i=0;i<n;i++)k.box(0,f.y0-.09,f.l*(i+.5)/n,3.5,.09,.52,0x86705a,4,{vox:false,bot:true,j:.18});
+    // Keep the crest of each taut string inside the underside, even at midspan.
+    for(let i=0;i<9;i++){const x=(i-4)*.4;k.tube([0,.25,.5,.75,1].map(t=>[x,f.y0-.08-Math.sin(t*PI)*.03,f.l*t]),.045,5,0xd9c48a,6)}
+    // Keep the board tops between the stone lintel and the west landing, 8 mm apart.
+    const n=Math.round(f.l/1.05),board=k.plank();for(let i=0;i<n;i++)k.box(0,f.y0-.09,f.l*(i+.5)/n,3.5,.094,.52,0x86705a,board,{vox:false,bot:true,j:.18});
     for(const s of[-1,1])for(let j=0;j<3;j++)k.tube(Array.from({length:13},(_,i)=>{const t=i/12;return[s*1.85,f.y0+.35+j*.5+(2*t-1)**2*(1.1+j*.55),f.l*t]}),.03,4,0xd9c48a,6)}
 
   if(!Q){C.build({k,R,F,AREAS,terr,samp,other,near,inF,yF});return}
@@ -195,9 +261,11 @@ G.buildWorld=function(data){const k=G.kit=new G.Kit(),R=()=>k.rnd();G.anim=[];un
 
   // ----- filler city
   function facade(k,x,y,z,w,h,d,A,R){ // windows, ribs and small pipes on the visible south, west and east faces
-    const lvl=Math.floor((h-1.2)/2.7);const side=(rx,rz,ang,W)=>k.at(x+rx,y,z+rz,ang,()=>{const n=Math.max(1,Math.floor(W/1.9));for(let l=0;l<lvl;l++){const yy=h-2.3-l*2.7;if(yy<.3)break;for(let i=0;i<n;i++){if(R()<.22)continue;const xx=(i+.5)*W/n-W/2;const lit=R()<.2;const ww=.62,hh=1.15;k.box(xx,yy,.0,ww,hh,.05,lit?GLOW:0x191d2a,lit?8:0,{vox:false,j:lit?.25:.1,sub:3});k.box(xx-ww/2-.07,yy-.1,.04,.14,hh+.2,.18,A.wall,0,{vox:false,sub:3});k.box(xx+ww/2+.07,yy-.1,.04,.14,hh+.2,.18,A.wall,0,{vox:false,sub:3});k.box(xx,yy+hh,.05,ww+.42,.17,.24,A.wall,0,{vox:false,sub:3});k.box(xx,yy-.18,.07,ww+.36,.12,.3,A.wall,0,{vox:false,sub:3});k.box(xx,yy,.04,.05,hh,.04,0x2a2430,0,{vox:false,sub:3});if(lit&&R()<.6)k.lamp(xx,yy+.4,.7,GLOW,.9,4.5)}}});
+    const lvl=Math.floor((h-1.2)/2.7);const side=(rx,rz,ang,W)=>k.at(x+rx,y,z+rz,ang,()=>{const n=Math.max(1,Math.floor(W/1.9));for(let l=0;l<lvl;l++){const yy=h-2.3-l*2.7;if(yy<.3)break;for(let i=0;i<n;i++){if(R()<.22)continue;const xx=(i+.5)*W/n-W/2;const lit=R()<.2;const ww=.62,hh=1.15;k.box(xx,yy,.0,ww,hh,.05,lit?GLOW:0x191d2a,lit?8:.5,{vox:false,j:lit?.25:.1,sub:3});k.box(xx-ww/2-.07,yy-.1,.04,.14,hh+.2,.18,A.wall,0,{vox:false,sub:3});k.box(xx+ww/2+.07,yy-.1,.04,.14,hh+.2,.18,A.wall,0,{vox:false,sub:3});k.box(xx,yy+hh,.05,ww+.42,.17,.24,A.wall,0,{vox:false,sub:3});k.box(xx,yy-.18,.07,ww+.36,.12,.3,A.wall,0,{vox:false,sub:3});k.box(xx,yy,.04,.05,hh,.04,lit?0x2a2430:0x564238,.5,{vox:false,sub:3});if(lit&&R()<.6)k.lamp(xx,yy+.4,.7,GLOW,.9,4.5)}}});
     side(0,d/2,0,w);if(w>3)side(w/2,0,PI/2,d);/* the bell-founder's front has its own windows (below): these take their turn at the dice and are not put up */const own=x===15&&z===36.5,m=own&&k.mark();side(-w/2,0,-PI/2,d);if(own)k.cut(m)}
-  const placed=[];const lot=(x,z,w,d)=>{for(const f of D){const e=1.15;if(late?f.was:f.late)continue;if(f.t==='s'){for(let t=0;t<=f.l;t+=1)if(Math.abs(f.x0+f.dx*t-x)<w/2+f.w+e&&Math.abs(f.z0+f.dz*t-z)<d/2+f.w+e)return false}else{const a=f.t==='c'?f.r:f.hw,b=f.t==='c'?f.r:f.hd;if(Math.abs(f.x-x)<w/2+a+e&&Math.abs(f.z-z)<d/2+b+e)return false}}for(const p of placed)if(Math.abs(p[0]-x)<(p[2]+w)/2+.1&&Math.abs(p[1]-z)<(p[3]+d)/2+.1)return false;return true};
+  // Reject distant floors before testing stairs one step at a time. Leave a centimetre for rounding.
+  const placed=[];const lot=(x,z,w,d)=>{const e=1.15,hx=w/2+e+.01,hz=d/2+e+.01;
+    for(const f of D){const bb=f.bb;if(x+hx<bb[0]||x-hx>bb[1]||z+hz<bb[2]||z-hz>bb[3])continue;if(late?f.was:f.late)continue;if(f.t==='s'){for(let t=0;t<=f.l;t+=1)if(Math.abs(f.x0+f.dx*t-x)<w/2+f.w+e&&Math.abs(f.z0+f.dz*t-z)<d/2+f.w+e)return false}else{const a=f.t==='c'?f.r:f.hw,b=f.t==='c'?f.r:f.hd;if(Math.abs(f.x-x)<w/2+a+e&&Math.abs(f.z-z)<d/2+b+e)return false}}for(const p of placed)if(Math.abs(p[0]-x)<(p[2]+w)/2+.1&&Math.abs(p[1]-z)<(p[3]+d)/2+.1)return false;return true};
   // a house in the way of what was laid late gives way to it, unless its roof ends well below a bridge
   const on=(f,x,z,w,d,top)=>{const e=1.2;if(f.br&&top<Math.min(f.y0??f.y,f.y1??f.y)-1.6)return false;if(f.t==='s'){for(let t=0;t<=f.l;t+=.8)if(Math.abs(f.x0+f.dx*t-x)<w/2+f.w+e&&Math.abs(f.z0+f.dz*t-z)<d/2+f.w+e)return true;return false}const a=f.t==='c'?f.r:f.hw,b=f.t==='c'?f.r:f.hd;return Math.abs(f.x-x)<w/2+a+e&&Math.abs(f.z-z)<d/2+b+e};
   // round the high places the roofs stay below the floor: a fight up there is seen against the sky
@@ -225,7 +293,7 @@ G.buildWorld=function(data){const k=G.kit=new G.Kit(),R=()=>k.rnd();G.anim=[];un
   // ----- 雾堤 quay
   {const bx=-4,bz=76;post(-8.6,0,72.6);post(.5,0,72.2);post(-6.3,0,67);post(-7.2,0,60.8,2.7);
     // moored skiff
-    k.at(-9.4,-1.8,106.6,1.35,()=>{const n=11;for(let i=0;i<n;i++){const f=t=>{const s=Math.sin(PI*clamp(t,.02,.98))**.6;return[(t-.5)*7,s*1.05,.25+(2*t-1)**4*1.3]};const a=f(i/n),b=f((i+1)/n);for(const s of[-1,1]){const p=[[a[0],0,a[1]*.55*s],[b[0],0,b[1]*.55*s],[b[0],b[2]+.65,b[1]*s],[a[0],a[2]+.65,a[1]*s]];s>0?k.quad(...p,hex(0x5a4438),4):k.quad(p[1],p[0],p[3],p[2],hex(0x5a4438),4);const q=p.map(v=>[v[0],v[1]+.02,v[2]*.93]);s>0?k.quad(q[1],q[0],q[3],q[2],hex(0x6b5344),4):k.quad(...q,hex(0x6b5344),4)}k.quad([a[0],.08,a[1]*.55],[b[0],.08,b[1]*.55],[b[0],.08,-b[1]*.55],[a[0],.08,-a[1]*.55],hex(0x4d3a30),4)}k.box(-1,.1,0,.3,.5,1.7,WOOD,4,{vox:false});k.box(1.4,.1,0,.3,.5,1.5,WOOD,4,{vox:false})});
+    k.at(-9.4,-1.8,106.6,1.35,()=>{const n=11,hull=k.plank(),bench=k.plank(PI/2);for(let i=0;i<n;i++){const f=t=>{const s=Math.sin(PI*clamp(t,.02,.98))**.6;return[(t-.5)*7,s*1.05,.25+(2*t-1)**4*1.3]};const a=f(i/n),b=f((i+1)/n);for(const s of[-1,1]){const p=[[a[0],0,a[1]*.55*s],[b[0],0,b[1]*.55*s],[b[0],b[2]+.65,b[1]*s],[a[0],a[2]+.65,a[1]*s]];s>0?k.quad(...p,hex(0x5a4438),hull):k.quad(p[1],p[0],p[3],p[2],hex(0x5a4438),hull);const q=p.map(v=>[v[0],v[1]+.02,v[2]*.93]);s>0?k.quad(q[1],q[0],q[3],q[2],hex(0x6b5344),hull):k.quad(...q,hex(0x6b5344),hull)}k.quad([a[0],.08,a[1]*.55],[b[0],.08,b[1]*.55],[b[0],.08,-b[1]*.55],[a[0],.08,-a[1]*.55],hex(0x4d3a30),hull)}k.box(-1,.1,0,.3,.5,1.7,WOOD,bench,{vox:false});k.box(1.4,.1,0,.3,.5,1.5,WOOD,bench,{vox:false})});
     k.at(5,0,57,0,()=>{});// gate arch over quay stair
     k.arch(5,1.0,54.5,4.4,2.6,7.2,6.2,1.5,SL,1,{pt:.35,tc:BONE});for(let i=0;i<5;i++)k.pipe(3+i,7.2,54.5,.24,1.7+(2-Math.abs(i-2))*.75,VERD,{seg:10,foot:.6});
     crate(6.8,0,63.4,.9,.3);crate(7.1,0,62.2,.7,.8);barrel(-5,0,63.6);barrel(-4.1,0,64.0,.38);rubble(-1,0,79.5,7,1.2,SL);pots(-8,0,78.6)}
@@ -324,7 +392,7 @@ G.buildWorld=function(data){const k=G.kit=new G.Kit(),R=()=>k.rnd();G.anim=[];un
   for(const s of samp){if(R()<.085&&!s[3].br&&s[3].t!=='s'){const[x,y,z,f]=s;if(!inF(f,x,z,-.2)||inF(f,x,z,-1.1)||other(f,x,z,y))continue;const gone=f.was||F.some(g=>g.late&&inF(g,x,z,.4)),m0=gone&&k.mark(),q=R();if(q<.5)rubble(x,y,z,4,.5,AREAS[f.area].wall);else for(let i=0;i<7;i++){const a=R()*TAU,h=.25+R()*.4;k.tube([[x+Math.cos(a)*.15,y-.05,z+Math.sin(a)*.15],[x+Math.cos(a)*.24,y+h*.6,z+Math.sin(a)*.24],[x+Math.cos(a)*.42,y+h,z+Math.sin(a)*.42]],.025,4,[0x7c8a5e,0x8f8a5c,0x5f7a62][i%3],10,{rf:t=>1-t*.8,sway:t=>t*.25})}if(gone)k.cut(m0)}}
   G.post=post;
   for(const f of G.ext.build)f({k,R,post,column,tree,candles,rubble,terr});
-  index=null;
+  index=index1=null;
   // far ranges: three broken ridgelines standing in the Hush, each fainter than the one before it
   {k.sub=60;for(const[r,h0,h1,sd,c]of[[150,-16,30,3,0x5a6468],[190,-8,48,11,0x566066],[236,0,66,29,0x525c62]]){const n=300,L=[];for(let i=0;i<=n;i++){const a=PI+(i/n-.5)*PI*1.36+PI/2,q=i/n*13+sd,m=1-Math.abs(fbm(q,sd)*2-1),f=1-Math.abs(fbm(q*3.1,sd+5)*2-1),g=fbm(q*9,sd+9);const tp=smooth(0,.09,i/n)*smooth(1,.91,i/n),h=lerp(-24,h0,tp)+tp*h1*Math.pow(m,2)*(.62+.38*f)+h1*(.16*(f*.7+g*.5)+.07*fbm(q*23,sd)),rr=r+(g-.5)*9;L.push([Math.cos(a)*rr,h,Math.sin(a)*rr-20,Math.cos(a),Math.sin(a),h])}
     const cc=hex(c);for(let i=0;i<n;i++){const A=L[i],B=L[i+1],o=26;const s0=(B[1]-A[1])*.05,t=cc.map(v=>v*clamp(1+s0*.25,.8,1.15));k.nrm=[-A[3]*.86,.5,-A[4]*.86];k.quad([A[0]-A[3]*o,-24,A[2]-A[4]*o],[B[0]-B[3]*o,-24,B[2]-B[4]*o],[B[0],B[1],B[2]],[A[0],A[1],A[2]],t,3)}}k.nrm=null;k.sub=1.7}
@@ -334,7 +402,7 @@ G.layCity('que');
 // Keep extensions in page order. Use the page builder if the two sets differ.
 // Bump the revision for changes to helpers outside the builder bodies.
 return ()=>{let h=2166136261;for(const f of [lay,G.Kit,G.Buf,G.solid,G.TOMB.dress,RNG,fbm,...G.ext.floors,...G.ext.build]){
-  const s=String(f);for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)}return 'que-1-'+(h>>>0)}};
+  const s=String(f);for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)}return 'que-2-'+(h>>>0)}};
 if(worker){
   // The cache holds one disposable build. No save data or live objects go into it.
   const cache=()=>new Promise(resolve=>{
@@ -350,31 +418,39 @@ if(worker){
     for(const v of arrays(a)){const n=v.byteLength>>2,p=new Uint32Array(v.buffer,0,n);for(let i=0;i<n;i++)h=Math.imul(h^p[i],16777619);
       const tail=new Uint8Array(v.buffer,n*4);for(const b of tail)h=Math.imul(h^b,16777619)}
     return h}
-  const prepare=async({key:own,bytes})=>{
-    const text=Promise.all(['util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','pair_map.js','xuan_map.js','world.js','roadset.js','lock.js'].map(f=>fetch(at(f)).then(r=>r.text())));
-    const {db,data}=await cache();let a,writing=false,h=2166136261;for(const s of await text)for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);const key=own+'-'+(h>>>0);
+  const prepare=async({key:own,bytes,dir})=>{
+    const text=Promise.all(['util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','pair_map.js','xuan_map.js','world.js','roadset.js','lock.js'].map(f=>inline?inline[f]:fetch(at(f)).then(r=>r.text())));
+    const {db,data}=await cache();let a,writing=false,h=2166136261;for(const s of await text)for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);const key=own+'-'+(h>>>0)+'-'+dir;
     try{if(data&&data.key===key&&data.grid.byteLength===bytes&&data.check===check(data))a=data}catch{}
     if(!a){
       // A hit needs no second copy of Three or the map scripts.
       const recipe=install();G.KEYS={};G.ICOND={};importScripts(at('roadset.js'),at('lock.js'));postMessage(.1);
       if(own!==recipe()){if(db)db.close();postMessage(null);return}
-      G.buildWorld();postMessage(.45);const b=G.kit.bake();let q=0,last=0;
+      G.buildWorld();postMessage(.45);const b=G.kit.bake(dir);let q=0,last=0;
       while(q<1){q=b.step();if(q-last>.08){last=q;postMessage(.45+q*.35)}}
       a=G.kit.pack();a.grid=G.VX.d;a.obs=G.obs;a.houses=G.houses;a.tomb=G.TOMB.kl;G.kit.ch.clear();
       if(db)try{a.key=key;a.check=check(a);const tx=db.transaction('city','readwrite');
         tx.objectStore('city').put(a,'que');tx.oncomplete=tx.onabort=()=>self.close();writing=true}catch{}}
     if(db)db.close();
     postMessage(a,arrays(a).map(v=>v.buffer));if(writing)setTimeout(()=>self.close(),5000);else self.close()}
-  self.onmessage=e=>prepare(e.data).catch(()=>postMessage(null))
+  self.onmessage=({data})=>{
+    sources=data.files;
+    inline=data.embedded?sources:null;
+    prepare(data).catch(()=>postMessage(null))
+  }
 }else{
 const recipe=install();
 G.prepareCity=progress=>new Promise(resolve=>{
   if(G.city!=='que'||typeof Worker==='undefined'){resolve(false);return}
   let w,timer,done=false;const wait=ms=>{clearTimeout(timer);timer=setTimeout(()=>{timer=setTimeout(()=>finish(),250)},ms)};const finish=data=>{if(done)return;done=true;clearTimeout(timer);if(w){w.onmessage=w.onerror=w.onmessageerror=null;if(!data)w.terminate()}
     if(data)try{G.buildWorld(data);resolve(true);return}catch{}resolve(false)};
-  try{const src=G.src||(n=>n);w=new Worker(src('world.js')+'#'+encodeURIComponent(['three.js','util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','pair_map.js','xuan_map.js','world.js','roadset.js','lock.js'].map(src).join(',')));w.onerror=e=>{e.preventDefault();finish()};w.onmessageerror=()=>finish();
+  try{
+    const files=['three.js','util.js','water.js','kit.js','hub_map.js','zhao_map.js','far_map.js','intro_map.js','pair_map.js','xuan_map.js','world.js','roadset.js','lock.js'];
+    const src=G.src||(n=>n),get=G.sourceText||src;
+    w=new Worker(src('world.js')+'#city');
+    w.onerror=e=>{e.preventDefault();finish()};w.onmessageerror=()=>finish();
     w.onmessage=({data})=>{if(typeof data==='number'){wait(20000);progress(data)}else finish(data)};
-    wait(4000);w.postMessage({key:recipe(),bytes:G.VX.d.byteLength})}catch{finish()}});
+    wait(4000);w.postMessage({files:Object.fromEntries(files.map(n=>[n,get(n)])),embedded:!!G.sourceText,key:recipe(),bytes:G.VX.d.byteLength,dir:G.NIGHTS[0].dir})}catch{finish()}});
 }
 // tuning pillar meshes are dynamic; built in actors
 }

@@ -15,24 +15,35 @@ class Sleeve extends Drape{
       fold(u,v){const a=ph(u);return[Math.sin(a*6+sd+Math.sin(a*2)*.8+v*1.4)*.55+Math.sin(a*9+v*2)*.20+.62*Math.sin(v*34+a*1.6+sd)*smooth(.46,.62,v),(.0015+.034*Math.pow(v,1.25))*(.25+.75*hg(a))]},
       col:(i,j,u,v,f,L)=>(L?A2.map(x=>x*.62):A.map((x,q)=>lerp(x,A2[q],v*.6)*(1+.26*f*smooth(.05,.4,v))))});this.ph=ph;this.hg=hg;this.sd=sd;this.ve=new Float32Array(C*9*3)}
   step(dt){const r=this.r,p=this.p,q=this.ve,S=r.s,b=this.sd>0?3:6,C=13,R=9,w=(i,x,y,z,O)=>r.world(i,x,y,z,O),d=r.d;
-    w(b,0,0,0,SA);w(b+1,0,0,0,EA);w(b+2,0,0,0,WR);TA.copy(EA).sub(SA).normalize();TB.copy(WR).sub(EA).normalize();
+    w(b,0,0,0,SA);w(b+1,0,0,0,EA);w(b+2,0,0,0,WR);
+    r.world(1,0,0,-1,back);r.world(1,0,0,0,center);back.sub(center).normalize();
+    w(1,this.sd*.126*H,.678*H-d.hip-d.wst,-.020,hole);
+    const tuck=smooth(.015,.16,center.copy(EA).sub(SA).dot(back)/S);
+    // Keep the sleeve round and continuous from the shoulder to the cuff.
+    // A raised elbow stays inside the mantle while the loose cloth falls below it.
+    if(tuck){
+      SA.lerp(hole,.36*tuck);
+      EA.y-=.90*tuck*Math.max(0,EA.y-hole.y+.08*S)
+    }
+    TA.copy(EA).sub(SA);TB.copy(WR).sub(EA);
+    const U=TA.length()||1,L=TB.length()||1;TA.multiplyScalar(1/U);TB.multiplyScalar(1/L);
     // which side of the arm is up: where the upper arm looks, and the sky
     w(b,0,0,1,QT).sub(SA).normalize().addScaledVector(UP,.7);NA.copy(QT).addScaledVector(TA,-QT.dot(TA)).normalize();NB.copy(QT).addScaledVector(TB,-QT.dot(TB));if(NB.lengthSq()<.02)NB.copy(NA);NB.normalize();XA.crossVectors(NA,TA);XB.crossVectors(NB,TB);
     const far=!this.init||hyp(p[0]-SA.x,p[2]-SA.z)>5*S;this.init=true;const n=far?1:Math.max(1,Math.min(3,Math.ceil(dt/.012))),h=dt/n;
-    r.world(0,0,0,0,P2);const cx=Math.cos(r.yaw),sx=Math.sin(r.yaw),U=d.ul,L=d.fl;
-    for(let j=0;j<R;j++){const v=j/(R-1),t=lerp(.08,1.77,v),fa=t>1,f=smooth(.8,1.2,t);if(fa)C0.copy(EA).addScaledVector(TB,(t-1)*L*S);else C0.copy(SA).addScaledVector(TA,t*U*S);
-      for(let i=0;i<C;i++){const a=this.ph(i/(C-1)),c=Math.cos(a),s=Math.sin(a),g=this.hg(a),k=(j*C+i)*3,rr=lerp(.032,.068,Math.pow(v,.62))*S;
-        QT.set(0,0,0).addScaledVector(NA,c*(1-f)).addScaledVector(XA,-s*(1-f)).addScaledVector(NB,c*f).addScaledVector(XB,-s*f);P1.copy(C0).addScaledVector(QT,rr);
+    r.world(0,0,0,0,P2);const cx=Math.cos(r.yaw),sx=Math.sin(r.yaw);
+    for(let j=0;j<R;j++){const v=j/(R-1),t=lerp(.14,1.77,v),fa=t>1,f=smooth(.8,1.2,t);if(fa)C0.copy(EA).addScaledVector(TB,(t-1)*L);else C0.copy(SA).addScaledVector(TA,t*U);
+      for(let i=0;i<C;i++){const a=this.ph(i/(C-1)),c=Math.cos(a),s=Math.sin(a),g=this.hg(a),k=(j*C+i)*3,rr=lerp(.050,.074,smooth(.06,.76,v))*S;
+        QT.set(0,0,0).addScaledVector(NA,c*(1-f)).addScaledVector(XA,-s*(1-f)).addScaledVector(NB,c*f).addScaledVector(XB,-s*f);if(f>0&&f<1)QT.normalize();P1.copy(C0).addScaledVector(QT,rr);
         const e=clamp((v-.50)/.50);if(e>0){/* the hanging part: down from the elbow, spreading */WA2.copy(EA).addScaledVector(QT,rr*(1+1.5*e*(1-.55*e)*(1-.35*Math.abs(c))));WA2.y-=(e*(.375+.050*Math.cos(a*3-PI*.8*this.sd))*H-.012)*S;P1.lerp(WA2,g*smooth(0,.35,e))}
         // not into the robe
         {const lx=(P1.x-P2.x)*cx-(P1.z-P2.z)*sx,lz=(P1.x-P2.x)*sx+(P1.z-P2.z)*cx,y=(P1.y-r.wy)/S/H,ax=lerp(.176,.092,smooth(.02,.66,y))*H*S,az=lerp(.12,.075,smooth(.02,.66,y))*H*S,l=hyp(lx/ax,(lz+.03*H*S)/az);if(l<1&&y<.70){const x2=Math.max(.02,Math.abs(lx))*Math.sign(lx||this.sd),q2=Math.sqrt(Math.max(0,1-((lz+.03*H*S)/az)**2))*ax;const nx=this.sd*Math.max(q2,Math.abs(x2));P1.x+=(nx-lx)*cx;P1.z-=(nx-lx)*sx}}
         if(P1.y<r.wy+.05)P1.y=r.wy+.05;
-        const o=k,W=[P1.x,P1.y,P1.z];if(far||j===0){for(let m=0;m<3;m++){p[o+m]=W[m];q[o+m]=0}continue}
+        const o=k,W=goal;W[0]=P1.x;W[1]=P1.y;W[2]=P1.z;if(far||j<=3){for(let m=0;m<3;m++){p[o+m]=W[m];q[o+m]=0}continue}
         const K=lerp(34,8.5,Math.pow(v*g,.7)),Z=1.25*K;let l=0;for(let m=0;m<3;m++){for(let z=0;z<n;z++){q[o+m]+=((W[m]-p[o+m])*K*K-Z*q[o+m])*h/(1+Z*h);p[o+m]+=q[o+m]*h}l+=(p[o+m]-W[m])**2}
-        l=Math.sqrt(l);const mx=(.02+.26*v*g)*S;if(l>mx)for(let m=0;m<3;m++)p[o+m]=W[m]+(p[o+m]-W[m])*mx/l}}
+        l=Math.sqrt(l);const mx=(.012+.26*v*g*smooth(.44,.70,v))*S;if(l>mx)for(let m=0;m<3;m++)p[o+m]=W[m]+(p[o+m]-W[m])*mx/l}}
     this.draw()}
 }
-const WA2=v3();
+const WA2=v3(),back=v3(),center=v3(),hole=v3(),goal=[0,0,0];
 
 F.zhu.dim=G.bodyDim('zhu',H);
 F.zhu.cape=[
@@ -62,25 +73,27 @@ F.zhu.mk=function(s,p){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,d=P.dim,hy=c[5][
   const lin=col0(p.in),tb=q=>[B.hip,B.ch,smooth(.60*H,.70*H,q[1])];
   h.cut('shell',{keep:v=>v.arm>.4?-1:Math.min(v.y-.625*H,.848*H-v.y,(v.z+.02)*2,.054*H-Math.abs(v.x)),sub:1,c:v=>mul(lin,1+.10*Math.sin(v.x*95+Math.sin(v.y*9)*1.5)*smooth(.80*H,.70*H,v.y)),mat:M.skin,off:v=>.007+.004*Math.sin(v.x*95+Math.sin(v.y*9)*1.5)*smooth(.80*H,.70*H,v.y)});
   h.cut('shell',{keep:v=>v.arm>.7?-1:Math.min(v.y-.775*H,.862*H-v.y,Math.abs(v.x)-(v.z>0?.034*H:-1),.095*H-Math.abs(v.x)),c:mul(cc,.85),off:.007});
-  const legb=q=>g=>{const y=g[1],k=smooth(d.hip+.08,ky+.16,y)*(.45+.55*smooth(-.04,.07,g[0]*q)),t=q>0?B.tL:B.tR;return y>d.hip+.08?tb(g):y>ky+.02?[B.hip,t,Math.max(k,smooth(ky+.16,ky+.02,y))]:[t,q>0?B.sL:B.sR,.72*smooth(ky+.02,ky-.26,y)]};
-  // the robe over it is one piece from edge to edge: the middle of the back belongs to the hips, the sides go with the legs, the front edges only half
-  const rb=q=>g=>{const y=g[1],X=g[0]*q,s0=g[2]<0?smooth(.005,.085,X):.12+.88*smooth(.08,.19,X),t=q>0?B.tL:B.tR;if(y>d.hip+.08)return tb(g);/* a heel thrown back lifts the cloth behind it */if(g[2]<0&&s0>.5)return y>ky+.02?[B.hip,t,Math.max(smooth(d.hip+.08,ky+.16,y)*.80*s0,smooth(ky+.16,ky+.02,y))]:[t,q>0?B.sL:B.sR,.95*s0*smooth(ky+.02,ky-.20,y)];return[B.hip,t,smooth(d.hip+.08,ky+.16,y)*.80*s0]},ib=q=>g=>g[1]>d.hip+.08?tb(g):[B.hip,q>0?B.tL:B.tR,smooth(d.hip+.08,ky+.16,g[1])*.46*(.4+.6*smooth(-.04,.07,g[0]*q))];
+  // Give the lining and the two outside edges the same pull. Let the heel lift the back gradually across the panel.
+  const rb=q=>g=>{const y=g[1],x=q*g[0];if(y>d.hip+.08)return tb(g);
+    const back=smooth(.045,-.080,g[2]),side=smooth(.032,.158,x),k=lerp(.055+.42*side,.56*smooth(.004,.103,x),back),
+      heel=back*smooth(.015,.118,x)*smooth(ky+.06,ky-.22,y),t=q>0?B.tL:B.tR,foot=smooth(ky+.05,.078*H,y)*smooth(.020,.094,x);
+    return[B.hip,y<ky+.01?(q>0?B.sL:B.sR):t,smooth(d.hip+.08,ky+.16,y)*Math.max(lerp(k,.85,heel),.85*foot)]};
   const cz=y=>lerp(h.prof('legs',Math.max(y,.52*H)).cz,-.02,smooth(.62*H,.40*H,y));
   // how far out the robes hang at an angle and height. they fall straight from the widest place above
-  const mem={},rob=(a,y)=>{const k=Math.round(a*60);let r=mem[k];if(!r){r=mem[k]=[];let m=0;for(let j=0;j<=20;j++){const Y=lerp(.80*H,.02*H,j/20);m=Math.max(m*.999,h.R('legs',Math.max(Y,.40*H),k/60)*(Y>.74*H?.9:1));r.push(m)}}const u=clamp((.80*H-y)/(.78*H))*20,i=Math.min(19,Math.floor(u)),v=clamp((.66*H-y)/(.63*H)),sx=Math.cos(a),sz=Math.sin(a),fl=Math.pow(v,1.3);return lerp(r[i],r[i+1],u-i)+(sz>0?.016:lerp(.016,.006,-sz*smooth(.55*H,.70*H,y)))+fl*(.125*sx*sx+(sz>0?-.012:.135)*sz*sz)};
-  const half=(q,o)=>{const lb=o.back?rb(q):ib(q),fold=(a,t)=>{const w=a*o.fk/TAU*PI+o.ph+Math.sin(a*2.3+o.ph)*.7;return Math.sin(w*2+Math.sin(w*2)*.55)*.7+Math.sin(w*3.1+1.7+t*.8)*.3},nu=o.nu,nv=o.nv;
+  const mem={},rob=(a,y)=>{const k=Math.round(a*60);let r=mem[k];if(!r){r=mem[k]=[];let m=0;for(let j=0;j<=20;j++){const Y=lerp(.80*H,.02*H,j/20);m=Math.max(m*.999,h.R('legs',Math.max(Y,.40*H),k/60)*(Y>.74*H?.9:1));r.push(m)}}const u=clamp((.80*H-y)/(.78*H))*20,i=Math.min(19,Math.floor(u)),v=clamp((.66*H-y)/(.63*H)),sx=Math.cos(a),sz=Math.sin(a),fl=Math.pow(v,1.3);return lerp(r[i],r[i+1],u-i)+(sz>0?.016:lerp(.016,.006,-sz*smooth(.55*H,.70*H,y)))+fl*(.125*sx*sx+(sz>0?-.012:.040)*sz*sz)};
+  const half=(q,o)=>{const lb=rb(q),fold=(a,t)=>{const w=a*o.fk/TAU*PI+o.ph+Math.sin(a*2.3+o.ph)*.7;return Math.sin(w*2+Math.sin(w*2)*.55)*.7+Math.sin(w*3.1+1.7+t*.8)*.3},nu=o.nu,nv=o.nv;
     h.grid(nu,nv,(u,v)=>{const y1=o.hem(u),y=lerp(o.y0,y1,v),x0=o.x0(y),r0=rob(PI2,y),ae=PI2-Math.asin(clamp(x0/(r0*1.05),-.95,.95)),a=lerp(ae,o.a1,u),aa=q>0?a:PI-a,t=clamp((.66*H-y)/(.63*H)),r=(o.w?lerp(h.R('legs',Math.max(y,.45*H),aa)+.010,rob(aa,y)+o.e,smooth(.665*H,.50*H,y)):rob(aa,y)+(o.e??0))+o.amp*(.18+.82*Math.pow(t,.7))*fold(a,t)*(.3+.7*smooth(0,.12,u))*(o.w?smooth(1.05,.55,PI2-a):1),m=[Math.cos(aa)*r,y,cz(y)+Math.sin(aa)*r];if(o.back&&Math.sin(aa)<.2&&y<.60*H)h.bk.push([m,lb(m)]);return m},
       {th:.005,flip:q<0,c:(u,v)=>mul(o.c,(1.02-.12*v)*(1+(o.ink?.26:.24)*fold(lerp(PI2-.4,o.a1,u),v)*smooth(.1,.4,v))),cb:mul(o.c,.72),mat:o.mat??M.cloth,ao:(u,v)=>1-.45*smooth(.1,-.8,fold(lerp(PI2-.4,o.a1,u),v))*smooth(.15,.5,v),bone:lb})};
   for(const q of[-1,1])half(q,{nu:20,nv:11,y0:.672*H,hem:u=>.034*H,x0:y=>-lerp(.035,.075,smooth(.66*H,.1*H,y))*1,a1:PI2-1.10,fk:17,ph:q>0?.4:1.1,amp:.017,ink:1,e:q>0?-.022:-.028,c:lin,w:1,mat:M.skin});
   // the robe over it, open in front from the neck to the floor
-  for(const q of[-1,1])half(q,{nu:36,nv:12,y0:.800*H,hem:u=>(.030-.004*u)*H,x0:y=>lerp(.042,.020,smooth(.7*H,.1*H,y))*H,a1:-PI2-.05,fk:15,ph:q>0?.9:2.0,amp:.027,e:q>0?0:.003,c:cc,back:1,mat:M.skin});
+  for(const q of[-1,1])half(q,{nu:36,nv:12,y0:.800*H,hem:u=>(.030-.004*u)*H,x0:y=>lerp(.036,.015,smooth(.7*H,.1*H,y))*H,a1:-PI2-.09,fk:15,ph:q>0?.9:2.0,amp:.027,e:q>0?0:.003,c:cc,back:1,mat:M.skin});
   // ---- the belt, thin, with a knot and two long ends
   {const be=q=>lerp(0,1,0),y0=.6695*H,y1=.6535*H;h.grid(26,4,(u,v)=>{const a=lerp(PI2+1.25,PI2-1.25,u),q=h.P(1,lerp(y0,y1,v),a,.016+.005*Math.sin(v*PI));return q},{flip:false,c:(u,v)=>mul(TR,.85+.25*Math.sin(v*PI)),bone:tb});
     const at=(x,y,e)=>{const r=y>.655*H?h.R('legs',y,PI2)+.010:Math.max(h.R('legs',Math.max(y,.4*H),PI2)+.010,lerp(h.R('legs',Math.max(y,.45*H),PI2)+.012,rob(PI2,y)-.004,smooth(.665*H,.50*H,y)));return[x,y,(y>.655*H?h.prof('legs',y).cz:cz(y))+r+e]};
     h.lock([at(-.010,.6705*H,.010),at(0,.662*H,.016),at(.010,.6525*H,.010)],t=>.0105*(.6+.4*Math.sin(t*PI)),{c:mul(TR,1.05),mat:M.cloth,uv:null,d:.7,m:7,n:6,up:[0,0,1],bone:tb});
-    for(const[x,x1,y,k]of[[.013,.020,.462*H,1.0],[-.006,-.012,.338*H,.86]]){const Q=[];for(let i=0;i<=8;i++){const t=i/8;Q.push(at(lerp(x*.3,x,smooth(0,.12,t))+(x1-x)*t,lerp(.660*H,y,t),.012+.004*Math.sin(t*7+x*90)))}h.ribbon(Q,t=>.0115*(t>.985?.8:1),mul(TR,k),{d:.16,m:5,n:22,mat:M.cloth,up:[0,0,1],bone:ib(x>0?1:-1)})}}
+    for(const[x,x1,y,k]of[[.013,.020,.462*H,1.0],[-.006,-.012,.338*H,.86]]){const Q=[];for(let i=0;i<=8;i++){const t=i/8;Q.push(at(lerp(x*.3,x,smooth(0,.12,t))+(x1-x)*t,lerp(.660*H,y,t),.012+.004*Math.sin(t*7+x*90)))}h.ribbon(Q,t=>.0115*(t>.985?.8:1),mul(TR,k),{d:.16,m:5,n:22,mat:M.cloth,up:[0,0,1],bone:rb(x>0?1:-1)})}}
   // a cord beside it, knotted twice, with a tassel
-  {const lbg=ib(1),X=.026*H,fx=(y,e)=>[X+.004*Math.sin(y*19),y*H,cz(y*H)+Math.max(h.R('legs',Math.max(y*H,.45*H),PI2-.35)+.018,rob(PI2,y*H)-.002)+e-.010],bn=lbg,CO=0x7a6444;
+  {const lbg=rb(1),X=.026*H,fx=(y,e)=>[X+.004*Math.sin(y*19),y*H,cz(y*H)+Math.max(h.R('legs',Math.max(y*H,.45*H),PI2-.35)+.018,rob(PI2,y*H)-.002)+e-.010],bn=lbg,CO=0x7a6444;
     h.lock([.662,.630,.600,.570,.530,.500].map(y=>fx(y,.020)),()=>.0050,{c:(u,v)=>mul(CO,.80+.34*((v*22+u*2)%1)),mat:M.cloth,uv:null,d:1,m:5,n:16,up:[0,0,1],bone:bn});
     for(const[y,r]of[[.612,.0125],[.566,.0105]]){const o=fx(y,.024);for(const q of[-1,1])h.lock([[0,.004,.004],[q*r*1.3,r*.9,.006],[q*r*1.7,-r*.2,.004],[q*r*.7,-r*.9,.005],[0,-.002,.008]].map(a=>[o[0]+a[0],o[1]+a[1],o[2]+a[2]]),()=>.0044,{c:CO,mat:M.cloth,uv:null,d:.9,m:5,n:12,up:[0,0,1],bone:bn(o)})}
     const a=fx(.500,.021),b=fx(.488,.022),g=fx(.448,.024);h.lock([a,b],()=>.0085,{c:mul(CO,.7),mat:M.cloth,uv:null,d:1,m:6,n:3,up:[0,0,1],bone:bn(b)});h.lock([b,fx(.468,.024),g],v=>.0085+.0045*smooth(0,.6,v),{c:(u,v)=>mul(CO,(.70+.40*((u*9)%1))*(1-.15*v)),mat:M.cloth,uv:null,d:.8,m:9,n:4,up:[0,0,1],bone:bn(b)})}
@@ -96,16 +109,16 @@ F.zhu.mk=function(s,p){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,d=P.dim,hy=c[5][
       switch(k()){case 0:st(-.75,-.6,-.45,-.9,.13);st(-.1,-.55,.05,-.85,.13);st(.45,-.6,.8,-.95,.12);break;case 1:st(-.75*m,-.62,.6*m,-.75,.11);st(.6*m,-.75,.75*m,-.45,.10);break;default:st(-.2*m,-.45,-.75*m,-.95,.11);st(.15*m,-.85,.8*m,-.7,.12)}}
     quads(Q,INK,lb)}
   // ---- cuffs of wax that has run over the hands and set
-  for(const[q,sd]of[[3,1],[6,-1]]){const wr=h.prof(q,.505*H).w,y0=.592*H,y1=.500*H,dr=a=>{const o=Math.cos(a)*sd,k=Math.sin(a*5+sd)*.5+Math.sin(a*8+1)*.5;return .010*H*k*(.6+.4*o)};
-    h.grid(24,7,(u,v)=>{const a=u*TAU,y=lerp(y0,y1-dr(a)*.9,v);return h.P(q,y,a,.010+.016*smooth(.35,1,v)+.004*Math.sin(a*7+v*4)*smooth(.2,.8,v)-(v>.99?.007:0))},{close:true,flip:true,th:.004,bone:g=>g[1]<.53*H?wr:h.prof(q,g[1]).w,c:(u,v)=>mul(WAX,v<.35?.62:.95+.1*v),mat:M.skin,ao:(u,v)=>.55+.45*smooth(.1,.6,v)});
+  for(const[q,sd]of[[3,1],[6,-1]]){const wr=h.prof(q,.505*H).w,y0=.558*H,y1=.500*H,dr=a=>{const o=Math.cos(a)*sd,k=Math.sin(a*5+sd)*.5+Math.sin(a*8+1)*.5;return .010*H*k*(.6+.4*o)};
+    h.grid(24,7,(u,v)=>{const a=u*TAU,y=lerp(y0,y1-dr(a)*.9,v);return h.P(q,y,a,-.009+.035*smooth(.10,1,v)+.004*Math.sin(a*7+v*4)*smooth(.2,.8,v)-(v>.99?.007:0))},{close:true,flip:true,th:.004,bone:g=>g[1]<.53*H?wr:h.prof(q,g[1]).w,c:(u,v)=>mul(WAX,v<.35?.62:.95+.1*v),mat:M.skin,ao:(u,v)=>.55+.45*smooth(.1,.6,v)});
     for(let i=0;i<7;i++){const a=(sd>0?0:PI)+sd*(-1.5+i*.45),l=[.012,.022,.016,.030,.014,.024,.012][i]*H,Q=[];for(let k=0;k<=3;k++)Q.push(h.P(q,Math.max(y1+.012*H-(l+.012*H)*k/3,hy-.012),a,.0275-.001*k).map((x,m)=>m===1?y1+.012*H-(l+.012*H)*k/3:x));h.lock(Q,t=>.0074*(1-.45*smooth(0,.55,t)+.42*smooth(.6,.88,t))*(t>.97?.55:1),{c:mul(WAX,1.04),mat:M.skin,uv:null,d:.9,m:6,n:8,up:[Math.sin(a),0,-Math.cos(a)],bone:wr})}}
   // ---- the mantle over the shoulders, longest behind
   let mb=0;{const xs=[];for(let k=0;k<=60;k++)xs.push(h.top(k/60*.16*H)+.014);const wide=y=>{let k=60;while(k>0&&xs[k]<y)k--;const g=k<60&&xs[k]>xs[k+1]?clamp((xs[k]-y)/(xs[k]-xs[k+1])):0;return Math.min((k+g)/60*.16*H,.1560*H)},
       hem=a=>{const z=Math.sin(a);return(z>0?lerp(.706,.738,Math.pow(Math.min(1,z/.62),2.2)):lerp(.706,.648,Math.pow(-z,1.5)))*H},top=a=>lerp(.862,.848,smooth(-1,1,Math.sin(a)))*H,fd=(a,v)=>Math.sin(a*9+Math.sin(a*3)*1.2)*.6+Math.sin(a*14+v*2)*.4,
       // behind it sags from shoulder to shoulder
       uf=(a,v)=>{const q=((a+PI2)%TAU+TAU)%TAU,g=q>PI?q-TAU:q;return .0065*Math.sin((v*3.4+g*g*.55)*TAU)*smooth(1.15,.5,Math.abs(g))*smooth(.05,.25,v)*smooth(1,.8,v)},
-      at=(u,v)=>{const g=lerp(.80,.80,smooth(.15,.75,v)),a=lerp(PI2+g,PI2+TAU-g,u),y=lerp(top(a),hem(a),Math.pow(v,1.25)),X=wide(y)+.004+.004*v+.010*v*smooth(.1,-.7,Math.sin(a)),z=h.prof(1,Math.min(y,.855*H)).cz,zf=h.R(1,Math.max(y,.70*H),PI2)+.034,zb=h.R(1,Math.max(y,.72*H),-PI2)+lerp(.030,.078,smooth(0,.8,v)),n=2.35,C=Math.cos(a),S=Math.sin(a),r=1/Math.pow(Math.pow(Math.abs(C)/X,n)+Math.pow(Math.abs(S)/(S>0?zf:zb),n),1/n)+.0165*Math.pow(v,1.4)*fd(a,v)+uf(a,v);return[C*r,y,z+S*r]},
-      bn=g=>{const k=smooth(.098*H,.150*H,Math.abs(g[0]))*smooth(.845*H,.76*H,g[1]);return[B.ch,g[0]>0?B.uL:B.uR,.50*k]};
+      at=(u,v)=>{const g=lerp(.80,.80,smooth(.15,.75,v)),a=lerp(PI2+g,PI2+TAU-g,u),y=lerp(top(a),hem(a),Math.pow(v,1.25)),X=wide(y)+.004+.009*v+.018*v*smooth(.1,-.7,Math.sin(a)),z=h.prof(1,Math.min(y,.855*H)).cz,zf=h.R(1,Math.max(y,.70*H),PI2)+.034,zb=h.R(1,Math.max(y,.72*H),-PI2)+lerp(.030,.088,smooth(0,.8,v)),n=2.35,C=Math.cos(a),S=Math.sin(a),r=1/Math.pow(Math.pow(Math.abs(C)/X,n)+Math.pow(Math.abs(S)/(S>0?zf:zb),n),1/n)+.0165*Math.pow(v,1.4)*fd(a,v)+uf(a,v);return[C*r,y,z+S*r]},
+      bn=g=>{const k=smooth(.054*H,.128*H,Math.abs(g[0]))*smooth(.855*H,.765*H,g[1]);return[B.ch,g[0]>0?B.uL:B.uR,.68*k]};
     mb=y=>{for(let k=1;k<=20;k++){const g=at(.5,k/20);if(g[1]<y)return g[2]}return at(.5,1)[2]};
     h.grid(44,11,at,{th:.006,flip:true,mat:M.skin,c:(u,v)=>mul(cc,(1.04-.06*v)*(1+.24*fd(lerp(PI2,PI2+TAU,u),v)*v+15*uf(lerp(PI2+.8,PI2+TAU-.8,u),v))),cb:mul(cc,.85),ao:(u,v)=>.6+.4*smooth(0,.3,v),bone:bn})}
   // ---- the ring of iron and its nine candles, on a bracket between the shoulder blades
@@ -132,13 +145,13 @@ F.zhu.mk=function(s,p){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,d=P.dim,hy=c[5][
   if(p.hd!==2)for(const q of[-1,1])lay(mir([[-PI2,.846*H],[-.75,.848*H],[-.05,.860*H],[.45,.852*H],...[[.0315,.830],[.0205,.801],[.0095,.768],[.0020,.738],[.0005,.704]].map(([x,y])=>[ang(y*H,x*H),y*H])],q),u=>H*(.0145+.0055*smooth(.45,.75,u))*(1-.80*smooth(.80,1,u)),(u,v)=>(q>0?.045:.037)+.036*smooth(.24,.03,u)-.016*bump(u,.32,.09)+.012*Math.pow(Math.sin(v*PI),.6)+.0042*Math.sin(v*TAU*2.5+u*3)-.010*smooth(.9,1,u),{n:26,m:9,th:.005,flip:true,mat:M.skin,c:(u,v)=>v<.09||v>.91?EDGE:mul(cc,1.02+.10*Math.sin(v*TAU*2.5+u*3)),cb:mul(cc,.5),ao:(u,v)=>.72+.28*Math.sin(v*PI),bone:nb});
   if(p.hd===2)return;
   // ---- the hood. at each height a rounded section, open in front: [height, half the opening, its depth, half width, depth behind]
-  {const Q=[[1.0145,0,.020,.004,.010],[1.0105,0,.047,.026,-.014],[1.002,0,.063,.038,-.030],[.990,0,.0710,.0455,-.039],[.980,.022,.0715,.0510,-.043],[.968,.0325,.0690,.0545,-.0455],[.950,.0400,.0620,.0580,-.0475],[.930,.0435,.0520,.0610,-.0485],[.905,.0450,.0390,.0645,-.0485],[.885,.0460,.0335,.0675,-.0480],[.868,.0450,.0335,.0670,-.0485],[.850,.0405,.0390,.0630,-.0510],[.832,.0350,.0460,.0590,-.0550]],n=Q.length-1,
+  {const Q=[[1.0145,0,.020,.004,.010],[1.0105,0,.047,.026,-.014],[1.002,0,.063,.038,-.030],[.990,0,.0710,.0455,-.039],[.980,.022,.0715,.0510,-.043],[.968,.0325,.0690,.0545,-.0455],[.950,.0400,.0620,.0580,-.0475],[.930,.0435,.0520,.0610,-.0485],[.905,.0450,.0390,.0645,-.0485],[.885,.0460,.0335,.0675,-.0480],[.868,.0450,.0335,.0670,-.0485],[.850,.0405,.0390,.0670,-.0510],[.832,.0350,.0460,.0700,-.0565]],n=Q.length-1,
       sec=v=>{const k=clamp(v)*n,i=Math.min(n-1,Math.floor(k)),t=k-i,g=(j,q)=>Q[clamp(j,0,n)][q];return[0,1,2,3,4].map(q=>{const a=g(i-1,q),b1=g(i,q),c1=g(i+1,q),e=g(i+2,q);return.5*(2*b1+(c1-a)*t+(2*a-5*b1+4*c1-e)*t*t+(3*b1-a-3*c1+e)*t*t*t)*H})},
-      fd=(a,v)=>Math.sin(a*7+v*9)*.6+Math.sin(a*11-v*5+1)*.4,
-      at=(u,v,o=0)=>{const[y,xe,ze,rx,zb]=sec(v),ca=clamp(Math.max(0,xe)/rx,0,.98),sa=Math.sqrt(1-ca*ca),dz=(ze-zb)/(1+sa),z0=zb+dz,a0=Math.acos(ca),a=lerp(PI-a0,TAU+a0,u),e=smooth(0,.09,Math.min(u,1-u)),k=.0105*smooth(.30,1,v)*fd(a,v)*e+o;return[Math.cos(a)*(rx+k),y,z0+Math.sin(a)*(dz+k)]},
+      fd=(a,v)=>Math.sin(a*11+1.2*Math.sin(v*4))*.70+Math.sin(a*16-v*3+1)*.30,
+      at=(u,v,o=0)=>{const[y,xe,ze,rx,zb]=sec(v),ca=clamp(Math.max(0,xe)/rx,0,.98),sa=Math.sqrt(1-ca*ca),dz=(ze-zb)/(1+sa),z0=zb+dz,a0=Math.acos(ca),a=lerp(PI-a0,TAU+a0,u),e=smooth(0,.09,Math.min(u,1-u)),k=.0135*smooth(.18,.91,v)*fd(a,v)*e+o;return[Math.cos(a)*(rx+k),y,z0+Math.sin(a)*(dz+k)]},
       hb=g=>[B.hd,B.ch,smooth(.880*H,.842*H,g[1])];
     h.grid(36,20,(u,v)=>at(u,v),{flip:true,th:.006,mat:M.skin,c:(u,v)=>mul(cc,(1.05-.05*v)*(1+.13*fd(lerp(PI-.7,TAU+.7,u),v)*smooth(.45,1,v))),cb:mul(cc,.42),ao:(u,v)=>1-.25*smooth(.4,-.8,fd(lerp(PI-.7,TAU+.7,u),v))*smooth(.5,1,v),bone:hb});
-    const E=[];for(let i=0;i<=16;i++)E.push(at(0,lerp(1,.262,i/16),.001));for(let i=15;i>=0;i--)E.push(at(1,lerp(1,.262,i/16),.001));h.lock(E,()=>.0078,{c:EDGE,mat:M.cloth,uv:null,d:.9,m:6,n:44,up:(v,g)=>nz([g[0],g[1]-.92*H,.02]),bone:hb})}
+    const E=[];for(let i=0;i<=16;i++)E.push(at(0,lerp(1,.262,i/16),.001));for(let i=15;i>=0;i--)E.push(at(1,lerp(1,.262,i/16),.001));h.lock(E,()=>.0062,{c:EDGE,mat:M.cloth,uv:null,d:.9,m:6,n:44,up:(v,g)=>nz([g[0],g[1]-.92*H,.02]),bone:hb})}
 };
 const eQ=new T.Euler(),oV=V3();
 // the three strips circle him, but only while he swallows

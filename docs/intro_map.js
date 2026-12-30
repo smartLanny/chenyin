@@ -53,6 +53,8 @@ G.ext.build.push(({k,rubble,candles,tree})=>{const R=RNG(4242),O={vox:false};
     for(let i=0;i<5;i++)for(const q of[1,-1])k.box(q*1.52,y+.1,221+i*.8,.06,.17,.44,0x5a5348,0,O)}
   // passage under a brick vault
   {const[a,b,hw]=S.hall;for(const q of[1,-1]){side(q,hw,a-1.4,b+1.4,flat(3),flat(6.0),[214.6,211.8]);
+      // Close the gap between the light-well arch and the side walls.
+      k.face([q*(hw+G0),1.6,b+(q>0?.55:1.4)],[0,0,q*.85],[0,4.4,0],hex(LIME),1,{sub:1.4});
       // niche
       wall(q*(3.85+G0+.45),213.2,.9,3.9,1.6,6.4);wall(q*3.3,214.6+.45,2.6,.5,1.6,6.4);wall(q*3.3,211.8-.45,2.6,.5,1.6,6.4);k.box(q*3.6,5.2,213.2,2.8,1.1,3.6,BRK,1)}
     const n=14,rr=hw+G0;for(let i=0;i<n;i++){const z=lerp(a-.2,b+.2,(i+.5)/n),l=(a-b)/n;const nb=9;for(let j=0;j<nb;j++){const t=PI*(j+.5)/nb,cx=-Math.cos(t)*(rr+.26),cy=5.9+Math.sin(t)*(rr+.26)*.86;k.m;const P0=[-Math.cos(PI*j/nb)*rr,5.9+Math.sin(PI*j/nb)*rr*.86],P1=[-Math.cos(PI*(j+1)/nb)*rr,5.9+Math.sin(PI*(j+1)/nb)*rr*.86];const c=k.col(i%2?0x9a8d78:0x877b69,.1);k.quad([P1[0],P1[1],z-l/2],[P0[0],P0[1],z-l/2],[P0[0],P0[1],z+l/2],[P1[0],P1[1],z+l/2],c,1);k.vbox(cx,cy-.1,z,.9,.6,l)}}
