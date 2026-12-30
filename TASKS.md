@@ -20,7 +20,7 @@
 
 ### 9. 头发和胡子太像剪纸
 - **目标**：条子细一半、多一倍、尖端收细；眉毛和胡子不描墨线。
-- **涉及**：按这个顺序：`cast_lao.js`、`cast_zhuz.js`、`cast_guard.js`、`cast_gao.js`，悬关的背棺人。
+- **涉及**：按这个顺序：`cast_zhuz.js`、`cast_guard.js`、`cast_gao.js`，悬关的背棺人。
 - **做完**：说话近景和三米处都看不出一片片硬边；每人的三角形不多于现在的 1.15 倍。
 - **大小**：中，一人一个 PR。看图：`审阅/图/xun_back-hair.jpg`、`审阅/图/bei_hair_helmet.jpg` 和 `审阅/逐人-原始记录.md`
 
