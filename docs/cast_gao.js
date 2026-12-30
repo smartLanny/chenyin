@@ -106,17 +106,43 @@ f.mk=function(s,R){const h=G.hum(s),P=h.o,c=P.c,L=h.L,wy=1.045;
   // how far inside the armhole of the waistcoat a point lies
   const arm=v=>{const d=.160+.36*Math.max(0,v.y-1.30)-Math.abs(v.x),t=(.5-v.arm)*.3;return Math.max(Math.min(d,Math.max(t,v.y-1.315)),Math.min(t,1.335-v.y))},V=v=>v.z>0?1.17+Math.abs(v.x)*2.5-v.y:1.50-v.y;
   // ---- skin: arms, breast, shins and feet are bare, and wet to the knee
-  h.cut('rest',{keep:v=>v.arm>.35?.03-arm(v):v.y<.7?.53-v.y:Math.min(1.477-v.y,v.z>.0?.03-V(v):-1),c:v=>mx(hex(SK).map((x,i)=>x*(.80+.20*v.ao)*(v.arm>.35||v.y<.7?1:(1-[.28,.32,.32][i]*smooth(1.26,1.45,v.y))*(1-.20*smooth(.012,.0,Math.abs(v.x))*smooth(1.42,1.36,v.y)-.14*smooth(.3,.9,Math.sin(v.y*115+Math.abs(v.x)*30))*smooth(.02,.05,Math.abs(v.x))*smooth(1.38,1.32,v.y)))*(1-.30*Math.exp(-(((v.z+.01)/.02)**2))*smooth(.44,.38,v.y)*smooth(.12,.2,v.y))),MUDC,mud(v.y)),ao:v=>.35+.65*v.ao});
+  // Use one surface for the open shirt and neck. The shadow below the jaw
+  // fades into the collarbones without a second edge across the chest.
+  const sk=hex(SK),Z=G.sew(h),skin=v=>{
+    const x=Math.abs(v.x),y=v.y;
+    if(v.arm>.35||y<.7){
+      const wet=.30*Math.exp(-(((v.z+.01)/.02)**2))*smooth(.44,.38,y)*smooth(.12,.2,y);
+      return mx(sk.map(c=>c*(.80+.20*v.ao)*(1-wet)),MUDC,mud(y))
+    }
+    const ribs=.14*smooth(.3,.9,Math.sin(y*115+x*30))*smooth(.02,.05,x)*smooth(1.38,1.32,y);
+    const sternum=.16*smooth(.010,0,x)*smooth(1.42,1.36,y),chest=sk.map(c=>c*(.80+.20*v.ao)*(1-ribs-sternum));
+    return mx(chest,Z.neck(sk,v),smooth(1.38,1.51,y))
+  };
+  h.cut('rest',{keep:v=>v.arm>.35?.03-arm(v):v.y<.7?.53-v.y:Math.max(v.y-1.447,v.z>0?.03-V(v):-1),c:skin,ao:v=>.35+.65*v.ao});
   h.cut('foot',{c:v=>mx(hex(SK),MUDC,.62),mat:M.skin});h.hands(SK,{L:'r',R:'g'});
   // straw soles, tied over the foot
   for(const q of[9,12]){const[x,,z]=c[q+2],g=q===9?1:-1,at=(a,k,y)=>{const sn=Math.sin(a),cs=Math.cos(a),t=(sn+1)/2;return[x+cs*.050*lerp(.80,1.06,smooth(.05,.62,t))*k+g*.012*smooth(.3,1,t),y,z+lerp(-.066,.182,.5+(t-.5)*k)]};
     h.grid(12,3,(u,v,i,j)=>at(u*TAU,[0,1.02,1.06,.90][j],[.001,.001,.016,.018][j]),{close:true,c:(u,v)=>ROPE.map(x=>x*(v>.5?1.1:.7)),...FLAT,bone:q+2});
     for(const[z1,yt,w]of[[.100,.058,.048],[.045,.088,.043]])h.lock([[x-w-.004,.012,z+z1-.01],[x-w*.72+g*.006,yt*.78,z+z1],[x+g*.008,yt+.008,z+z1+.006],[x+w*.72+g*.006,yt*.78,z+z1],[x+w+.004+g*.004,.012,z+z1-.01]],()=>.0075,{n:8,m:4,d:.7,c:tw(8),...FLAT,bone:q+2});
-    // trousers rolled up at the knee
-    h.wrap(q,[[.90,.012],[.76,.018],[.64,.026],[.555,.038],[.500,.042],[.495,.052],[.462,.052],[.458,.030]],{seg:16,c:(u,v)=>CLO.map(x=>x*(v>.99?.4:v>.7?1.12:.92+.10*Math.sin(u*TAU*2+v*9))),disp:(a,v)=>(.007*Math.sin(a*3+v*10+q)+.005*Math.sin(a*2-v*15))*smooth(.15,.5,v)})}
-  // ---- a torn cloth round the hips
-  const a0=-PI2,sm=a=>smooth(0,.35,Math.min(a-a0,a0+TAU-a)),fo=a=>{const q=a*5.5+ph+Math.sin(a*2.3+ph)*.7;return sm(a)*smooth(.1,-.8,Math.sin(q*2+Math.sin(q*2)*.55))};
-  h.skirt({y0:wy+.004,y1:a=>.735-.060*Math.max(0,1-Math.abs(angDiff(a,2.2))/.5)+.05*Math.max(0,1-Math.abs(angDiff(a,.6))/.3)+.012*Math.sin(a*17+ph)+.010*Math.sin(a*29),a0,a1:a0+TAU,seg:38,rows:5,th:0,fx:.040,fz:.018,fb:.018,fp:.9,folds:11,dk:0,ph,amp:.012,bone:G.hemBone(h),ease:.004,c:(u,v)=>{const a=a0+u*TAU;return HEMP.map((x,i)=>x*(1-.40*fo(a)*smooth(0,.25,v))*(v>.95?.72:1)*(1-.18*v))}});
+    // Keep the top tucked under the belt while the rolled cuffs turn with the knees.
+    const leg=h.wt(q,{}),trouser=p=>{
+      if(p[1]<.65)return leg(p);
+      const a=Math.max(smooth(.008,.068,p[2]),smooth(.11,.04,Math.abs(p[0])));
+      return[B.hip,q,smooth(.93-.03*a,.78-.145*a,p[1])]
+    };
+    h.wrap(q,[[.89,-.018],[.76,-.010],[.64,.010],[.555,.038],[.500,.042],[.495,.052],[.462,.052],[.458,.030]],{seg:16,bone:trouser,c:(u,v)=>CLO.map(x=>x*(v>.99?.4:v>.7?1.12:.92+.10*Math.sin(u*TAU*2+v*9))),disp:(a,v)=>(.007*Math.sin(a*3+v*10+q)+.005*Math.sin(a*2-v*15))*smooth(.15,.5,v)})}
+  // The dark waistband behind the opening joins the two trouser legs.
+  h.grid(18,3,(u,v)=>[.132*Math.cos(u*TAU),lerp(.995,.815,v),.092*Math.sin(u*TAU)],{
+    close:true,flip:true,c:(u,v)=>CLO.map(x=>x*(.58+.20*v)),bone:B.hip
+  });
+  // Split the front of the short waist cloth between the thighs. Each flap
+  // turns with one leg, leaving the back edge to fold at the hip.
+  const apron=([x,y,z],u)=>{
+    const front=z>.035,left=front?u>.5:x>0;
+    return[B.hip,left?B.tL:B.tR,smooth(.975,.785,y)*(front?1:smooth(.012,.067,Math.abs(x)))]
+  };
+  const slit=v=>.17*smooth(0,.64,v),a0=PI2,sm=a=>smooth(0,.35,Math.min(a-a0,a0+TAU-a)),fo=a=>{const q=a*5.5+ph+Math.sin(a*2.3+ph)*.7;return sm(a)*smooth(.1,-.8,Math.sin(q*2+Math.sin(q*2)*.55))};
+  h.skirt({y0:wy+.004,y1:a=>.735-.060*Math.max(0,1-Math.abs(angDiff(a,2.2))/.5)+.05*Math.max(0,1-Math.abs(angDiff(a,.6))/.3)+.012*Math.sin(a*17+ph)+.010*Math.sin(a*29),a0:v=>a0+slit(v),a1:v=>a0+TAU-slit(v),seg:38,rows:5,th:0,fx:.043,fz:.034,fb:.022,fp:.9,folds:11,dk:0,ph,amp:.011,bone:apron,ease:.012,c:(u,v)=>{const a=a0+u*TAU;return HEMP.map((x,i)=>x*(1-.40*fo(a)*smooth(0,.25,v))*(v>.95?.72:1)*(1-.18*v))}});
   // ---- a waistcoat of old hemp, open down the breast
   h.cut('shell',{keep:v=>Math.min(arm(v),v.y-(wy-.01),V(v)),c:v=>VST.map(x=>x*(1-.42*smooth(.020,.0,arm(v))-.35*smooth(.016,.0,V(v)))),off:v=>.007+.012*Math.exp(-(((v.y-wy-.05)/.04)**2))+.004*Math.sin(v.x*26-v.y*23)*smooth(wy,wy+.1,v.y)*(v.arm>.4?0:1)+.006*smooth(.03,0,arm(v))});
   const ring=(y,e,r,n,dy)=>{const Q=[];for(let i=0;i<=20;i++){const a=i/20*TAU,p=h.P(1,y+dy*Math.sin(a+1),a,e);Q.push(p)}h.lock(Q,()=>r,{n,m:4,d:1,c:tw(n),...FLAT,bone:[B.hip,B.ch,.3]})};
@@ -133,9 +159,15 @@ f.mk=function(s,R){const h=G.hum(s),P=h.o,c=P.c,L=h.L,wy=1.045;
     for(let i=0;i<6;i++){const a=i/6*TAU;h.lock([[.030+Math.cos(a)*.010,.215,-.328+Math.sin(a)*.010],[.032+Math.cos(a)*.022,.170-.02*(i&1),-.340+Math.sin(a)*.022],[.034+Math.cos(a)*.030,.118+.022*(i%3),-.350+Math.sin(a)*.028]],v=>.0065*(1-.8*v),{n:3,m:3,c:ROPE.map(x=>x*(i&1?1.25:.9)),...FLAT,d:.6,bone:[B.hip,21,.75]})}
     // what was left of it, coiled at his left hip
     for(let k=0;k<3;k++){const Q=[],p=h.P(1,wy-.02,-.10,.060+k*.010);for(let i=0;i<=12;i++){const a=i/12*TAU;Q.push([p[0]+.006*Math.sin(a*2+k),p[1]-.110+Math.cos(a+.3*k)*(.112+.006*k),p[2]+Math.sin(a+.3*k)*(.082+.007*k)])}h.lock(Q,()=>.0112,{n:16,m:4,d:1,c:tw(16),...FLAT,bone:[B.hip,18,.25]})}}
-  // ---- a white head cloth pulled down over the eyes, the lower half of a grey face under it
+  // ---- a white head cloth pulled down over the eyes, the lower half of a weathered face under it
   {const C0=[0,1.782,.040],yb=a=>{const q=Math.sin(a);return q>0?lerp(1.704,1.7500,Math.pow(q,1.3)):lerp(1.704,1.690,-q)},pol=(a,fi,e)=>{const sn=Math.sin(a),cs=Math.cos(a),k=Math.pow(Math.pow(Math.abs(sn),2.25)+Math.pow(Math.abs(cs),2.25),-1/2.25),up=fi>0,cf=up?Math.pow(Math.max(0,Math.cos(fi)),.62):Math.cos(fi);return[(C0[0]+cs*k*cf*(.1080+e))*K9,(C0[1]+Math.sin(fi)*((up?.108:.155)+(up?e*.6:0)))*K9,(C0[2]+sn*k*cf*((sn>0?.1220:.106)+e))*K9]},fiY=(y,e=0)=>{const d=y-C0[1];return Math.asin(clamp(d/(d>0?.108+e*.6:.155),-.99,.99))};
-    h.head(SK,{face:'husk',eyes:0,neck:1.475,keep:v=>(yb(Math.atan2(v.r[2]-.04,v.r[0]))+.012)*K9-v.r[1]});
+    // Keep his own painted features, mixing in more of his sunburnt colour at the jaw.
+    const b=s.k.single,first=b.n;
+    h.head(SK,{face:'husk',eyes:0,keep:v=>(yb(Math.atan2(v.r[2]-.04,v.r[0]))+.012)*K9-v.r[1],tint:(c,v)=>mx(c,Z.neck(sk,v),smooth(L.menton,L.menton-.018*H,v.r[1]))});
+    for(let i=first;i<b.n;i++)if((b.c[i*4+3]>>4)===M.face){
+      const x=Math.abs(b.p[i*3]),y=b.p[i*3+1];
+      b.l[i*4+2]*=.15+.29*smooth(.058,.012,x)*smooth(L.menton+.01,L.lip[1],y)
+    }
     h.grid(18,6,(u,v)=>{const a=u*TAU;return pol(a,lerp(fiY(yb(a)),PI2,v),-.004)},{close:true,c:(u,v)=>HEMP.map(x=>x*(v<.02?.40:.60)),ao:.7});
     const n=18;[[1.858,.026,PI-.5,.030,.004,.92],[1.830,.040,.5,.030,.010,1.05],[1.800,.036,PI-.3,.030,.014,.94],[1.768,.026,.2,.029,.014,1.06],[1.742,.016,PI+.2,.026,.012,.95]].forEach(([yc,am,p0,w,e,k],q)=>h.grid(n,3,(u,v)=>{const a=u*TAU,x=v*2-1,sg=(q>1?.012*(q-1)/3*2:0)*Math.sin(a),y=yc+sg+am*Math.cos(a-p0)-x*w,E=e+(1-x*x)*.008+(x>0?.0015:-.003),yy=Math.max(y,yb(a)-.004*(v>.9));return pol(a,fiY(yy,E),E)},{close:true,flip:true,c:(u,v)=>HEMP.map(x=>x*k*1.06*(v>.9?.50:v<.1?.72:1)),ao:(u,v)=>v>.1&&v<.9?1:.5}));
     // its end hangs to the shoulder on his right
