@@ -2,7 +2,7 @@
 'use strict';
 {
 const{B,M}=G.parts,MO=G.MONSTERS,{nz}=G.sculpt,H=2.03,PI2=PI/2,f=MO.heng;
-const BLK=0x2f2d2c,LACQ=0x33312f,ROBE=0x33302e,SKIRT=0x4b4845,LINEN=0xb9a78f,LINEN2=0x978976,GOLD=0x9c7842,BRONZE=0x6e5232,HAIR=0x2c2826,SKIN=0xb68862,BEAD=0xc6b6a2;
+const BLK=0x2f2d2c,LACQ=0x33312f,ROBE=0x33302e,SKIRT=0x4b4845,LINEN=0xb9a78f,LINEN2=0x978976,GOLD=0x9c7842,BRONZE=0x6e5232,HAIR=0x2c2826,SKIN=0xb68862,BEAD=0xf1e2cd;
 const CL=M.skin,bump=(x,m,w)=>Math.exp(-(((x-m)/w)**2)),old=()=>[1,0,1],dim3=(c,k)=>hex(c).map(x=>x*k);
 f.dim=G.bodyDim('heng',H);f.peel=0;
 // the painted mask is a little larger than the face behind it, and lower than it was drawn: .775 as wide as high
@@ -12,7 +12,7 @@ const RIM=[.427,.427,.423,.413,.398,.387,.376,.366,.358,.352,.344,.337,.331,.329
 // eight bones past the usual ones carry the skirts
 const FR=18,BK=19,TL=20,TR=21,SL=22,SR=23,WL=24,WR=25,NB=26;f.bones=NB;
 // the sword is carried low behind him: with its point forward the long hilt went through his back and out of the cape
-f.idle=G.calm(G.IDLE.rite,{fw:-.12,y:0,p:{lh:[.13,-.60,.05],w:[-.30,-.50,.14],d:[-.28,-.60,-.75]}});
+f.idle=G.calm(G.IDLE.rite,{fw:-.12,y:0,p:{lh:[.214,-.62,.155],w:[-.30,-.50,.14],d:[-.28,-.60,-.75]}});
 // ---- the cape: short, over both shoulders, tied in front. fifteen lines of points from his right front edge round the back to the left one
 const VA=[0,.17,.34,.5,.67,.83,1],AXX=[.058,.112,.140,.153,.165,.178,.189],BB=[.056,.084,.094,.099,.104,.108,.113],BF=[.080,.086,.097,.103,.108,.112,.117],YS=[.876,.862,.806,.750,.703,.657,.612],YB=[.880,.838,.780,.728,.676,.624,.574],YF=[.815,.783,.746,.710,.676,.642,.606];
 const CP=(i,j)=>{const ph=(i/7-1)*(j?lerp(2.72,2.84,j/6):2.80),s1=Math.sin(ph),c1=-Math.cos(ph),k=Math.pow(Math.abs(s1),1.4),fr=c1>0;let x=AXX[j]*Math.sign(s1)*Math.pow(Math.abs(s1),.86),z=(fr?BF:BB)[j]*c1-(fr?0:.004),y=lerp((fr?YF:YB)[j],YS[j],k);if(!j&&fr)z=.079*Math.pow(c1,1.2)-.004;return[x*H,y*H,z*H]};
@@ -158,8 +158,8 @@ f.mk=function(s){const h=G.hum(s),P=h.o,c=P.c,L=h.L,U=h.U,d=P.dim,wy=.636*H,ey=c
     {const R=Array.from({length:37},(_,i)=>sec(1,i/36*TAU,.0004));h.lock(R,()=>.0024*U,{c:G1,mat:M.metal,uv:gl,d:1,m:4,n:36,up:[0,.3,-1]})}
     // the pin, a gilt ball at each end, and what hangs from it
     const[px,py,pz]=PIN(L);h.lock([[-px,py,pz],[0,py,pz],[px,py,pz]],()=>.0026*U,{c:G1,mat:M.metal,uv:gl,d:1,m:6,n:4,up:[0,1,0]});
-    const ball=(x,y,z,r,cc,m,b,uv,g=8)=>h.grid(g,g>>1,(u,v)=>{const a=u*TAU,e=(v-.5)*PI;return[x+Math.cos(a)*Math.cos(e)*r,y+Math.sin(e)*r,z+Math.sin(a)*Math.cos(e)*r]},{close:true,flip:true,c:cc,mat:m,bone:b,uv});
-    for(const q of[1,-1]){ball(q*px,py,pz,.0062*H,G1,M.metal,B.hd,gl,12);h.lock([[q*(px-.012*H),py,pz],[q*(px-.006*H),py,pz]],()=>.0040*U,{c:G1,mat:M.metal,uv:gl,d:1,m:6,n:1,up:[0,1,0]});for(let i=0;i<13;i++)ball(q*px,py-(.0130+.0104*i)*H,pz,(.0050+.0006*(i/12))*H,BEAD,M.bone,q>0?B.x1:B.x2)}}
+    const ball=(x,y,z,r,cc,m,b,uv,g=8)=>h.grid(g,g>>1,(u,v)=>{const a=u*TAU,e=(v-.5)*PI;return[x+Math.cos(a)*Math.cos(e)*r,y+Math.sin(e)*r,z+Math.sin(a)*Math.cos(e)*r]},{close:true,flip:false,c:cc,mat:m,bone:b,uv});
+    for(const q of[1,-1]){ball(q*px,py,pz,.0062*H,G1,M.metal,B.hd,gl,12);h.lock([[q*(px-.012*H),py,pz],[q*(px-.006*H),py,pz]],()=>.0040*U,{c:G1,mat:M.metal,uv:gl,d:1,m:6,n:1,up:[0,1,0]});for(let i=0;i<9;i++)ball(q*px,py-(.0140+.0149*i)*H,pz,(.0072+.0005*(i/8))*H,BEAD,CL,q>0?B.x1:B.x2)}}
   // ---- the mask: a shell of its own, standing off the cheeks, half of it white and half of it grey
   P.face='heng';{const F=G.FACES.heng,W=F.w*H,cy=(F.y+.06*F.h)*H,zE=L.ear[2]+.013*U,cl=.0045*U,mem=new Map();
     const fz=(x,y)=>{const k=Math.round(x*2e4)+','+Math.round(y*2e4);let q=mem.get(k);if(q===undefined){q=h.face(x,Math.max(y,L.menton+.002*U));mem.set(k,q)}return q};
