@@ -197,7 +197,12 @@ ${G.ragCut}
   #endif
   if(uCut>0. && vClip.y>uPl.y+lowY){
     #ifndef WORN /* a curtain between the lens and you goes see-through; what somebody wears does not, unless the lens is right behind it */
-    vec3 L=uCam-uPl; float l=length(L); L/=l; vec3 q=vClip-uPl; float t=dot(q,L); if(t>.7&&t<l){ float r=length(q-L*t); cov=smoothstep(.55,1.5,r); }
+    vec3 L=uCam-uPl; float l=length(L); L/=l; vec3 q=vClip-uPl; float t=dot(q,L); if(t>.7&&t<l){ vec3 off=q-L*t;
+    #if defined(CLOTH)&&!defined(QUILT)
+      // A high hanging cloth can cover the head even when the feet are clear.
+      if(vM>6.5&&vM<7.5) off-=clamp(off.y,0.,1.5*(1.-t/l))*(vec3(0.,1.,0.)-L*L.y);
+    #endif
+      cov=smoothstep(.55,1.5,length(off)); }
     #ifndef QUILT
     if(uTg.w>.1){ vec3 M=uCam-uTg.xyz; float m=length(M); M/=m; vec3 g=vClip-uTg.xyz; float u=dot(g,M); if(u>uTg.w*.8&&u<m) cov=min(cov,smoothstep(uTg.w*.6,uTg.w*1.15,length(g-M*u))); }
     #endif
