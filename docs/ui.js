@@ -71,31 +71,147 @@ function tut(dt,p,M){const R=M.R;if(p.state==='exec')p.E&&p.E.back?cn.b=1:cn.x=1
   cn.t+=dt;const s=G.words(typeof l[1]==='function'?l[1]():l[1]);if(lsK!==l[0]){lsK=l[0];cn.t=0;cn.b=cn.d=cn.s=cn.x=cn.u=cn.k=cn.h=0}if(E.hint.textContent!==s)E.hint.textContent=s;E.hint.classList.toggle('bo',!!M.fight);E.hint.classList.add('on');if(cn.t>.8&&l[2](p)){R.les[l[0]]=1;G.save()}}
 // ---------- touch, mouse, keyboard
 const inp=G.inp={mx:0,mz:0,hold:0,run:0,sk:false,camX:0,n:0};let sid=null,sx0=0,sy0=0,cid=null,cx0=0,cy0=0;const keys={};const acts={a:'attack',d:'dodge',s:'skill',u:'ult',h:'heal'};
-const press=(k,el)=>{G.audio.start();if(!G.P||G.paused||G.mode!=='game')return;el&&el.classList.add('on');if(k==='l'){G.toggleLock();return}if(k==='e'){const c=G.run.ctx;if(c&&c.f)c.f();else if(c&&G.time-(c.no||-9)>1){c.no=G.time;G.sfx&&G.sfx.swing&&G.sfx.step&&G.sfx.step(G.P,1);G.vib(12);E.ctx.classList.remove('nay');void E.ctx.offsetWidth;E.ctx.classList.add('nay')}return}if(k==='s')inp.sk=true;if(k==='d'&&!G.inFight()&&hyp(G.P.mx,G.P.mz)>.4&&!G.threat()){inp.run=.0001;inp.pd=true;return}if(k==='a'){inp.hold=.0001;G.P.hU=0;G.P.want('attack',++inp.n)}else G.P.want(acts[k]);if(k==='d')inp.run=.0001;G.onAct(acts[k])};
+const press=(k,el)=>{G.audio.start();if(!G.P||G.paused||G.mode!=='game')return;el&&el.classList.add('on');if(k==='l'){G.toggleLock();return}if(k==='e'){const c=G.run.ctx;if(c&&c.f)c.f();else if(c&&G.time-(c.no||-9)>1){c.no=G.time;G.sfx&&G.sfx.swing&&G.sfx.step&&G.sfx.step(G.P,1);G.vib(12);E.ctx.classList.remove('nay');void E.ctx.offsetWidth;E.ctx.classList.add('nay')}return}
+  // Another action takes this swing's place. Holding the old button must not ask for it again.
+  if(k!=='a'&&inp.hold>0)G.P.hU=1;
+  // Direction and dodge can both arrive before the next frame. Sample before choosing sprint or buffering.
+  if(k==='d')steerNow();
+  if(k==='s')inp.sk=true;if(k==='d'&&G.P.state!=='charge'&&!G.inFight()&&hyp(G.P.mx,G.P.mz)>.4&&!G.threat()){inp.run=.0001;inp.pd=true;return}if(k==='a'){inp.hold=.0001;G.P.hU=0;G.P.want('attack',++inp.n)}else G.P.want(acts[k]);if(k==='d')inp.run=.0001;G.onAct(acts[k])};
 const rel=(k,el)=>{el&&el.classList.remove('on');if(k==='a')inp.hold=0;if(k==='d'){if(inp.pd&&inp.run<.24&&G.P){G.P.want('dodge');G.onAct('dodge')}inp.pd=false;inp.run=0}if(k==='s')inp.sk=false};
-for(const el of document.querySelectorAll('.k')){const k=el.dataset.k;let slid=false;el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}slid=false;press(k,el)});
-  // the thumb that is holding the heavy may slide onto the dodge key: the blow is let go and he moves
-  if(k==='a')el.addEventListener('pointermove',e=>{if(slid||!(inp.hold>0))return;const b=E.kD.getBoundingClientRect(),x=e.clientX-(b.left+b.width/2),y=e.clientY-(b.top+b.height/2);if(hyp(x,y)<b.width*.56){slid=true;rel('a',el);const p=G.P;if(p&&p.state==='charge')p.state='free';press('d',E.kD);inp.run=0;if(inp.pd){inp.pd=false;p.want('dodge')}}});
-  for(const n of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(n,()=>{rel(k,el);if(slid){slid=false;rel('d',E.kD)}})}
+// Each thumb owns its button until it lifts. A system gesture, a lost capture or a
+// second finger on that button must not trigger a delayed dodge or release another hold.
+const fingers=new Map();
+for(const el of E.pad.querySelectorAll('.k')){
+  const k=el.dataset.k;
+  const release=(cancel=false)=>{
+    const hand=fingers.get(el);if(!hand)return;fingers.delete(el);
+    if(cancel){
+      if(k==='d'||hand.slid)inp.pd=false;
+      if(k==='a'&&G.P?.state==='charge')G.P.state='free'
+    }
+    rel(k,el);if(k==='a'&&hand.slid)rel('d',E.kD)
+  };
+  el.addEventListener('pointerdown',e=>{
+    e.preventDefault();if(fingers.has(el)||G.paused||G.mode!=='game')return;
+    try{el.setPointerCapture(e.pointerId)}catch{}
+    fingers.set(el,{id:e.pointerId,release});press(k,el)
+  });
+  if(k==='a')el.addEventListener('pointermove',e=>{
+    const hand=fingers.get(el);
+    if(!hand||hand.id!==e.pointerId||hand.slid||!inp.hold||fingers.has(E.kD))return;
+    const b=E.kD.getBoundingClientRect(),x=e.clientX-(b.left+b.width/2),y=e.clientY-(b.top+b.height/2);
+    if(hyp(x,y)>=b.width*.56)return;
+    hand.slid=true;rel('a',el);const p=G.P;if(p?.state==='charge')p.state='free';
+    press('d',E.kD);inp.run=0;if(inp.pd){inp.pd=false;p.want('dodge');G.onAct('dodge')}
+  });
+  // While running, let the same thumb sweep onto attack. This is one tap,
+  // never a charge or a second attack if the thumb crosses the circle twice.
+  if(k==='d')el.addEventListener('pointermove',e=>{
+    const hand=fingers.get(el),p=G.P;
+    if(!hand||hand.id!==e.pointerId||hand.slid||fingers.has(E.kA)||inp.hold||!p?.sprint||p.state!=='free'||inp.run<.24)return;
+    const b=E.kA.getBoundingClientRect();
+    if(hyp(e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2)>=b.width*.5)return;
+    hand.slid=true;rel('d',el);press('a');rel('a')
+  });
+  for(const n of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(n,e=>{
+    if(fingers.get(el)?.id===e.pointerId)release(n!=='pointerup')
+  })
+}
 E.ctx.addEventListener('pointerdown',e=>{e.preventDefault();press('e')});
 const tz=$('touch');const stk=E.stick,nub=stk.firstElementChild;const stickHome=()=>{stk.classList.remove('on');stk.style.left=stk.style.top=stk.style.bottom='';nub.style.transform=''};
-tz.addEventListener('pointerdown',e=>{G.audio.start();if(e.pointerType==='mouse'&&G.kb&&G.kb())return;/* stopping this one would also stop mousedown, and that is where the blows come from */e.preventDefault();if(G.mode!=='game')return;try{tz.setPointerCapture(e.pointerId)}catch(_){}
-  if(sid===null&&e.clientX<innerWidth*.5&&e.clientY>innerHeight*.34){sid=e.pointerId;const m=62;sx0=Math.max(m,e.clientX);sy0=Math.min(innerHeight-m,e.clientY);stk.style.left=sx0/ui.k+'px';stk.style.top=sy0/ui.k+'px';stk.style.bottom='auto';stk.classList.add('on');mv(e)}else if(cid===null){cid=e.pointerId;cx0=e.clientX;cy0=e.clientY}});
-const mv=e=>{let dx=e.clientX-sx0,dy=e.clientY-sy0;const l=hyp(dx,dy),R=48;if(l>R*1.5){sx0+=dx*(1-R*1.5/l);sy0+=dy*(1-R*1.5/l);stk.style.left=sx0/ui.k+'px';stk.style.top=sy0/ui.k+'px';dx=e.clientX-sx0;dy=e.clientY-sy0}const k=Math.min(1,l/R),q=hyp(dx,dy)||1;nub.style.transform=`translate(${dx/q*k*R}px,${dy/q*k*R}px)`;const m=k<.16?0:Math.min(1,(k-.16)/.62);inp.mx=dx/q*m;inp.mz=dy/q*m};
-tz.addEventListener('pointermove',e=>{if(e.pointerId===sid)mv(e);else if(e.pointerId===cid){if(G.paused)return;G.look(e.clientX-cx0,e.clientY-cy0);cx0=e.clientX;cy0=e.clientY}});
-const end=e=>{if(e.pointerId===sid){sid=null;inp.mx=inp.mz=0;stickHome()}if(e.pointerId===cid){cid=null;G.lookEnd()}};tz.addEventListener('pointerup',end);tz.addEventListener('pointercancel',end);
-for(const n of['touchstart','touchmove','touchend','gesturestart','dblclick','contextmenu'])document.addEventListener(n,e=>{if(!e.target.closest||!e.target.closest('#scr,button'))e.preventDefault()},{passive:false});
+tz.addEventListener('pointerdown',e=>{G.audio.start();if(e.pointerType==='mouse'&&G.kb&&G.kb())return;/* stopping this one would also stop mousedown, and that is where the blows come from */e.preventDefault();if(G.mode!=='game'||G.paused)return;try{tz.setPointerCapture(e.pointerId)}catch(_){}
+  if(sid===null&&(e.clientX<innerWidth*.5)&&e.clientY>innerHeight*.34){sid=e.pointerId;const m=62*ui.k;sx0=clamp(e.clientX,m,innerWidth-m);sy0=Math.min(innerHeight-m,e.clientY);stk.style.left=sx0/ui.k+'px';stk.style.top=sy0/ui.k+'px';stk.style.bottom='auto';stk.classList.add('on');mv(e)}else if(cid===null){cid=e.pointerId;cx0=e.clientX;cy0=e.clientY}});
+const mv=e=>{let dx=e.clientX-sx0,dy=e.clientY-sy0;const l=hyp(dx,dy),R=48*ui.k;if(l>R*1.5){sx0+=dx*(1-R*1.5/l);sy0+=dy*(1-R*1.5/l);stk.style.left=sx0/ui.k+'px';stk.style.top=sy0/ui.k+'px';dx=e.clientX-sx0;dy=e.clientY-sy0}const k=Math.min(1,l/R),q=hyp(dx,dy)||1;nub.style.transform=`translate(${dx/q*k*48}px,${dy/q*k*48}px)`;const m=k<.16?0:Math.min(1,(k-.16)/.62);inp.mx=dx/q*m;inp.mz=dy/q*m};
+tz.addEventListener('pointermove',e=>{if(e.pointerId===sid)mv(e);else if(e.pointerId===cid){if(G.paused)return;const k=1;G.look((e.clientX-cx0)*k,(e.clientY-cy0)*k);cx0=e.clientX;cy0=e.clientY}});
+const end=e=>{if(e.pointerId===sid){sid=null;inp.mx=inp.mz=0;stickHome()}if(e.pointerId===cid){cid=null;G.lookEnd()}};tz.addEventListener('pointerup',end);tz.addEventListener('pointercancel',end);tz.addEventListener('lostpointercapture',end);
+let menuTap=null;
+const releaseTouch=()=>{
+  menuTap=null;
+  for(const f of fingers.values())f.release(true);
+  if(sid!==null)end({pointerId:sid});if(cid!==null)end({pointerId:cid})
+};
+addEventListener('blur',releaseTouch);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseTouch()});
+for(const n of['touchstart','touchmove','touchend','gesturestart','dblclick','contextmenu'])document.addEventListener(n,e=>{
+  if(n==='touchstart'&&menuTap&&e.touches.length>1)menuTap.multi=true;
+  if(e.cancelable&&!e.target.closest?.('#scr,button'))e.preventDefault()
+},{passive:false});
 const KM={KeyJ:'a',KeyK:'d',Space:'d',KeyL:'s',KeyU:'u',KeyF:'u',KeyH:'h',KeyR:'h',KeyQ:'l',Tab:'l',KeyE:'e'},PG={KeyM:'map',KeyI:'pack',Escape:'pause'};
 // the way out of whatever page is open; a page without one has to be answered
-const back=()=>{for(const q of['b','x','c','l']){const b=S.querySelector(`[data-${q}=""]`);if(b){b.click();return true}}return false};G.pageBack=back;
-addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;keys[e.code]=1;if(PG[e.code]&&S.classList.contains('on')){back();return}if(G.mode!=='game'||PG[e.code]&&G.P&&G.P.dead)return;if(KM[e.code]&&!G.paused){e.preventDefault();press(KM[e.code])}if(PG[e.code])ui[PG[e.code]]();if(e.code==='KeyC'&&!G.paused)inp.slow=!inp.slow});G.keyIn={press,rel,keys,inp};addEventListener('keyup',e=>{keys[e.code]=0;if(KM[e.code])rel(KM[e.code])});
-G.readInput=dt=>{const p=G.P;let x=inp.mx,z=inp.mz;const kx=(keys.KeyD?1:0)-(keys.KeyA?1:0),kz=(keys.KeyS?1:0)-(keys.KeyW?1:0);if(inp.slow&&(G.inFight()||p.state==='exec'||keys.ShiftLeft||keys.ShiftRight))inp.slow=false;/* creeping ends with the blow it was for */if(kx||kz){const l=hyp(kx,kz);const q=inp.slow?.5:1;x=kx/l*q;z=kz/l*q}const cx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),cz=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);if((cx||cz)&&!p.lock)G.look(cx*dt*340,cz*dt*220);
-  const y=G.camYaw||0,c=Math.cos(y),s=Math.sin(y);p.mx=x*c+z*s;p.mz=-x*s+z*c;p.faceT=p.lock&&!p.lock.dead?Math.atan2(p.lock.x-p.x,p.lock.z-p.z):null;p.hold=inp.sk;if(inp.sk&&p.id==='shi'&&p.state==='free')p.want('skill');
-  if(keys.ShiftLeft||keys.ShiftRight){if(!inp.run)inp.run=.25}else if(inp.run>0&&inp.sh)inp.run=0;inp.sh=!!(keys.ShiftLeft||keys.ShiftRight);if(inp.run>0){inp.run+=dt;if(inp.run>.24&&p.state==='free'&&hyp(p.mx,p.mz)>.4&&!p.tired){p.sprint=true;inp.pd=false}}else p.sprint=false;
+const back=()=>{const leave=S.querySelector('.inspecting [data-leave]');if(leave){leave.click();return true}for(const q of['b','x','c','l']){const b=S.querySelector(`[data-${q}=""]`);if(b){b.click();return true}}return false};G.pageBack=back;
+const code=c=>G.keyIn.code?.(c)??c;
+addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+  const c=code(e.code);if(!c)return;
+  if(S.classList.contains('on')){if(PG[c]&&!e.code.startsWith('Shift'))back();return}
+  if(G.mode!=='game'||PG[c]&&G.P&&G.P.dead)return;
+  if(keys[c])return;
+  keys[c]=1;
+  if(KM[c]&&!G.paused){e.preventDefault();press(KM[c])}
+  if(PG[c])ui[PG[c]]();
+  if(c==='KeyC'&&!G.paused)inp.slow=!inp.slow
+});
+addEventListener('keyup',e=>{
+  const c=code(e.code);if(!c||e.shiftKey&&e.code.startsWith('Shift'))return;
+  if(keys[c]&&KM[c])rel(KM[c]);keys[c]=0
+});
+const steer=(x,z)=>{const p=G.P,y=G.camYaw||0,c=Math.cos(y),s=Math.sin(y);p.mx=x*c+z*s;p.mz=-x*s+z*c};
+const steerNow=()=>{
+  const x=(keys.KeyD?1:0)-(keys.KeyA?1:0),z=(keys.KeyS?1:0)-(keys.KeyW?1:0);
+  if(!x&&!z)return steer(inp.mx,inp.mz);
+  const l=hyp(x,z),speed=inp.slow?.5:1;
+  steer(x/l*speed,z/l*speed)
+};
+G.keyIn={press,rel,keys,inp,steer,clear(){
+  releaseTouch();for(const k in keys)keys[k]=0;
+  sid=cid=null;stickHome();G.lookEnd();inp.mx=inp.mz=inp.hold=inp.run=0;inp.sk=inp.pd=inp.slow=inp.fast=inp.sh=false;
+  for(const el of E.pad.querySelectorAll('.k.on'))el.classList.remove('on')
+}};
+G.readInput=dt=>{const p=G.P;if(inp.slow&&(G.inFight()||p.state==='exec'||keys.ShiftLeft||keys.ShiftRight))inp.slow=false;/* creeping ends with the blow it was for */const cx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),cz=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);if((cx||cz)&&!p.lock)G.look(cx*dt*340,cz*dt*220);
+  steerNow();p.faceT=p.lock&&!p.lock.dead?Math.atan2(p.lock.x-p.x,p.lock.z-p.z):null;p.hold=inp.sk;
+  if(p.id==='shi'){
+    // A released shield cannot block. A queued raise would still spend stamina and start the cooldown.
+    if(!p.hold&&p.buf?.a==='skill')p.buf=null;
+    if(p.hold&&p.state==='free'&&(!p.buf||p.bT<=0))p.want('skill')
+  }
+  const fast=!!(keys.ShiftLeft||keys.ShiftRight||inp.fast);
+  if(fast){if(!inp.run)inp.run=.25}else if(inp.run>0&&inp.sh)inp.run=0;inp.sh=fast;if(inp.run>0){inp.run+=dt;if(inp.run>.24&&p.state==='free'&&hyp(p.mx,p.mz)>.4&&!p.tired){p.sprint=true;inp.pd=false}}else p.sprint=false;
   // held: the light being drawn turns heavy, or the heavy follows as soon as the last swing lets go
-  p.hA=inp.hold>0;if(p.hA){inp.hold+=dt;if(!p.hU){if(inp.hold>(p.id==='xun'?.12:.17)&&p.state==='atk'&&p.tag==='L'&&p.byP===inp.n&&p.t<p.wt)p.toHeavy();else if(inp.hold>.3)p.want('heavy')}else if(p.buf&&p.buf.a==='heavy')p.buf=null}};
-G.vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+  p.hA=inp.hold>0;
+  if(p.hA){
+    inp.hold+=dt;
+    if(!p.hU){
+      const drawing=p.state==='atk'&&p.tag==='L'&&p.byP===inp.n&&p.t<p.wt;
+      // A light blade can hit before the usual threshold. Decide on its last wind-up tick.
+      if(drawing&&(inp.hold>(p.id==='xun'?.12:.17)||!(p.hs>0)&&p.t+dt>=p.wt))p.toHeavy();
+      else if(inp.hold>.3)p.want('heavy')
+    }else if(p.buf?.a==='heavy')p.buf=null
+  }
+};
 E.bPack.onclick=()=>ui.pack();$('bPause').onclick=()=>ui.pause();
+// A touch overlapping the other thumb can lose its native click. Single taps stay native.
+function menuTouch(el,back){
+  el.addEventListener('touchstart',e=>{
+    if(!menuTap){const t=e.changedTouches[0];menuTap={el,id:t.identifier,x:t.clientX,y:t.clientY}}
+  },{passive:true});
+  for(const n of ['touchmove','touchend','touchcancel'])el.addEventListener(n,e=>{
+    const tap=menuTap;if(tap?.el!==el)return;
+    for(let i=0;i<e.changedTouches.length;i++){
+      const t=e.changedTouches[i];if(t.identifier!==tap.id)continue;
+      const x=t.clientX,y=t.clientY,hit=hyp(x-tap.x,y-tap.y)<14&&el.contains(document.elementFromPoint(x,y));
+      if(n==='touchmove'&&hit)return;
+      menuTap=null;
+      if(n==='touchend'&&hit&&tap.multi){
+        if(e.cancelable)e.preventDefault();
+        el.click();
+        const close=back&&G.paused&&e.touches.length&&E.scr.querySelector(back);
+        if(close)menuTouch(close)
+      }
+    }
+  },{passive:n!=='touchend'})
+}
+menuTouch(E.bPack,'[data-x]');menuTouch($('bPause'),'[data-c]');
+G.vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 // ---------- screens
 const S=E.scr;const open=(h,m)=>{S.innerHTML=G.words(h,1);S.classList.add('on');S.scrollTop=0;G.menuCam=!!m;G.menuW=h.includes('shp pk');E.hud.classList.toggle('under',G.mode==='game');S.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{G.audio.start();G.sfx.ui()}))};ui.close=()=>{if(G.P&&G.P.state==='charge')G.P.state='free';S.classList.remove('on');S.innerHTML='';G.paused=false;G.menuCam=false;E.hud.classList.remove('under');inp.hold=inp.run=0;inp.sk=inp.pd=false};const on=(q,f)=>S.querySelectorAll(q).forEach(b=>b.addEventListener('click',()=>f(b)));
 const keep=f=>{const e=S.querySelector('.in')||S,y=e.scrollTop,y2=S.scrollTop;f();(S.querySelector('.in')||S).scrollTop=y;S.scrollTop=y2};
