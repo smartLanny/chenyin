@@ -478,10 +478,16 @@ G.fadeMat=()=>{const m=G.worldMat();m.defines={CAPE:1,FADE:1};m.uniforms.uFade={
 // Three sizes for everybody: each length of the bone list is a program of its own, and the rows left over stay empty.
 G.NBS=[18,39,74];
 G.skinMat=(nb)=>{const NB=G.NBS.find(n=>n>=nb)??nb,own={uB:{value:Array.from({length:NB*3},()=>new T.Vector4())},uFlash:{value:new T.Vector4(1,1,1,0)},uRim:{value:V3(.25,.32,.36)},uDis:{value:0},uTone:{value:1},uTel:{value:0},uTelC:{value:V3(2.3,.42,.13)},uTelM:{value:0},uPeel:{value:0},uInk:{value:0},uRip:{value:0},uLit:{value:0},uNear:{value:0},uFace:{value:null},uFr:{value:new T.Vector4(1,1,0,0)}};
-  const m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:Object.assign(lightU(),U,own),lights:true,defines:{SKIN:1,NB,SWAY:1},side:T.DoubleSide});
-  const d=new T.ShaderMaterial({uniforms:own,defines:{NB},side:T.DoubleSide,vertexShader:`attribute vec3 aB; uniform vec4 uB[NB*3]; varying vec2 vZ; void main(){ int i=int(aB.x+.5),j=int(aB.y+.5); float w=aB.z; vec4 q=vec4(position,1.); vec4 a=mix(uB[i*3],uB[j*3],w),b=mix(uB[i*3+1],uB[j*3+1],w),c=mix(uB[i*3+2],uB[j*3+2],w); gl_Position=projectionMatrix*modelViewMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.); vZ=gl_Position.zw; }`,
+  // Skin alpha is at least 1 outside the giant sleeve cut. Share one program across both draw queues.
+  const m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:Object.assign(lightU(),U,own),lights:true,alphaToCoverage:true,defines:{SKIN:1,NB,SWAY:1},side:T.DoubleSide});
+  const d=new T.ShaderMaterial({uniforms:{...own,uN:U.uN},defines:{NB},side:T.DoubleSide,vertexShader:`attribute vec3 aB; uniform vec4 uB[NB*3]; varying vec2 vZ,vD; void main(){ int i=int(aB.x+.5),j=int(aB.y+.5); float w=aB.z; vec4 q=vec4(position,1.); vec4 a=mix(uB[i*3],uB[j*3],w),b=mix(uB[i*3+1],uB[j*3+1],w),c=mix(uB[i*3+2],uB[j*3+2],w); gl_Position=projectionMatrix*modelViewMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.); vZ=gl_Position.zw; vD=position.xy*.6+position.z*.4; }`,
     fragmentShader:`#include <packing>
-    varying vec2 vZ; void main(){ gl_FragColor=packDepthToRGBA(.5*vZ.x/vZ.y+.5); }`});
+    uniform sampler2D uN; uniform float uDis;
+    varying vec2 vZ,vD; void main(){
+      // Use the same holes in the skin and in its cast shadow.
+      if(uDis>0.&&texture2D(uN,vD).r<uDis*1.15-.05)discard;
+      gl_FragColor=packDepthToRGBA(.5*vZ.x/vZ.y+.5);
+    }`});
   return{m,d,own}};
 // drawn just before the player: shows as a flat ghost wherever something else is in front
 G.ghostMat=(own)=>new T.ShaderMaterial({uniforms:{...own,uFl:G.U.uFl||(G.U.uFl={value:0})},defines:{NB:own.uB.value.length/3},depthFunc:T.GreaterDepth,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.SrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,vertexShader:`attribute vec3 aB; uniform vec4 uB[NB*3]; varying float vH; void main(){ int i=int(aB.x+.5),j=int(aB.y+.5); float w=aB.z; vec4 q=vec4(position,1.); vec4 a=mix(uB[i*3],uB[j*3],w),b=mix(uB[i*3+1],uB[j*3+1],w),c=mix(uB[i*3+2],uB[j*3+2],w); vec4 p=viewMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.); vH=dot(b,q); p.xyz-=normalize(p.xyz)*.45; gl_Position=projectionMatrix*p; }`,fragmentShader:`uniform float uDis,uFl; varying float vH; void main(){ if(uDis>.1||vH<uFl) discard; gl_FragColor=vec4(.05,.075,.075,.5); }`});
@@ -512,6 +518,12 @@ function trimChunks(r){
   solid.defines.SOLID=1;
   r.renderBufferDirect=function(c,s,g,m,o,k){
     if(!g.drawRange.count)return;
+    // A fading outline discards every sample above .1. The skin itself lasts
+    // until its noise threshold exceeds 1. Keep both depth and motion passes.
+    if(c===G.cam&&s===G.scene&&g.attributes.aB){
+      const d=m.uniforms?.uDis?.value;
+      if(d>.10001&&(o===G.P?.ghost||d>=.92&&m.defines?.SKIN&&m.fragmentShader===FS&&m.uniforms.uN===U.uN))return
+    }
     if(!o.drawCity||o.matrixAutoUpdate||k||!g.index||Math.abs(U.uWind.value)>1||c!==G.cam&&c!==G.sun.shadow.camera)
       return draw.call(r,c,s,g,m,o,k);
     const plain=c===G.cam&&m===G.wMat;
