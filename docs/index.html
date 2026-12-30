@@ -6,8 +6,154 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0f1418">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f1418'/%3E%3Cg fill='none' stroke='%23c9a24b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 22h12l-2-4v-5a4 4 0 0 0-8 0v5z'/%3E%3Cpath d='M16 25v2M16 5v3'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="fonts.css?v=30c3bacb"><link rel="stylesheet" href="style.css?v=a4c00263">
+<style>
+#load *{margin:0;box-sizing:border-box}
+#load{font:15px/1.5 CYT,"Songti SC","Noto Serif SC",serif;position:fixed;inset:0;box-sizing:border-box;padding-bottom:8vh;z-index:20;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#ddbc80;background:radial-gradient(ellipse at 50% 34%,#263b41 0%,#101e2c 41%,#0e1723 68%,#07111a);transition:opacity .48s,visibility 0s}
+.loadbell{display:block;width:clamp(90px,23vh,190px);height:auto;filter:drop-shadow(0 0 15px #c3914738)}
+.clapper{transform-origin:100px 136px;animation:chime 2.1s infinite alternate ease-in-out}
+@keyframes chime{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+#load h1{font-weight:400;font-family:CY,CYT,"Songti SC",serif;font-size:clamp(33px,6vh,50px);color:#ffedc6;letter-spacing:.34em;text-indent:.34em;line-height:1.12}
+#load .bar{flex-shrink:0;position:relative;overflow:hidden;width:min(70%,236px);height:3px;margin-top:7px;box-shadow:0 0 0 1px #c8a6614a;background:#070e13}
+#load .bar i{position:absolute;inset:0;transform-origin:0 50%;display:block;background:linear-gradient(90deg,#805c32,#edc988 88%,#ffedc4);transform:scaleX(0);transition:transform .16s linear}
+#load p{font-size:15px;color:#d8ccb3;letter-spacing:.08em;max-width:85%;text-align:center}
+#load.done:not(.dead){opacity:0;visibility:hidden;transition:opacity .48s,visibility 0s .48s;pointer-events:none}
+#load.done:not(.dead)>*{opacity:0;transition:opacity .14s}
+#load.done .clapper,#load.dead .clapper{animation:none}
+#load button{border:0;background:none;font:inherit;display:none}
+#load.dead{transition:none}
+#load.dead .bar{display:none}
+#load.dead button,#load.slow button{display:block;background:#0e1926eb;color:#f5d69e;min-height:48px;padding:6px 25px;box-shadow:inset 0 0 0 1px #dcba7a}
+#load.wait .bar i{animation:passing 1.55s infinite ease-in-out;background:linear-gradient(90deg,transparent,#e8bd7a,transparent)}
+@keyframes passing{from{transform:translateX(-60%) scaleX(.54)}to{transform:translateX(112%) scaleX(.54)}}
+#load .shore,#load .sky{position:absolute;left:50%;transform:translateX(-50%);z-index:-1;pointer-events:none}
+#load .shore{bottom:0;width:max(100%,146vh);height:33.5vh}
+#load .sky{top:0;width:100%;height:57vh}
+#load .rope{position:relative}
+#load .rope:before,#load .rope:after{position:absolute;content:"";left:50%}
+#load .rope:before{bottom:calc(100% - 2px);width:1px;height:48vh;background:linear-gradient(#94754900,#ac86503d,#d4b57b)}
+#load .rope:after{bottom:calc(100% + 20px);width:6px;height:6px;border:1px solid #b39764;background:#14212b;transform:translateX(-50%) rotate(45deg)}
+#load .shine{animation:lamptrail 2.3s ease-in-out infinite alternate}
+@keyframes lamptrail{from{opacity:.35}to{opacity:.87}}
+#load.done .shine,#load.dead .shine{animation:none}
+@media(prefers-reduced-motion:reduce){#load,#load.done:not(.dead),#load .bar i{transition:none}#load .shine,.clapper{animation:none}#load.wait .bar i{animation:none;transform:scaleX(1)}}
+@media(max-height:460px){#load{gap:8px}#load:is(.dead,.slow) .loadbell{height:64px}#load:is(.dead,.slow){padding-bottom:3vh}}
+@media(max-height:300px){#load:is(.dead,.slow) .loadbell{height:42px}#load:is(.dead,.slow){gap:6px}}
+</style>
 </head><body>
+<div id="load" class="wait" role="status">
+  <svg class="sky" viewBox="0 0 1100 470" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <g fill="none" stroke="#90a59e" opacity=".14">
+      <path d="M0 90h284q19-1 30-13t43-8m-196 40h149q26-1 38-14t47-9h49m-339-9h126m79-30h169m-79 10h44m-118 62h44"/>
+      <path d="M1110 157H871q-33 0-57-18t-74-13h-65m420 50H870q-49 0-67-15t-66-17h-19m103-39h142m-98-11h76m-138 96h45"/>
+      <path d="M85 271h287m-237 6h84m-40 13h111m431-70h216m-58 8h26"/>
+    </g>
+    <g fill="#b79864">
+      <circle cx="482" cy="124" r="1.6"/><circle cx="372" cy="181" r="1.1"/><circle cx="428" cy="242" r="1.1"/><circle cx="207" cy="199" r="1"/>
+      <circle cx="637" cy="186" r="1.25"/><circle cx="607" cy="55" r="1"/><circle cx="711" cy="94" r="1.6"/><circle cx="981" cy="234" r="1.3"/>
+    </g>
+  </svg>
+  <svg class="shore" viewBox="0 0 1440 330" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="f-mist" x2="0" y2="1">
+        <stop stop-color="#698c91" stop-opacity="0"/><stop offset=".82" stop-color="#668b91" stop-opacity=".47"/><stop offset="1" stop-color="#e9c788" stop-opacity=".27"/>
+      </linearGradient>
+      <linearGradient id="f-water" x2="0" y2="1">
+        <stop stop-color="#344d55"/><stop offset=".37" stop-color="#1a303a"/><stop offset="1" stop-color="#08121b"/>
+      </linearGradient>
+      <radialGradient id="f-flame">
+        <stop stop-color="#ffe2a1"/><stop offset=".21" stop-color="#f9ba63" stop-opacity=".61"/><stop offset="1" stop-color="#df7134" stop-opacity="0"/>
+      </radialGradient>
+      <g id="f-window"><path d="M0 0h2v4H0zm4 0h2v4H4zm4 0h2v4H8z" fill="#eac287"/></g>
+      <g id="f-house">
+        <path fill="#14232d" d="M-29 23h59v34h-59z"/><path fill="#0b1923" d="M-40 23q12-1 19-9L-8 1 9 0 22 14q7 8 18 9l-7 3-35-1-32 1zM-27 28h21v28h-21z"/>
+        <path fill="none" stroke="#40616a" d="M-41 22Q-23 21-8 0h18m5 10 11 10M-29 25h57M-6 27v25"/><use href="#f-window" x="8" y="32"/>
+      </g>
+      <g id="f-watch">
+        <path d="M-12 36h24v90h-24zM-14 34h28v5h-28zM-18 33q11-3 16-19L0 0l3 14q5 16 15 19z" fill="#15262f"/>
+        <path fill="#0c1b26" d="M-11 40h8v79h-8zM0 4l-2 21-8 8H8z"/>
+        <path fill="none" stroke="#9e966f" stroke-width=".85" d="M-17 32Q-3 26 0 3M-14 36h28M-8 40v52M9 40v55"/>
+        <path d="M0 47v8m4-8v8" stroke="#eac68e" stroke-width="2"/>
+      </g>
+      <g id="f-gate">
+        <path fill="#11212b" d="M-87 175V74h13V55h10v7h10v-7h10v8h14v-8h10v7h13v-7h14v7h10v-7h10v7h13v-7h10v7h12v-8h13v22h13v101H20v-40c0-29-40-29-40 0v38z"/>
+        <path fill="#0c1a25" d="M-78 92h156v9H-78zm49 71v-30c0-37 58-37 58 0v30H20v-24c0-30-40-30-40 0v24zM-50 91h-12V63h12zm90-30h12v29H40z"/>
+        <path stroke="#47606a" fill="none" d="M-74 70h148M-78 91H78m-123 17v48m8-38v39m78-47v48m-67-17q0-29 26-29t26 29"/>
+        <use href="#f-watch" x="-72" y="8"/><use href="#f-watch" x="72" y="8"/><use href="#f-watch" transform="translate(0 -19) scale(1.14 .89)"/>
+        <path d="M-60 75h121v7H-60z" fill="#10202a"/>
+        <use href="#f-window" x="-42" y="76"/><use href="#f-window" x="-24" y="76"/><use href="#f-window" x="26" y="76"/><use href="#f-window" x="43" y="76"/>
+      </g>
+      <g id="f-row">
+        <use href="#f-house" transform="translate(0 19) scale(.81)"/>
+        <use href="#f-house" x="41" y="8"/><use href="#f-house" x="106"/><use href="#f-house" transform="translate(152 31) scale(.62)"/>
+        <path fill="#091820" d="M-21 58h187v16H-21zM6 72h8v17H6zm36 0h6v19h-6zm64 0h6v23h-6z"/>
+        <path d="M-26 57h195m-148-11H6m8 0v10m12-10v10m82-12h61" stroke="#47626d" fill="none"/>
+      </g>
+    </defs>
+    <path fill="url(#f-mist)" d="M0 0h1440v216H0z"/>
+    <path fill="#28424e" opacity=".67" d="m0 66 90 37 64-19 54 11 52 30 26-8 75 9 58-28 63-4 37-22 23 16 33 6 36 33 21-5 35 18 19-6 22 6 42-30 22 7 45-53 55 20 67-35 73 64 88-18 57-35 70 46 32 22 52-15 73-59 20 7 36-14v170H0z"/>
+    <path d="M144 118h146m-30 6h114m252-8h139m-38-6h49m91-8h142m-41-7h101m-990 48h122m291-16h93m-58 9h179m28 6h81m189-25h173" stroke="#96a4a2" opacity=".16"/>
+    <path fill="#1b3340" d="m0 59 110 32 77 27 49 34 57-28 38 7 25-6 92 48 18-4 47 14 47-13 31-5 55 15 42-25 25 7 38-19 76 14 38-25 16-8 36-25 40-19 56 29 35 33 35-5 44 22 68-48 30-3 25-20 34 6 49 37 42-15 36-34 57-23 102 15v151H0z"/>
+    <g opacity=".74">
+      <use href="#f-gate" transform="translate(533 54) scale(.7)"/>
+      <use href="#f-gate" transform="translate(854 52) scale(.85)"/>
+      <use href="#f-gate" transform="translate(1280 68) scale(.66)"/>
+      <use href="#f-row" x="277" y="128"/><use href="#f-row" x="451" y="116"/>
+      <use href="#f-row" x="801" y="132"/><use href="#f-row" x="973" y="116"/>
+    </g>
+    <path d="M0 161h1440v70H0z" fill="url(#f-mist)" opacity=".77"/>
+    <path fill="url(#f-water)" d="M0 211h1440v119H0z"/>
+    <path d="M0 86 96 114l92 17 79 25 24-9 51 17 93-27 43 21 49-17 42 26 79 16 24 18 22 13-167 9-48 28-293 10L0 284zm1440-8-149 27-49 52-78 11-93 19-88-28-82-7-27 16-45 9-67 39 255 8 137 50 286 16z" fill="#0e202b"/>
+    <use href="#f-row" x="53" y="142"/><use href="#f-row" x="351" y="158"/><use href="#f-row" x="1210" y="143"/>
+    <use href="#f-row" transform="translate(510 158) scale(.7)"/>
+    <use href="#f-row" transform="translate(844 148) scale(-.74 .81)"/>
+    <path fill="#0a1821" d="M0 225h472l-28 12 91 6-37 14-298 37L0 311zm1440-13-353 9-52 11 40 12-159 11 49 10 275 37 200 17z"/>
+    <path fill="none" stroke="#51737c" opacity=".54" d="M274 267h221m-18-16h81m44-21h98m94-3h33m-117-4h70m-139-4h44m2 12h46m2-13h2m10 1h10m39 48h49m-311 12h180m150 5h256m-87-27h122m42 11h110m-650 34h92m-78-5h54m89-19h65m-41 14h118m-15-18h42"/>
+    <path d="M601 219h17m-10 6h16m-22 6h9m179-11h14m-17 5h6m19 6h36m-43 5h18m-434 0h36m-26 6h15m559-12h19" stroke="#e2b275" opacity=".45"/>
+    <g fill="#09131c">
+      <path d="m662 246 26 4 81-1 20-5-14 12-90 1zm21 1 7-10 22-1 6 12z"/>
+      <path d="M729 249v-9l5-10h6l6 14-2 6zm2-20 7-7 8 7z"/>
+      <path d="M745 233l-19 10m10-5 9 1 4-6m-27-6 48 40m-80-17v-30l8 3" stroke="#09131c" stroke-width="2" fill="none"/>
+      <circle cx="696" cy="228" r="22" fill="url(#f-flame)"/>
+      <path d="M694 224h4v8h-4z" fill="#ffdc8f" stroke="#ffe5b0"/>
+      <path d="M674 248q41 8 105 0" stroke="#8a7048" fill="none"/>
+    </g>
+    <path class="shine" stroke="#f3bd71" d="M671 259h24m3 0h13m-23 4h14m-10 4h17m-26 4h11m-2 8h7m-15 5h23m-5 9h4m-6 12h2m-29 5h15" opacity=".68"/>
+  </svg>
+  <div class="rope"><svg class="loadbell" viewBox="0 0 200 202" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <g stroke="#b39861" opacity=".44"><circle cx="100" cy="100" r="79"/><circle cx="100" cy="100" r="85" stroke-dasharray="1 5.68"/>
+      <path d="M8 100h20m144 0h20M33 33l13 13m108 108 13 13M33 167l13-13M154 46l13-13"/></g>
+    <g stroke-width="1.55">
+      <path d="M100 1v20m0 0 7 10-7 10-7-10zM100 41v10m-8 12q-4-13 8-13t8 13M77 74q24-23 46 0M69 84l31-15 31 15"/>
+      <path fill="#192b2b" d="M73 83l27-13 27 13 6 41 10 11q-43-17-86 0l10-11z"/>
+      <path d="M72 89l28-13 28 13m-57 6 29-11 29 11m-62 26q33-12 66 0m-70 7q37-13 74 0M100 85v25m-15-19-3 21m33-21 3 21M94 128l6 8 6-8"/>
+      <path class="clapper" d="M100 136v17l5 7-5 7-5-7 5-7m0 14v32m-4-24v12m8-12v12"/>
+    </g>
+  </svg></div>
+  <h1>沉音</h1><div class="bar"><i></i></div><p>正在载入</p>
+  <button type="button">重新打开</button>
+</div>
+<script>
+{
+  // Retry must work before the styles or the game arrive.
+  const panel=document.getElementById('load'),retry=panel.querySelector('button');
+  retry.onclick=()=>location.reload();
+  const timer=setTimeout(()=>{if(panel.classList.contains('wait'))panel.classList.add('slow')},15000);
+  const lost=e=>{
+    const f=e.target;
+    if(f.id==='bookface'||panel.classList.contains('dead'))return;
+    if(f.tagName==='SCRIPT'&&f.src||f.tagName==='LINK'&&f.rel==='stylesheet'){
+      panel.classList.add('dead');panel.querySelector('p').textContent='载入中断，请检查网络后重试';
+      retry.focus()
+    }
+  };
+  addEventListener('error',lost,true);
+  addEventListener('DOMContentLoaded',()=>{
+    clearTimeout(timer);removeEventListener('error',lost,true)
+  },{once:true})
+}
+</script>
+<link rel="preload" as="style" id="bookface" onerror="this.remove()" onload="this.onload=null;this.rel='stylesheet'" href="fonts.css?v=d87cbecb">
+<link rel="stylesheet" href="style.css?v=f30f77c3">
 <canvas id="c"></canvas>
 <div id="touch"></div>
 <div id="hud" class="off">
@@ -32,8 +178,7 @@
 <div id="cine"><p></p><small>再点一下跳过</small></div>
 <div id="scr"></div>
 <div id="black"></div>
-<div id="load"><h1>沉音</h1><div class="bar"><i></i></div><p>正在搭起阕城</p></div>
 <script src="three.js?v=9b62e4fc"></script><script src="util.js?v=f69ee2ac"></script><script src="taa.js?v=ce678dbc"></script><script src="water.js?v=7c2ef6f8"></script><script src="gfx.js?v=1318bdf2"></script><script src="kit.js?v=3b389125"></script><script src="hub_map.js?v=2f9b070a"></script><script src="zhao_map.js?v=ab8c4fb9"></script><script src="far_map.js?v=6d7fff3e"></script><script src="intro_map.js?v=c03b6e05"></script><script src="pair_map.js?v=6cc4f496"></script><script src="xuan_rock.js?v=1fa7121b"></script><script src="xuan_map.js?v=ffbe5f53"></script><script src="world.js?v=b7e87d93"></script><script src="rig.js?v=c648107e"></script><script src="body.js?v=3f4a87d4"></script><script src="faces.js?v=990cceab"></script><script src="human.js?v=b1a6e979"></script><script src="chars.js?v=5a661536"></script><script src="gear.js?v=21b9babf"></script><script src="moves.js?v=e229068f"></script><script src="vic.js?v=146759c3"></script><script src="du.js?v=dfcbb3d8"></script><script src="heroes.js?v=5dadd100"></script><script src="cast_xun.js?v=92c2bb36"></script><script src="cast_shi.js?v=d9093740"></script><script src="cast_jiang.js?v=195ee83f"></script><script src="cast_du.js?v=29a88c8d"></script><script src="cast_zhu.js?v=b84945f5"></script><script src="cast_gear.js?v=37d8a931"></script><script src="bosses.js?v=29b021b5"></script><script src="mu.js?v=ccf9e0dc"></script><script src="fx.js?v=61544bff"></script><script src="magic.js?v=4a395efd"></script><script src="actors.js?v=c9dcfe2e"></script><script src="run.js?v=5efd97b3"></script><script src="ai.js?v=324725eb"></script><script src="minds.js?v=9ef38201"></script><script src="titan.js?v=7f5b363a"></script><script src="bao.js?v=4bdf96e2"></script><script src="shades.js?v=636c27c7"></script><script src="horse.js?v=c08bc74f"></script><script src="rider.js?v=4215e898"></script><script src="ling.js?v=f19de8e0"></script><script src="robe.js?v=1c4fc790"></script><script src="su.js?v=2cdb34a4"></script><script src="dang.js?v=2b44bad8"></script><script src="bandit.js?v=800c6d2a"></script><script src="feng_beast.js?v=c72d0080"></script><script src="feng_man.js?v=299b171d"></script><script src="feng.js?v=f41b5b81"></script><script src="feng_wild.js?v=ecf02606"></script><script src="audio.js?v=492cc6d5"></script><script src="ui.js?v=3c531683"></script><script src="rush.js?v=10b7fd4a"></script>
 <script src="icons.js?v=127133a2"></script><script src="end.js?v=c846494e"></script><script src="seven.js?v=fbddf404"></script><script src="chest.js?v=726211de"></script><script src="folk.js?v=0f72789e"></script><script src="guide_art.js?v=ce6e2c2a"></script><script src="guide.js?v=a911afc9"></script><script src="roadmen.js?v=7628f038"></script><script src="roadset.js?v=57e0ff2b"></script><script src="road.js?v=d3b9db2f"></script><script src="lock.js?v=8a0ee237"></script><script src="stone.js?v=9aaed112"></script><script src="mural.js?v=67d2a129"></script><script src="intro.js?v=daac4256"></script><script src="trap.js?v=b12dd4a1"></script><script src="nine.js?v=55493414"></script><script src="pair.js?v=6edb9a4e"></script><script src="xuan_foe.js?v=195b6b4d"></script><script src="wuding.js?v=d427a130"></script><script src="xuan_play.js?v=fd51d45e"></script><script src="xuan_den.js?v=fd678573"></script><script src="xie.js?v=e111e1b3"></script><script src="xuan.js?v=9432ee81"></script><script src="cast_heng.js?v=3a1f2711"></script><script src="cast_er.js?v=fea9accd"></script><script src="cast_ling.js?v=b01c0845"></script><script src="cast_su.js?v=0ebc8433"></script><script src="cast_feng.js?v=fc39a448"></script><script src="cast_ding.js?v=dd8e45b3"></script><script src="cast_bandit.js?v=eb079487"></script><script src="cast_drum.js?v=35fdacb0"></script><script src="cast_husk.js?v=511a4bdc"></script><script src="cast_piper.js?v=090cb8c7"></script><script src="cast_guard.js?v=f6572c94"></script><script src="cast_bearer.js?v=1118f778"></script><script src="cast_gao.js?v=f81ae569"></script><script src="tow.js?v=996f404c"></script><script src="cast_shang.js?v=24bc461d"></script><script src="cast_jia.js?v=0ebd76fd"></script><script src="cast_shan.js?v=d8365da7"></script><script src="cast_zhuz.js?v=fc834252"></script><script src="cast_lao.js?v=075c02cf"></script><script src="cast_xie.js?v=870fcb3e"></script><script src="blow.js?v=dd5adb41"></script>
-<script src="desk.js?v=bcd7ce01"></script><script src="meter.js?v=13c77fc2"></script><script src="warm.js?v=f1c8442c"></script><script src="main.js?v=beb5ad3d"></script>
+<script src="desk.js?v=bcd7ce01"></script><script src="meter.js?v=13c77fc2"></script><script src="warm.js?v=f1c8442c"></script><script src="main.js?v=3863697e"></script>
 </body></html>
