@@ -194,7 +194,7 @@ G.initWater=function(sc){const U=G.U;
   const rg=new T.Mesh(pg,new T.ShaderMaterial({uniforms:{...U,uY,uRun:{value:new T.Vector2()}},vertexShader:RGV,fragmentShader:RGF,side:T.DoubleSide,depthWrite:false,transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}));rg.frustumCulled=false;rg.renderOrder=1.5;sc.add(rg);
   const hg=new T.InstancedBufferGeometry();hg.setAttribute('position',g.attributes.position);hg.setIndex(ix);const HA=new T.InstancedBufferAttribute(new Float32Array(NH*4),4),HB=new T.InstancedBufferAttribute(new Float32Array(NH*4),4);hg.setAttribute('iH',HA);hg.setAttribute('iK',HB);hg.instanceCount=NH;
   const hm=new T.Mesh(hg,new T.ShaderMaterial({uniforms:{...U,uY},vertexShader:HLV,fragmentShader:HLF,side:T.DoubleSide,depthWrite:false,transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}));hm.frustumCulled=false;hm.renderOrder=2.5;sc.add(hm);const hd=new T.Euler(0,0,0,'YXZ');let ht=0;
-  const hulls=()=>{const t=U.uT.value,dt=clamp(t-ht,.001,.2);ht=t;let n=0;for(const h of G.hulls){const m=h.m;if(!m.visible||!m.parent||n>=NH)continue;const p=m.position,v=h.x==null||t-h.t>.5?0:Math.hypot(p.x-h.x,p.z-h.z)/dt;h.v=lerp(h.v||0,Math.min(v,3),.08);h.x=p.x;h.z=p.z;h.t=t;hd.setFromQuaternion(m.quaternion);let a=hd.y;if(h.f)a+=PI;HA.array.set([p.x,0,p.z,a],n*4);HB.array.set([h.l,h.w,clamp(h.v/1.6),a],n*4);n++}for(;n<NH;n++)HB.array[n*4]=0;HA.needsUpdate=HB.needsUpdate=true;return n};
+  const hulls=()=>{const t=U.uT.value,dt=clamp(t-ht,.001,.2);ht=t;let n=0;for(const h of G.hulls){const m=h.m;if(!m.visible||!m.parent||n>=NH)continue;const p=m.position,v=h.x==null||t-h.t>.5?0:Math.hypot(p.x-h.x,p.z-h.z)/dt;h.v=lerp(h.v||0,Math.min(v,3),.08);h.x=p.x;h.z=p.z;h.t=t;hd.setFromQuaternion(m.quaternion);let a=hd.y;if(h.f)a+=PI;HA.array.set([p.x,0,p.z,a],n*4);HB.array.set([h.l,h.w,clamp(h.v/1.6),a],n*4);n++}hg.instanceCount=n;for(;n<NH;n++)HB.array[n*4]=0;HA.needsUpdate=HB.needsUpdate=true;return hg.instanceCount};
   // the canal's own pieces; they hang on the city and go when it goes
   const dU={...U,uCount:{value:0},uZone:{value:new T.Vector4()},uWake:{value:Array.from({length:NW},()=>new T.Vector4())},uKick:{value:Array.from({length:NW},()=>new T.Vector4())},uDF:{value:nil},uDR:{value:new T.Vector4(0,0,1,1)},uLm:{value:Array.from({length:NLA},()=>new T.Vector4(0,-99,0,0))},uLn:{value:Array.from({length:NLA},()=>V3())},uWV:{value:new T.Vector4(.02,.05,1,0)}};
   const wetMat=deep=>new T.ShaderMaterial({uniforms:{...dU,uDeep:{value:deep}},vertexShader:flat,fragmentShader:DITCH,transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor});
@@ -259,12 +259,37 @@ G.initWater=function(sc){const U=G.U;
     const o=field(k,Y,[x0-M,x1+M,z0-M,z1+M],.25,{pool:G.floors.filter(f=>f.y<Y)});if(U.uWF.value!==nil)U.uWF.value.dispose();U.uWF.value=o.t;U.uWR.value.set(...o.r);U.uWV.value.set(...(run?[run[0]*.85,run[1]*.85,1.04,0]:[.03,.045,1,0]));G.waterField=o;posts=o.P;rg.material.uniforms.uRun.value.set(...(run||[0,0]));
     lamps=k.lamps.filter(l=>l.y>Y+.3&&Math.max(...l.c)>.12).map(l=>({x:l.x,y:l.y,z:l.z,c:l.c,b:Math.max(...l.c),w:0,see:0}));G.waterMs=performance.now()-t0};
   // which lamps, seen from here, lie on the water at all, and whether anything stands between a lamp and the spot where it would show
+  // Keep a stable prefix so a tie is resolved by the order in the city, just as in a full sort.
+  const ask=new Uint8Array(NS+3),Q=new Uint32Array(NP),dist=new Float64Array(NP);
   G.waterTick=()=>{G.canalTick();const cam=G.cam,p=cam.position,F=U.uFogY.value;let y=F-LOW;/* never level with the stones underfoot: the two would fight over every pixel */for(const o of[-6,-6.5,G.focus?G.focus.y:0])if(Math.abs(y-o)<.07)y=o-.07;sea.position.set(Math.round(p.x),y,Math.round(p.z));
     U.uWK.value=1-smooth(.35,2.2,Math.abs(F+1.4));uY.value=y;cam.getWorldDirection(dir);if(was.distanceToSquared(p)>9)for(const l of lamps)l.k=0;was.copy(p);const hc=p.y-y,A=[];/* where the surface is opened round somebody under it, nothing lies on it */const open=smooth(-.6,1.2,F-1.2-U.uPl.value.y+.6)*U.uCut.value;st.visible=pm.visible=rg.visible=hm.visible=U.uWK.value>0&&hc>.3&&open<.6;if(!hulls())hm.visible=false;if(!st.visible)return;
-    {const Q=[];for(const o of posts){const dx=o.x-p.x,dz=o.z-p.z,L=Math.hypot(dx,dz);if(L<55&&dx*dir.x+dz*dir.z>-3)Q.push([L,o])}Q.sort((a,b)=>a[0]-b[0]);for(let i=0;i<NP;i++){const o=Q[i]&&Q[i][1];PA.array[i*4+3]=o?o.h*Math.min(1,(NP-i)/6):0;if(o){PA.array[i*4]=o.x;PA.array[i*4+1]=o.r;PA.array[i*4+2]=o.z}}PA.needsUpdate=true}
-    for(const l of lamps){const dx=l.x-p.x,dz=l.z-p.z,L=Math.hypot(dx,dz),H=l.y-y,t=hc/(hc+H);l.s=0;if(L>150||L<.5)continue;if((dx*dir.x+dz*dir.z)*t<-3)continue;l.mx=p.x+dx*t;l.mz=p.z+dz*t;l.s=l.b/(6+L*t+L*.25);A.push(l)}
-    A.sort((a,b)=>b.s-a.s);const n=Math.min(NS,A.length);const ask=A.slice(0,n).filter(l=>!l.k);for(let q=0;q<3&&n;q++)ask.push(A[turn++%n]);for(const l of ask){let v=1;const X=l.x-l.mx,Yy=l.y-y,Z=l.z-l.mz,r=Math.hypot(X,Yy,Z),e=Math.min(60,r/.5|0);for(let i=1;i<e-2;i++){const u=i/e;if(u*r<.7)continue;if(G.solid(l.mx+X*u,y+Yy*u,l.mz+Z*u)){v=0;break}}l.see=v;l.k=1}
+    let count=0;
+    for(let i=0;i<posts.length;i++){
+      const o=posts[i],dx=o.x-p.x,dz=o.z-p.z;
+      if(Math.abs(dx)>=55||Math.abs(dz)>=55||dx*dir.x+dz*dir.z<=-3)continue;
+      const d=Math.hypot(dx,dz);if(d>=55||count===NP&&d>=dist[NP-1])continue;
+      let j=Math.min(count,NP-1);
+      while(j&&d<dist[j-1]){dist[j]=dist[j-1];Q[j]=Q[j-1];j--}
+      dist[j]=d;Q[j]=i;if(count<NP)count++
+    }
+    for(let i=0;i<NP;i++){const o=i<count?posts[Q[i]]:null;PA.array[i*4+3]=o?o.h*Math.min(1,(NP-i)/6):0;if(o){PA.array[i*4]=o.x;PA.array[i*4+1]=o.r;PA.array[i*4+2]=o.z}}
+    PA.needsUpdate=true;pg.instanceCount=count;pm.visible=rg.visible=count>0;
+    const afloat=G.floatLights,total=lamps.length+(afloat?.length||0);
+    for(let i=0;i<total;i++){const l=i<lamps.length?lamps[i]:afloat[i-lamps.length],dx=l.x-p.x,dz=l.z-p.z,L=Math.hypot(dx,dz),H=l.y-y,t=hc/(hc+H);l.s=0;if(L>150||L<.5)continue;if((dx*dir.x+dz*dir.z)*t<-3)continue;l.mx=p.x+dx*t;l.mz=p.z+dz*t;l.s=l.b/(6+L*t+L*.25);A.push(l)}
+    const n=Math.min(NS,A.length);
+    for(let i=1;i<A.length;i++){
+      const l=A[i];if(i>=NS&&l.s<=A[NS-1].s)continue;
+      let j=Math.min(i,NS-1);
+      while(j&&l.s>A[j-1].s){A[j]=A[j-1];j--}
+      A[j]=l
+    }
+    let tests=0;
+    for(let i=0;i<n;i++)if(!A[i].k)ask[tests++]=i;
+    for(let i=0;i<3&&n;i++)ask[tests++]=turn++%n;
+    for(let j=0;j<tests;j++){const l=A[ask[j]];let v=1;const X=l.x-l.mx,Yy=l.y-y,Z=l.z-l.mz,r=Math.hypot(X,Yy,Z),e=Math.min(60,r/.5|0);for(let i=1;i<e-2;i++){const u=i/e;if(u*r<.7)continue;if(G.solid(l.mx+X*u,y+Yy*u,l.mz+Z*u)){v=0;break}}l.see=v;l.k=1}
     for(let i=0;i<NS;i++){const l=i<n?A[i]:null;if(!l){C.array[i*4+3]=0;continue}const w=l.see*(n<NS?1:smooth(0,.25,1-i/NS));l.w+=(w-l.w)*(l.k===1?1:.12);l.k=2;L.array[i*4]=l.x;L.array[i*4+1]=l.y;L.array[i*4+2]=l.z;for(let c=0;c<3;c++)C.array[i*4+c]=l.c[c]*Math.min(1,1.25/l.b);C.array[i*4+3]=l.w*(1-smooth(.05,.55,open))}
-    L.needsUpdate=C.needsUpdate=true};
+    // Both shaders already put empty instances off-screen. Keep the rank, including gaps.
+    let last=n;while(last&&C.array[last*4-1]===0)last--;
+    g.instanceCount=last;st.visible=last>0;L.needsUpdate=C.needsUpdate=true};
 };
 }

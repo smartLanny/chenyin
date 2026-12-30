@@ -22,7 +22,12 @@ function ways(){
     // a shape that takes long to work out
     body(k,pal,seed){B.push([k,pal,seed])},
     // an effect that is there but hidden. its settings are shared, the material is a copy that stays
-    show(o){o.traverse(q=>{const m=q.material;if(!m||!(q.isMesh||q.isPoints))return;const k=looks(m);if(had.has(k))return;had.add(k);const u=m.uniforms;if(u)m.uniforms={};const c=m.clone();if(u)m.uniforms=c.uniforms=u;const a=add(q.geometry,c,q.customDepthMaterial,q.castShadow);if(q.isPoints){a.isMesh=false;a.isPoints=true}})}};
+    show(o){o.traverse(q=>{const m=q.material;if(!m||!(q.isMesh||q.isPoints))return;const k=looks(m);if(had.has(k))return;had.add(k);const u=m.uniforms;if(u)m.uniforms={};const c=m.clone();if(u)m.uniforms=c.uniforms=u;
+      // No posts or hulls in the title scene? A zero-instance draw is skipped
+      // by the renderer. Prime one copy without touching the live draw count.
+      let g=q.geometry;
+      if(g.isInstancedBufferGeometry&&g.instanceCount===0){g=g.clone();g.instanceCount=1}
+      const a=add(g,c,q.customDepthMaterial,q.castShadow);if(q.isPoints){a.isMesh=false;a.isPoints=true}})}};
   for(const n of G.NBS)if(n<74){const s=w.skin(n);add(D,G.ghostMat(s.own),null,false)}
   add(D,G.worldMat());add(D,G.fadeMat());w.cloth(G.clothMat());w.cloth(G.capeMat||(G.capeMat=G.wornMat()));{const t=new G.Trail();add(D,t.m.material,null,false)}
   G.emit('warm',w);
