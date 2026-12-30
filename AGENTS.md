@@ -175,6 +175,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 飞散的纸钱 | `paperwind`、`aa` 和 `ghost` |
 | 问答时中断 | `dialog_interrupt`、`context`，对话第一句和问答都试，另测横竖屏 |
 | 腾空中的遗声 | `air_save`，阵亡走回、刷新、两城退出再继续 |
+| 吹箭与管打 | `piper_silence` 核对阵亡页的死因、遗声和提示 |
 | 三角形数量 | `perf` |
 
 `fb` 是电脑模拟的玩家打头目：`node test/fb.js <头目> <角色> <水平 0 到 1> <等级> <场数>`。头目代号：`hounds` 二郎，`mu` 穆，`heng` 衡，`shades` 五影，`xiao` 骁，`feng` 皋，`robe` 百衣，`bell` 抱钟人，`bandit` 掘冢客·伍。悬关的五丁·末用 `node test/xuan_boss.js ding xun .7 9 3`，悬棺匠·楔把 `ding` 换成 `xie`。同一套设定每次的胜负会有出入，看几场的平均。
