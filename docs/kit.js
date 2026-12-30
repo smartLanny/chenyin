@@ -6,13 +6,15 @@ const T=THREE,CH=24;
 class Faces{
   constructor(){this.a=new Uint16Array(384);this.length=0}
   push(){const end=this.length+arguments.length;let a=this.a;
-    if(end>a.length){this.a=new a.constructor(Math.max(end,a.length*2));this.a.set(a);a=this.a}
+    if(end>a.length){this.a=new a.constructor(Math.max(end,Buf.cityCapacity(a.length)));this.a.set(a);a=this.a}
     for(let i=0;i<arguments.length;i++){const v=arguments[i];if(v>65535&&a.BYTES_PER_ELEMENT===2)this.a=a=new Uint32Array(a);a[this.length++]=v}
     return end}
   view(){return this.a.subarray(0,this.length)}
   [Symbol.iterator](){return this.view()[Symbol.iterator]()}}
 class Buf{constructor(cap=4096){this.n=0;this.cap=cap;this.p=new Float32Array(this.cap*3);this.nr=new Int8Array(this.cap*4);this.c=new Uint8Array(this.cap*4);this.l=new Uint8Array(this.cap*4);this.ix=[]}
-  grow(){this.cap*=2;for(const[k,C,m]of[['p',Float32Array,3],['nr',Int8Array,4],['c',Uint8Array,4],['l',Uint8Array,4]]){const a=new C(this.cap*m);a.set(this[k]);this[k]=a}}
+  // Large city chunks leave less spare space before the worker packs the city.
+  static cityCapacity(n){return n<16384?n*2:Math.ceil(n*4/3)}
+  grow(){this.cap=this.ix instanceof Faces?Buf.cityCapacity(this.cap):this.cap*2;for(const[k,C,m]of[['p',Float32Array,3],['nr',Int8Array,4],['c',Uint8Array,4],['l',Uint8Array,4]]){const a=new C(this.cap*m);a.set(this[k]);this[k]=a}}
   v(x,y,z,nx,ny,nz,r,g,b,m,s){if(this.n>=this.cap)this.grow();const i=this.n++;this.p[i*3]=x;this.p[i*3+1]=y;this.p[i*3+2]=z;this.nr[i*4]=nx*127;this.nr[i*4+1]=ny*127;this.nr[i*4+2]=nz*127;this.nr[i*4+3]=127;
     this.c[i*4]=clamp(r)*255;this.c[i*4+1]=clamp(g)*255;this.c[i*4+2]=clamp(b)*255;this.c[i*4+3]=m*16+4;this.l[i*4+3]=clamp(s)*255;return i}
   geo(){const g=new T.BufferGeometry(),n=this.n;const attr=(a,s,norm=false)=>new T.BufferAttribute(this.packed?a:a.slice(0,n*s),s,norm);

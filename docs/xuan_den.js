@@ -40,12 +40,18 @@ const skin=(x0,x1,y0,y1,z0,z1,s,fn)=>{const nx=Math.round((x1-x0)/s)+1,ny=Math.r
 D.crust=()=>skin(-15,15,0,17.6,-20.5,20.5,1.02,(x,y,z)=>air(x,y,z,1)-1.5);
 // ------------------------------------------------------------------ taking the wall of the pier open
 const punch=k=>{const x0=H.x-H.hw,x1=H.x+H.hw,y0=H.y,y1=H.y+H.h,U=[99,-99,99,-99];let col=null;
-  for(const b of k.ch.values()){const a=b.ix.a;if(!a)continue;const p=b.p;let n=0;for(let i=0;i<b.ix.length;i+=3){const v=[a[i],a[i+1],a[i+2]],X=v.map(e=>p[e*3]),Y=v.map(e=>p[e*3+1]),Z=v.map(e=>p[e*3+2]);
-      let out=false;
-      if(Z.every(z=>Math.abs(z-21)<.03)&&b.nr[v[0]*4+2]>120&&Math.max(...X)>x0-.35&&Math.min(...X)<x1+.35&&Math.max(...Y)>y0-.05&&Math.min(...Y)<y1+.3&&Math.max(...Y)-Math.min(...Y)>.9){out=true;col=[0,1,2].map(e=>b.c[v[0]*4+e]/255);U[0]=Math.min(U[0],...X);U[1]=Math.max(U[1],...X);U[2]=Math.min(U[2],...Y);U[3]=Math.max(U[3],...Y)}
-      // the strut of the frame that ran across behind it. whoever dug here sawed it off
-      else if(Z.every(z=>z>20.39&&z<20.57)&&Y.every(y=>y>5&&y<10.7)&&X.every(x=>Math.abs(x)<2.6)&&Math.max(...Y)-Math.min(...Y)>3)out=true;
-      if(out)continue;a[n]=v[0];a[n+1]=v[1];a[n+2]=v[2];n+=3}b.ix.length=n}
+  // Both cuts require all three vertices in one strip. Test the first before gathering the triangle.
+  const face=z=>Math.abs(z-21)<.03,strut=z=>z>20.39&&z<20.57;
+  for(const b of k.ch.values()){const a=b.ix.a;if(!a)continue;const p=b.p;let n=0;for(let i=0;i<b.ix.length;i+=3){const z=p[a[i]*3+2];
+      if(face(z)||strut(z)){
+        const v=[a[i],a[i+1],a[i+2]],X=v.map(e=>p[e*3]),Y=v.map(e=>p[e*3+1]),Z=v.map(e=>p[e*3+2]);
+        let out=false;
+        if(Z.every(face)&&b.nr[v[0]*4+2]>120&&Math.max(...X)>x0-.35&&Math.min(...X)<x1+.35&&Math.max(...Y)>y0-.05&&Math.min(...Y)<y1+.3&&Math.max(...Y)-Math.min(...Y)>.9){out=true;col=[0,1,2].map(e=>b.c[v[0]*4+e]/255);U[0]=Math.min(U[0],...X);U[1]=Math.max(U[1],...X);U[2]=Math.min(U[2],...Y);U[3]=Math.max(U[3],...Y)}
+        // the strut of the frame that ran across behind it. whoever dug here sawed it off
+        else if(Z.every(strut)&&Y.every(y=>y>5&&y<10.7)&&X.every(x=>Math.abs(x)<2.6)&&Math.max(...Y)-Math.min(...Y)>3)out=true;
+        if(out)continue
+      }
+      if(n!==i){a[n]=a[i];a[n+1]=a[i+1];a[n+2]=a[i+2]}n+=3}b.ix.length=n}
   if(!col)return;const q=RNG(2107),ch=.27,n=Math.ceil((U[3]-U[2])/ch-.01),F=(a,b,y,h)=>{if(b-a>.02)k.quad([a,y,21],[b,y,21],[b,y+h,21],[a,y+h,21],col,1)};
   // every course is laid again up to the ragged edge, and the last brick of it has a side
   const brick=(a,b,y,h)=>{const d=q()*.05;k.box((a+b)/2,y,20.72+d/2,b-a,h,.56+d,col,1,{vox:false,j:.12,sub:4})};
@@ -61,9 +67,10 @@ const apart=k=>{const Ix=k.ch.values().next().value.ix.constructor,own=new G.Buf
   for(const b of k.ch.values()){const a=b.ix.a;if(!a||b.two||b.layered)continue;const p=b.p,to=new Map();let n=0;
     const near=(x,y,z)=>z<19.5&&z>-20&&Math.abs(x)<15&&y>1&&y<17&&air(x,y,z,1)<1.4;
     const put=e=>{let i=to.get(e);if(i==null){to.set(e,i=own.v(p[e*3],p[e*3+1],p[e*3+2],0,1,0,0,0,0,0,0));for(let c=0;c<4;c++){own.nr[i*4+c]=b.nr[e*4+c];own.c[i*4+c]=b.c[e*4+c];own.l[i*4+c]=b.l[e*4+c]}}return i};
-    for(let i=0;i<b.ix.length;i+=3){const v=[a[i],a[i+1],a[i+2]],m=[0,1,2].map(c=>(p[v[0]*3+c]+p[v[1]*3+c]+p[v[2]*3+c])/3);
-      if(near(...m)||v.some(e=>near(p[e*3],p[e*3+1],p[e*3+2]))){own.ix.push(...v.map(put));continue}
-      a[n]=v[0];a[n+1]=v[1];a[n+2]=v[2];n+=3}b.ix.length=n}
+    const inside=i=>near(p[i],p[i+1],p[i+2]);
+    for(let i=0;i<b.ix.length;i+=3){const u=a[i],v=a[i+1],w=a[i+2],j=u*3,l=v*3,m=w*3;
+      if(near((p[j]+p[l]+p[m])/3,(p[j+1]+p[l+1]+p[m+1])/3,(p[j+2]+p[l+2]+p[m+2])/3)||inside(j)||inside(l)||inside(m)){own.ix.push(put(u),put(v),put(w));continue}
+      if(n!==i){a[n]=u;a[n+1]=v;a[n+2]=w}n+=3}b.ix.length=n}
   k.ch.set(8e6+2,own)};
 function den(k){const r0=k.rnd;k.rnd=RNG(5411);const q=RNG(977),o={vox:false};punch(k);apart(k);
   // the grid the lens asks, and the finer one the light is worked out in: hollow inside, a shell of stone round it
