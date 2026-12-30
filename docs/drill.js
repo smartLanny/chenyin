@@ -124,7 +124,7 @@ class Drill {
     open(`<div class="pg box see drills"><div class="wrap duo"><div><h2>${G.FIGHTERS[this.id].n} · 试招</h2><p>${this.nine?.help?'只练上轮没接准的招。这一轮每招都报时机。':this.nine?'接准才算。前三招报时机，最后三招只看兵器。':'用上路时的招式对练。双方都会回气，不会丢掉遗声。'}</p>
       <div class="two drillsteps">${NAMES.slice(0,4).map((s,i)=>`<button class="btn" data-step="${i}">${this.done[i]?"已练":i+1}　${s}</button>`).join('')}
       <button class="btn" data-step="4">只练出招</button><button class="btn" data-step="5">让他还手</button></div></div>
-      <div class="acts"><button class="btn m" data-c>继续</button>${this.lesson?'<button class="btn" data-restart>重练 · '+this.lesson.name+'</button>':''}<button class="btn" data-nine>${this.nine?'重新接九招':'接九招 · 看光化解'}</button><div class="two"><button class="btn" data-v>挑一招练</button><button class="btn" data-s>设置</button></div><button class="btn" data-q>回去选人</button></div></div></div>`);
+      <div class="acts"><button class="btn m" data-c>继续</button>${this.lesson?'<button class="btn" data-restart>重练 · '+this.lesson.name+'</button>':''}<button class="btn" data-nine>${this.nine?'重新接九招':'接九招 · 看光化解'}</button><div class="two"><button class="btn" data-v>挑一招练</button><button class="btn" data-s>设置</button></div><div class="two"><button class="btn" data-photo>留影</button><button class="btn" data-q>回去选人</button></div></div></div></div>`);
     on('[data-step]',b=>{const n=+b.dataset.step;this.spar=n===5;this.start(Math.min(4,n))});
     on('[data-nine]',()=>this.nineBlows());on('[data-restart]',()=>this.practice(this.lesson.i));on('[data-v]',()=>this.book(back));on('[data-s]',()=>ui.settings(back));on('[data-c]',ui.close);on('[data-q]',()=>ui.select(this.id))
   }

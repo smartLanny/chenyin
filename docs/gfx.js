@@ -636,7 +636,7 @@ G.initGfx=function(canvas){
   // lines, bloom and grade, at the size the scene is drawn
   const fin=G.fin=pm(`varying vec2 v;uniform sampler2D t,b;uniform vec2 px;uniform float desat,asp,ab,ln;uniform vec3 tintS,tintH;
   vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-  void main(){vec2 c=v-.5;vec4 mid=texture2D(t,v);vec3 col;if(ab>0.){vec2 o=c*dot(c,c)*ab;col=vec3(mid.r,texture2D(t,v-o).g,texture2D(t,v-o*2.).b);}else col=mid.rgb;
+  void main(){vec2 c=v-.5;vec4 mid=texture2D(t,v);vec3 col;if(ab>.0001){vec2 o=c*dot(c,c)*ab;col=vec3(mid.r,texture2D(t,v-o).g,texture2D(t,v-o*2.).b);}else col=mid.rgb;
   
   // contour: a step in the code the surfaces left in alpha. Ink where it is lit, gold leaf where it is dark
   if(ln>0.){ vec2 x=vec2(px.x,0.),y=vec2(0.,px.y); vec4 w=vec4(texture2D(t,v-x).a,texture2D(t,v+x).a,texture2D(t,v-y).a,texture2D(t,v+y).a); float a1=abs(w.x-w.y),b1=abs(w.z-w.w); vec4 p=texture2D(t,v-x*2.),q=texture2D(t,v+x*2.),r=texture2D(t,v-y*2.),s=texture2D(t,v+y*2.); float a2=abs(p.a-q.a),b2=abs(r.a-s.a);
@@ -653,7 +653,7 @@ G.initGfx=function(canvas){
   col=pow(max(col,0.),vec3(1./2.2)); col=mix(col,col*col*(3.-2.*col),.32);
   /* a wall that has been made see-through is marked: two things lie in that spot, each going its own way */ gl_FragColor=vec4(col,step(.97,mid.a));}`,fu);
   // last step, at the size of the canvas: a little sharpening held back where it would ring, the flash of a blow, grain, fades
-  const out=pm(`varying vec2 v;uniform sampler2D i;uniform vec2 ip;uniform float uT,hurt,fade,sh,stride;uniform vec3 fadeC;void main(){vec4 c0=texture2D(i,v);vec3 col=c0.rgb;
+  const display=(lens="",values=fu)=>pm(`varying vec2 v;uniform sampler2D i;uniform vec2 ip;uniform float uT,hurt,fade,sh,stride;uniform vec3 fadeC;${lens}void main(){vec4 c0=texture2D(i,v);vec3 col=c0.rgb;
   if(sh>0.){float fr=mod(floor(c0.a*3.+.5),2.); /* a spot with no past yet is not worth sharpening */vec3 a=texture2D(i,v-vec2(ip.x,0.)).rgb,b=texture2D(i,v+vec2(ip.x,0.)).rgb,c=texture2D(i,v-vec2(0.,ip.y)).rgb,d=texture2D(i,v+vec2(0.,ip.y)).rgb;float lo=min(col.g,min(min(a.g,b.g),min(c.g,d.g))),hi=max(col.g,max(max(a.g,b.g),max(c.g,d.g)));float w=-sqrt(clamp(min(lo,1.-hi)/max(hi,1e-3),0.,1.))*sh*.2*(1.-fr);
     // Filter along moving edges. Keep the sharpener from amplifying isolated peaks.
     if(c0.a>.5){
@@ -677,8 +677,10 @@ G.initGfx=function(canvas){
       w*=(1.-glint)*(1.-.5*smoothstep(.45,1.1,(4.*col.g-a.g-b.g-c.g-d.g)/(l+.005)));
     }
     col=clamp((col+(a+b+c+d)*w)/(1.+4.*w),0.,1.);}
+  ${lens?'col=background(col);':''}
   float l=dot(col,vec3(.299,.587,.114));col=mix(col,vec3(.42,.06,.05)*(.4+l),hurt*smoothstep(.28,.8,length(v-.5)*1.25));uvec2 k=uvec2(gl_FragCoord.xy)+uint(fract(uT)*61.)*uvec2(971u,383u);k=k*1664525u+1013904223u;k.x+=k.y*1664525u;k.y+=k.x*1664525u;k^=k>>16u;k.x+=k.y*1664525u;float g=float((k.x>>16u)&65535u)/65535.;col+=(g-.5)*.026;
-  gl_FragColor=vec4(mix(col,fadeC,fade),1.);}`,fu);
+  gl_FragColor=vec4(mix(col,fadeC,fade),1.);}`,values);
+  const out=display();
   const pass=(m,to)=>{q.material=m;r.setRenderTarget(to);r.render(qs,qc)};
   if(G.initTaa)G.initTaa(r,rt,pass,pm,complete);const taa=G.taa;
   // Shade the small patch between a boot and the surface we actually saw, after
@@ -785,8 +787,13 @@ G.initGfx=function(canvas){
     let src=rt.main;rt.b.forEach((x,i)=>{down.uniforms.t.value=src.texture;down.uniforms.px.value.set(1/src.width,1/src.height);down.uniforms.th.value=i?0:.95;pass(down,x);src=x});
     r.autoClear=false;for(let i=4;i>0;i--){up.uniforms.t.value=rt.b[i].texture;up.uniforms.px.value.set(1/rt.b[i].width,1/rt.b[i].height);up.uniforms.k.value=.8;pass(up,rt.b[i-1])}r.autoClear=true;
     fin.uniforms.t.value=rt.main.texture;fin.uniforms.px.value.set(Math.max(1,H0()/1500)/rt.main.width,Math.max(1,H0()/1500)/rt.main.height);fin.uniforms.b.value=rt.b[0].texture;pass(fin,rt.ink);contact();const pic=taa.go();fu.i.value=pic;fu.ip.value.set(1/pic.image.width,1/pic.image.height);fu.sh.value=taa.on?taa.sharp:0;
-    fu.stride.value=G.mode==='game'&&G.P?.state==='free'&&!G.talking&&!G.cine()?smooth(.5,3,G.P.mvd||0):0;
-    pass(out,null);r.shadowMap.autoUpdate=au;
+    const lens=G.photo?.lens;
+    fu.stride.value=G.mode==='game'&&G.P?.state==='free'&&!G.talking&&!G.photo&&!G.cine()?smooth(.5,3,G.P.mvd||0):0;
+    if(lens&&taa.on&&rt.main.depthTexture){
+      if(!lens.material)lens.material=display(lens.shader,{...fu,filmDepth:{value:null},jitter:taa.u.jit,plane:{value:lens.plane}});
+      lens.material.uniforms.filmDepth.value=rt.main.depthTexture;pass(lens.material,null)
+    }else pass(out,null);
+    r.shadowMap.autoUpdate=au;
   };
 };
 }
