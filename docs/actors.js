@@ -194,7 +194,7 @@ class Actor{
     if(S==='ward'&&this.t<(this.tier>0?.54:.43)*Math.min(EY,1.25)&&by&&!gr){this.give();if(gv<2){if(!o.proj&&by.def.quad&&!by.boss)by.opened(this);else if(by.duel)by.recoil(34);if(!o.proj)by.pry(this)}this.orb=Math.min(3,this.orb+1);this.cnt=1.3;this.state='free';this.inv=.3;this.res=Math.min(100,this.res+22*this.b.res);this.stam=Math.min(this.stM,this.stam+20);if(this.tier>1)this.hp=Math.min(this.hpM,this.hp+this.hpM*.07);G.swallowFx(this,this.x-dx*.7,this.y+1.25,this.z-dz*.7);G.sfx&&G.sfx.swallow(this);G.slow(.22,.18);G.shake(.2);G.vib(24);if(this.isP)G.ui.word('吞下');return 5}
     // slipping through the blow itself, not merely away from it
     if(S==='blink'&&this.t<.17*EY&&by&&!gr&&!o.shock&&!o.proj&&!this.bpf&&gv<2){this.bpf=1;this.turned(by,dx,dz,o,18);this.bkT=1.4;if(this.isP)G.ui.word('看破');return 3}
-    if(this.inv>0||S==='leap'&&!o.air){if(S==='evade'&&this.t<.24*EY&&!this.perf&&by&&!o.quiet){this.perf=true;this.give();this.res=Math.min(100,this.res+16*this.b.res);this.stam=Math.min(this.stM,this.stam+16);if(this.isP){G.slow(.45,.22);G.ui.word('险避')}G.ringFx(this.x,this.y,this.z,.3,2.4,.4,[.5,1.4,1.7],.35);G.sfx&&G.sfx.perfect(this)}return 2}
+    if(this.inv>0||S==='leap'&&!o.air){if(S==='evade'&&this.t<.24*EY&&!this.perf&&by&&!o.quiet){this.perf=true;this.give();this.res=Math.min(100,this.res+16*this.b.res);this.stam=Math.min(this.stM,this.stam+16);if(this.isP){G.slow(.45,.22);G.ui.word('险避');G.run?.rush?.study?.slip();G.run?.recording?.mark('dodge',o.source||by.lm)}G.ringFx(this.x,this.y,this.z,.3,2.4,.4,[.5,1.4,1.7],.35);G.sfx&&G.sfx.perfect(this)}return 2}
     if(gr){this.caught(by);return 1}
     // sheathed and still: whoever strikes first is answered before the blow arrives
     if(S==='stance'&&by&&!o.shock&&!o.exec){this.ai.counter(by);return 2}
@@ -218,7 +218,7 @@ class Actor{
     if(by&&!by.mon){by.res=Math.min(100,by.res+(o.shock?2.2:4.4)*by.b.res*(p>30?1.5:1));by.dealt+=d;if(by.isP)G.run&&G.run.onHit(by,this,d,o)}
     if(this.hp<=0&&this.rev>0&&this.isP){this.rev=0;if(G.run.rush)G.run.rush.m.lamp=2;this.hp=this.hpM*.35;this.inv=1.6;this.state='free';this.mv=null;G.ui.word('灯没灭',1);G.ringFx(this.x,this.y,this.z,.4,6,1,[2,1.4,.5],1.2);G.light(this.x,this.y+1.4,this.z,[2.4,1.6,.6],14,.8,2.4);G.slow(.2,.7);G.sfx&&G.sfx.bell&&G.sfx.bell(this);return 1}
     // A travelling wave or arrow keeps the name of the move that launched it.
-    if(this.isP&&d>0){this.lastMove=o.source||by?.lm;G.journal.hit(by,this.lastMove,this.hp<=0);}
+    if(this.isP&&d>0){this.lastMove=o.source||by?.lm;G.journal.hit(by,this.lastMove,this.hp<=0);G.run?.rush?.study?.hit(by,this.lastMove);G.run?.recording?.mark('hurt',this.lastMove)}
     if(this.hp<=0){this.die(by,dx,dz);return 1}
     if(this.isP){ // the player's poise is a pool that armour fills
       this.poD=3.2;/* steady from a third of the way into the swing until it has landed, and open again while he gets over it */const armor=this.iron>0?999:S==='atk'?this.ap*(this.t<this.wt*.3?.5:this.tag==='U'||this.t<this.wt+this.mv.ac/this.sp+.05?1:0):S==='charge'?G.apOf(this.id,'G'):0;const eat=Math.max(0,p-armor);this.poC-=eat;
@@ -347,7 +347,10 @@ class Actor{
   land(o,d,p,dx,dz,m,q={}){let k=this.b.dmg*(this.dK||1)*(this.isP&&G.run&&G.run.curseK?G.run.curseK(o,q):1);if(this.b.low&&this.hp<this.hpM*.4)k*=1+this.b.low;if(this.b.full&&this.hp>=this.hpM-.5)k*=1+this.b.full;if(this.b.ram&&this.tag==='H2'&&!q.echo)k*=1+this.b.ram;if(this.b.tl){if(G.time-(this.tlT??-9)>3)this.tlN=0;k*=1+this.b.tl*Math.min(5,this.tlN||0)}let cr=0;if(!this.mon&&!q.shock&&!q.proj&&o.state!=='broken'&&Math.abs(angDiff(o.yaw,Math.atan2(dx,dz)))<.95){cr=this.bkT>0?2:1;k*=1+(this.b.xd||0)*.5;k*=cr===2?2.2:1.2;p*=1.3;if(cr===2){this.bkT=0;if(this.tier>1)this.res=Math.min(100,this.res+14*this.b.res)}}
     if(m&&m.drag&&!o.boss&&o.id!=='drum'&&!o.dead){const v=Math.max(0,hyp(o.x-this.x,o.z-this.z)-1.6)*m.drag;setTimeout0(()=>{o.kx=-dx*v;o.kz=-dz*v})}
     const K=m&&!q.proj&&!q.shock?DIRK[m.k]:null,ca=Math.cos(this.aim),sa=Math.sin(this.aim),dir=K?[K[0]*ca+K[1]*dx,K[2],-K[0]*sa+K[1]*dz]:[dx,q.shock?.5:0,dz];
-    const r=o.hurt(d*k,p*this.b.pK,this,dx,dz,{...q,dir,...(m&&(m.trip||m.lift)?{kd:m.lift?2:1}:{}),...(m&&m.grab?{grab:1}:{})});
+    const film=o.isP&&G.run?.recording,response=film&&film.action(),stance=o.state,age=o.t;
+    const r=o.hurt(d*k,p*this.b.pK,this,dx,dz,{...q,source:q.source||m,dir,...(m&&(m.trip||m.lift)?{kd:m.lift?2:1}:{}),...(m&&m.grab?{grab:1}:{})});
+    if(film&&r)G.run?.rush?.study?.single?.contact(r,stance,response,age,q);
+    if(film&&r>=3)film.mark(r===4?o.state==='broken'?'break':'guard':'block',q.source||m,response);
     if(r===1&&this.isP&&this.curse==='ember'&&!q.shock&&!q.echo&&!q.quiet&&(q.proj?d>=60:this.tag==='H2')&&this.emN!==this.atkN){this.emN=this.atkN;G.emberAt(o,this)}
     if(r===1&&this.isP&&this.curse==='thread'&&!q.shock&&!q.echo&&!q.quiet&&!o.dead&&(q.proj||this.atkN!==this.tdA)){if(this.tdO!==o||G.time-this.tdT>2.6)this.tdN=0;this.tdO=o;this.tdT=G.time;this.tdA=this.atkN;if(++this.tdN>=3){this.tdN=0;G.tugAt(o,this)}}
     if(r===1&&this.isP&&this.b.tl&&!q.echo){this.tlN=Math.min(5,(this.tlN||0)+1);this.tlT=G.time}

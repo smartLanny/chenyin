@@ -116,6 +116,7 @@ G.trialRoad=(eq,lv,curse)=>({lv:{...lv},souls:0,eq:{...eq},inv:[],got:{},bell:'q
 // The two cities use independent coordinate systems. A legacy drop still belongs to the road it was loaded on.
 G.dropHere=R=>R.drop&&(!R.drop.city||R.drop.city===G.city)?R.drop:null;
 class Run{
+  get recording(){return this.rush?.study?.film||(this.fight?this.reel:null)}
   constructor(id,rush){this.id=id;this.rush=rush||null;const R=this.R=rush?rush.R:G.road(id);if(!R.doors)R.doors={};/* he left on ground that has moved: the summit went back and up, anywhere else he wakes at his bell */if(R.fv!==5){const q=R.at;if(q&&G.wasFloor(q.x,q.z,q.y))R.at=R.boss.bell&&q.z<-64?{...q,y:q.y+14,z:q.z-48}:null;R.fv=5;R.down=[]}
     // what was dropped where there is no road any more lies at the nearest place that can still be walked to
     if(!rush&&R.drop&&!R.drop.city)R.drop.city=G.city;
@@ -208,7 +209,7 @@ class Run{
     for(let i=0;i<30;i++)G.dropNote(v.x+(Math.random()-.5)*3,v.y,v.z+(Math.random()-.5)*3,n,{paid:true});
     if(D.curse&&!this.settled(D.curse))this.remAt={c:D.curse,x:v.x,y:v.y,z:v.z};G.emit('down',this,B.id);this.save()}
   enrage(a){G.ringFx(a.x,a.y,a.z,1,13,1,a.glow,2);G.shakeAt(a,.55);G.sfx&&G.sfx.rage(a);G.ui.toast(a.D?a.D.word:'')}
-  startBoss(id){const B=this.bs[id];if(this.fight||!B||B.a.dead)return;if(!this.rush)(this.R.sb||(this.R.sb={}))[id]=1;this.B=B;this.boss=B.a;this.fight=true;B.a.ai.start?B.a.ai.start():B.a.ai.cd=1.5;G.audio.section('boss');G.sfx&&G.sfx.rage(B.a);G.ui.banner(this.rush&&!this.rush.only?this.rush.label():'',B.D.n||B.a.name,this.rush?B.D.line:this.R.cyc?'第 '+(this.R.cyc+1)+' 轮':B.D.line);B.a.ai.intro?B.a.ai.intro():G.introCam(B.a)}
+  startBoss(id){const B=this.bs[id];if(this.fight||!B||B.a.dead)return;if(!this.rush)(this.R.sb||(this.R.sb={}))[id]=1;this.B=B;this.boss=B.a;this.fight=true;G.trackFight(this,true);B.a.ai.start?B.a.ai.start():B.a.ai.cd=1.5;G.audio.section('boss');G.sfx&&G.sfx.rage(B.a);G.ui.banner(this.rush&&!this.rush.only?this.rush.label():'',B.D.n||B.a.name,this.rush?B.D.line:this.R.cyc?'第 '+(this.R.cyc+1)+' 轮':B.D.line);B.a.ai.intro?B.a.ai.intro():G.introCam(B.a)}
   // a great one who is not fighting yet, or one of his. nobody whittles him down from the doorway
   idleBoss(a){if(!a.boss&&!a.lord)return null;for(const k in this.bs){const B=this.bs[k];if(B.a===a||B.kin.includes(a)||a.lord===B.a)return this.fight&&this.B===B?null:B}return null}
   // struck before it began: with nothing between them he comes, otherwise it slides off and he only looks up

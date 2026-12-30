@@ -782,6 +782,7 @@ G.initGfx=function(canvas){
   }
   const startCull=trimChunks(r);
   G.render=function(){
+    if(G.replay){G.replay.frame(0);return}
     r.info.reset();U.uCam.value.copy(G.cam.position);G.waterTick();
     startCull();shadowTarget();if(!G.cityCulling||!G.fitSkins)sc.traverseVisible(skinBounds);taa.begin(G.cam);r.setRenderTarget(rt.main);r.render(sc,G.cam);releaseMS();taa.end(G.cam);const au=r.shadowMap.autoUpdate;r.shadowMap.autoUpdate=false;
     let src=rt.main;rt.b.forEach((x,i)=>{down.uniforms.t.value=src.texture;down.uniforms.px.value.set(1/src.width,1/src.height);down.uniforms.th.value=i?0:.95;pass(down,x);src=x});
@@ -794,6 +795,11 @@ G.initGfx=function(canvas){
       lens.material.uniforms.filmDepth.value=rt.main.depthTexture;pass(lens.material,null)
     }else pass(out,null);
     r.shadowMap.autoUpdate=au;
+    if(!G.paused){
+      const M=G.run,study=M?.rush?.study;
+      if(study)study.film.record(study);
+      else if(M?.reel&&(M.reel.pending||M.fight&&!G.cine()))M.reel.record()
+    }
   };
 };
 }

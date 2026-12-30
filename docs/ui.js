@@ -23,7 +23,7 @@ ui.item=i=>{E.place.classList.remove('on');E.item.classList.remove('brief');E.it
 let bnV=0,bnT=0,pzN=-1;ui.nail=no=>{const q=E.bossb.querySelector('.pz');q.classList.remove('hit','no');void q.offsetWidth;q.classList.add(no?'no':'hit')};ui.bossHit=d=>{bnV+=d;bnT=1.9;const e=E.bossb.lastElementChild;e.textContent=Math.round(bnV);re(e)};
 let gT=0;ui.gain=()=>{E.score.classList.toggle('p',true);gT=.12};
 const FOG='别往低处走。寂雾淹过胸口就会一直掉血，找台阶往上跑';
-ui.dead=(by,n,m)=>{E.banner.classList.remove('on');E.hint.classList.remove('on');bq=[];bT=0;{const q=E.dead.children;q[1].textContent=by?(m&&m.nm?`${by.name.replace(/的$/,'')}的「${m.nm}」`:'死在'+by.name+'手里'):'寂雾淹没了你';q[2].textContent=by?(m&&m.tp?(G.blowSay?G.blowSay(m):'')+m.tp:''):FOG;q[3].textContent=n===-1?'替死纸人替你烧掉了，遗声一份不少':n?`留下 ${n} 遗声，回去能捡`:'';q[4].textContent=G.run&&G.run.rush?'点一下，看这一夜的结果':'点一下，归钟会把你喊回来'}E.dead.classList.add('on');E.hud.classList.add('under')};ui.alive=()=>{E.dead.classList.remove('on');E.hud.classList.remove('under')};
+ui.dead=(by,n,m)=>{E.banner.classList.remove('on');E.hint.classList.remove('on');bq=[];bT=0;{const q=E.dead.children;q[1].textContent=by?(m&&m.nm?`${by.name.replace(/的$/,'')}的「${m.nm}」`:'死在'+by.name+'手里'):'寂雾淹没了你';q[2].textContent=by?(m&&m.tp?(G.blowSay?G.blowSay(m):'')+m.tp:''):FOG;q[3].textContent=n===-1?'替死纸人替你烧掉了，遗声一份不少':n?`留下 ${n} 遗声，回去能捡`:'';q[4].textContent=G.run&&G.run.rush?'点一下，看这一夜的结果':G.run?.fight&&G.run.reel?.ready?'点一下回归钟，暂停可回看这一战':'点一下，归钟会把你喊回来'}E.dead.classList.add('on');E.hud.classList.add('under')};ui.alive=()=>{E.dead.classList.remove('on');E.hud.classList.remove('under')};
 E.dead.addEventListener('pointerdown',e=>{e.preventDefault();if(G.run&&G.run.deadT>1.5)G.run.deadT=9});
 const lockRing=E.lock.querySelector('circle'),bossFill=E.bossb.querySelector('.f'),bossLag=E.bossb.querySelector('.lag'),bossPo=E.bossb.querySelector('.po'),nails=E.bossb.querySelectorAll('.pz i');
 const tagP=[];const v=V3();const proj=(x,y,z)=>{v.set(x,y,z).project(G.cam);return v};
@@ -226,11 +226,11 @@ G.vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 // ---------- screens
 const S=E.scr;const open=(h,m)=>{
   const held=G.run?.rush&&(sid!==null||cid!==null||fingers.size);
-  G.photo?.dispose();releaseTouch();S.innerHTML=G.words(h,1);S.classList.add('on');S.scrollTop=0;ui.stagePage?.();G.menuCam=!!m;G.menuW=h.includes('shp pk');E.hud.classList.toggle('under',G.mode==='game');S.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{G.audio.start();G.sfx.ui()}));
+  G.replay=null;G.photo?.dispose();releaseTouch();S.innerHTML=G.words(h,1);S.classList.add('on');S.scrollTop=0;ui.stagePage?.();G.menuCam=!!m;G.menuW=h.includes('shp pk');E.hud.classList.toggle('under',G.mode==='game');S.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{G.audio.start();G.sfx.ui()}));
   // Pause already handles Continue. On the results page the same data-c resumes a saved night.
   if(held)for(const b of S.querySelectorAll('.acts button:not([data-c]),.rend [data-c]'))menuTouch(b)
 };
-ui.close=()=>{G.photo?.dispose();if(G.P&&G.P.state==='charge')G.P.state='free';S.classList.remove('on');S.innerHTML='';ui.stagePage?.();G.paused=false;G.menuCam=false;E.hud.classList.remove('under');inp.hold=inp.run=0;inp.sk=inp.pd=false};const on=(q,f)=>S.querySelectorAll(q).forEach(b=>b.addEventListener('click',()=>f(b)));
+ui.close=()=>{G.replay=null;G.photo?.dispose();if(G.P&&G.P.state==='charge')G.P.state='free';S.classList.remove('on');S.innerHTML='';ui.stagePage?.();G.paused=false;G.menuCam=false;E.hud.classList.remove('under');inp.hold=inp.run=0;inp.sk=inp.pd=false};const on=(q,f)=>S.querySelectorAll(q).forEach(b=>b.addEventListener('click',()=>f(b)));
 const keep=f=>{const e=S.querySelector('.in')||S,y=e.scrollTop,y2=S.scrollTop;f();(S.querySelector('.in')||S).scrollTop=y;S.scrollTop=y2};
 const roadLine=R=>`${G.roadLv(R)} 级，${(n=>n?'放倒了 '+n+' 个头目，':'')(G.bossList().filter(D=>R.boss[D.id]&&!D.hide).length)}${'在'+(R.intro===1?'空冢':(G.bells.find(b=>b.id===R.bell)||G.bells[0]).n)}`;
 ui.title=()=>{G.setMode('title');const c=sv.cur&&sv.road[sv.cur]?sv.cur:null;open(`<div class="pg title"><h1>沉音</h1><p class="sub">雾海上的阕城，只剩死人还在应声</p><div class="btns">${c?`<button class="btn m" data-a="go">继续<small>${G.FIGHTERS[c].n}，${roadLine(sv.road[c])}</small></button>`:'<button class="btn m" data-a="sel">开始</button>'}<div class="two">${c?'<button class="btn" data-a="sel">换人</button>':'<button class="btn" data-a="how">玩法</button>'}<button class="btn" data-a="set">设置</button></div><button class="btn" data-a="rush">连战<small>${G.sv.rush&&G.sv.rush.cur?'这一夜还没打完':'头目一个接一个，从入夜到天亮'}</small></button></div><p class="note">${c?'进度存在这台设备的浏览器里':'一个人走的路。会死很多次<br>建议戴耳机，关掉静音键'}</p></div>`);on('[data-a=go]',()=>ui.start(c));on('[data-a=sel]',ui.select);on('[data-a=rush]',ui.rushMenu);on('[data-a=how]',()=>ui.how(ui.title));on('[data-a=set]',()=>ui.settings(ui.title))};
@@ -291,11 +291,14 @@ ui.settings=back=>{open(`<div class="pg box"><div class="wrap"><h2>设置</h2><b
 const tm=s=>{s=Math.round(s);return(s/60|0)+' 分 '+String(s%60).padStart(2,'0')+' 秒'};
 ui.pause=()=>{if(G.mode!=='game'||S.classList.contains('on'))return;if(G.run.rush)return G.run.rush.pause();
   G.paused=true;const M=G.run,R=M.R;
+  const reel=M.reel?.ready?`<button class="btn fieldReplay" data-replay>
+    <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M11 7v14M22 6 12 14l10 8ZM7 10v8M3 13v2"/></svg>
+    ${M.fight?'回看刚才':'回看上一战'}<span>${G.bossName(M.reel.boss)}</span></button>`:'';
   const down=G.bossList().filter(D=>R.boss[D.id]&&!D.hide).map(D=>G.bossName(D.id));
   open(`<div class="pg box see"><div class="wrap duo"><div>
     <h2>暂停</h2><p>${G.FIGHTERS[M.id].n}　${G.roadLv(R)} 级</p>
     <p class="lab">走了 ${tm((R.time||0)+M.time)}，倒下 ${R.deaths} 次，放倒 ${R.kills} 个</p>
-    ${down.length?`<p class="lab">放倒的头目：${down.join('、')}</p>`:''}
+    ${down.length?`<p class="lab">放倒的头目：${down.join('、')}</p>`:''}${reel}
   </div><div class="acts">
     <div class="two"><button class="btn m" data-c>继续</button><button class="btn" data-journal>行记</button></div>
     <div class="two"><button class="btn" data-v>招式</button><button class="btn" data-m>地图</button>
@@ -304,7 +307,7 @@ ui.pause=()=>{if(G.mode!=='game'||S.classList.contains('on'))return;if(G.run.rus
     <p class="lab">下次从这里继续</p>
   </div></div></div>`);
   const back=()=>{S.classList.remove('on');ui.pause()};
-  M.save();
+  M.save();on('[data-replay]',()=>M.reel.page(back));
   on('[data-c]',ui.close);on('[data-journal]',()=>ui.journal(back));
   on('[data-m]',()=>{S.classList.remove('on');ui.map(back)});
   on('[data-v]',()=>ui.moves(M.id,back));on('[data-h]',()=>ui.how(back));on('[data-s]',()=>ui.settings(back));

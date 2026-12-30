@@ -32,7 +32,7 @@ const {start}=require('./n'),assert=require('node:assert/strict');
         await click('data-a=go');await run(2);assert.deepEqual(await stats(),[false,50,1,0,321])
       }
       await hit();assert.deepEqual(await stats(),[true,50,1,1,0],city+' spent');
-      const d=(await read()).drop;assert.equal(d.n,321);
+      const d=(await read()).drop;assert.deepEqual([d.city,d.n],[city,321]);
       await run(5.5);assert.deepEqual((await stats()).slice(0,4),[false,50,0,1],city+' respawn');
       console.log('ok',city,'rest, first blow at 35%, second lethal, drop and respawn')
     }
