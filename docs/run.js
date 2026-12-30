@@ -173,11 +173,19 @@ class Run{
       const at=D&&D.open&&D.back?{x:D.back[0],y:D.back[1],z:D.back[2]}:v.safe||v,dl=this.sheet.doll,n=dl?0:Math.round(R.souls*(1-(this.sheet.keep||0)));if(n>0)R.drop={x:at.x,y:at.y,z:at.z,n};else if(!dl)R.drop=null;R.souls-=n;if(dl)this.burnDoll();R.at=null;R.wake=Math.min(v.res,50);R.down=[];this.save();G.ui.dead(by,dl?-1:n,m);return}
     const B=this.bossOf(v);if(B){this.bossDown(B);return}
     if(v.lord){v.lord.ai.kinDown&&v.lord.ai.kinDown(v);if(G.P.lock===v)G.setLock(v.lord.dead?null:v.lord,1);return}
-    R.kills++;const fi=this.foes.findIndex(f=>f.a===v);if(fi>=0)R.down.push(fi);const drop=()=>{let n=Math.round(v.def.notes*(v.once?2.5:1)*(1+R.cyc*.35));while(n>0){const c=n>12?5:n>4?2:1;G.dropNote(v.x,v.y,v.z,c);n-=c}};
+    R.kills++;const fi=this.foes.findIndex(f=>f.a===v);if(fi>=0)R.down.push(fi);
+    // A foe that never returns must pay before the kill is saved. Keep the original split for rounding.
+    const fixed=!!v.once,total=Math.round(v.def.notes*(fixed?2.5:1)*(1+R.cyc*.35));
+    const drop=pay=>{let n=total;while(n>0){const c=n>12?5:n>4?2:1;if(pay)this.gain(c);else G.dropNote(v.x,v.y,v.z,c,{paid:fixed});n-=c}};
+    if(fixed)drop(true);
     // two who carried together: the one who is left does not take it well
     if(v.pair)for(const f of this.foes)if(f.a&&f.a!==v&&f.a.pair===v.pair&&!f.a.dead)G.after(.45,()=>f.a.ai.grieve&&f.a.ai.grieve(v));
     // after a finishing blow the voices wait until the picture has been seen
-    if(v.ex)G.after(.5,drop);else drop();if(v.once){R.got[v.once]=1;this.save()}if(v.f0&&v.f0.o.it){const it=v.f0.o.it;G.after(v.ex?1.5:1,()=>this.take({k:v.once,it,x:v.x,y:v.y,z:v.z}))}else if((v.id==='bearer'||v.id==='guard')&&!R.inv.includes('doll')&&Math.random()<.06)G.after(v.ex?1.5:1,()=>this.take({it:'doll',x:v.x,y:v.y,z:v.z}));if(G.P.lock===v)G.relock(v)}
+    if(v.ex)G.after(.5,drop);else drop();
+    const it=v.f0?.o.it;
+    if(it)this.take({k:v.once,it},v,v.ex?1.5:1);
+    else{if(v.once){R.got[v.once]=1;this.save()}if((v.id==='bearer'||v.id==='guard')&&!R.inv.includes('doll')&&Math.random()<.06)G.after(v.ex?1.5:1,()=>this.take({it:'doll',x:v.x,y:v.y,z:v.z}))}
+    if(G.P.lock===v)G.relock(v)}
   // the paper man with his name on it goes instead
   burnDoll(){const R=this.R,p=this.p;if(R.more>0)R.more--;else{R.inv=R.inv.filter(i=>i!=='doll');for(const k of['ring','ring2'])if(R.eq[k]==='doll')R.eq[k]=null;this.refit()}G.after(.35,()=>{for(let i=0;i<40;i++)G.spark(p.x+(Math.random()-.5)*.7,p.y+.2+Math.random()*.9,p.z+(Math.random()-.5)*.7,(Math.random()-.5)*.6,.8+Math.random()*1.6,(Math.random()-.5)*.6,.9+Math.random()*.8,.1+Math.random()*.16,i%3?[2.2,1.1,.35]:[.5,.45,.4],i%3?0:1,{dr:.4,a:.8});G.light(p.x,p.y+.8,p.z,[2.2,1.1,.4],7,1.4,1.4)})}
   bossDown(B){const R=this.R,v=B.a,D=B.D;this.fight=false;G.shots.length=G.shocks.length=0;G.slow(.2,1.3);G.setLock(null);G.audio.section('result');G.sfx&&G.sfx.bossDie();for(const k of B.kin)if(!k.dead)k.lieDown&&k.lieDown();this.after=2.4;this.fell=B;if(D.k==='bao'){this.after=0;G.after(1.15,()=>G.endFall(this,B))}
@@ -224,7 +232,15 @@ class Run{
   cross(w){const p=this.p,D=BO[w.b];if(p.state!=='free')return;this.fightAt={x:p.x,y:p.y,z:p.z};const dx=D.c[0]-w.x,dz=D.c[1]-w.z,l=hyp(dx,dz);p.state='leap';p.lp={x0:p.x,y0:p.y,z0:p.z,x1:w.x+dx/l*2.1,y1:D.y,z1:w.z+dz/l*2.1,T:.9};p.t=0;p.walkThru=1;p.yaw=Math.atan2(dx,dz);G.sfx&&G.sfx.draft(p);this.enter=w.b}
   // over the roofs in a basket
   ride(top){const p=this.p,b=G.basket,A=[b.x0,b.y0,b.z0],Z=[b.x1,b.y1,b.z1],[f,t]=top?[A,Z]:[Z,A];p.state='leap';p.lp={x0:f[0],y0:f[1],z0:f[2],x1:t[0],y1:t[1],z1:t[2],T:9.5,sag:BSAG,ease:1};p.t=0;p.walkThru=1;p.yaw=Math.atan2(t[0]-f[0],t[2]-f[2]);this.riding=1;G.sfx&&G.sfx.gate();G.setLock(null)}
-  take(l){const R=this.R,i=G.ITEMS[l.it];if(l.k)R.got[l.k]=1;G.sfx&&G.sfx.pick();G.burst(l.x,l.y+.6,l.z,14,2,[1.4,1.1,.5],{life:.7,size:.1,up:1.2});if(!i){this.gain(l.n);G.ui.toast('一包没人认的遗声，'+l.n+' 份')}else if(i.doll&&R.inv.includes(l.it)){R.more=(R.more||0)+1;G.ui.item(i)}else if(R.inv.includes(l.it)){const n=45;this.gain(n);G.ui.toast(i.n+'，已经有了，换成 '+n+' 遗声')}else{R.inv.push(l.it);R.fresh=[...(R.fresh||[]),l.it];G.ui.item(i)}this.save()}
+  take(l,from,delay){this.award(l,from,delay);this.save()}
+  // Save the item with the kill. Only the announcement waits for the animation.
+  // Boss drops use award directly because bossDown saves after the down hooks.
+  award(l,from=l,delay=0){const R=this.R,i=G.ITEMS[l.it];if(l.k)R.got[l.k]=1
+    let msg;if(!i){this.gain(l.n);msg='一包没人认的遗声，'+l.n+' 份'}else if(i.doll&&R.inv.includes(l.it))R.more=(R.more||0)+1;
+    else if(R.inv.includes(l.it)){const n=45;this.gain(n);msg=i.n+'，已经有了，换成 '+n+' 遗声'}
+    else{R.inv.push(l.it);R.fresh=[...(R.fresh||[]),l.it]}
+    const show=()=>{if(G.run!==this)return;G.sfx&&G.sfx.pick();G.burst(from.x,from.y+.6,from.z,14,2,[1.4,1.1,.5],{life:.7,size:.1,up:1.2});if(msg)G.ui.toast(msg);else G.ui.item(i)};
+    if(delay)G.after(delay,show);else show()}
   tick(dt){const p=this.p,R=this.R;if(this.boss&&this.boss.state==='broken')this.boss.pz=0;G.dawnTick(dt);G.emit('tick',this,dt);if(this.rush)this.rush.tick(dt);this.time+=dt;if((this.svT=(this.svT??5)-dt)<0&&!p.dead){this.svT=4;this.save()}this.hitT+=dt;if(this.noLock>0)this.noLock-=dt;
     if(!p.dead&&!p.inFog&&p.state!=='leap')p.safe={x:p.x,y:p.y,z:p.z};
     if(!!this.riding!==this.rdC){this.rdC=!!this.riding;document.body.classList.toggle('ride',this.rdC)}
