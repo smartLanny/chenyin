@@ -111,9 +111,16 @@ f.mk=function(s,R){const h=G.hum(s),P=h.o,c=P.c,L=h.L,wy=.925;
   h.strap(1,[[PI*1.5,1.335,.0],[PI+.6,1.337,.0],[PI-.05,1.330,-.002],[2.42,1.300,.0],[2.02,1.245,.004],[1.72,1.175,.005]],.019,{e:.016,c:col,th:.004,n:10,m:2,...FLAT});
   h.strap(1,[[-PI2,1.335,.0],[-.6,1.337,.0],[.05,1.330,-.002],[.72,1.300,.0],[1.12,1.245,.004],[PI2,1.150,.006],[PI2+.42,1.060,.007],[PI2+.66,.960,.008]],.020,{e:.020,c:col,th:.004,n:14,m:2,...FLAT});
   h.wrap(1,[[wy+.030,.010],[wy+.028,.026],[wy+.006,.028],[wy+.004,.024],[wy-.018,.028],[wy-.020,.010]],{seg:20,c:(u,v)=>LIN.map(x=>x*[.7,1,1,.62,.96,.6][Math.round(v*5)]),...FLAT,dy:a=>.005*Math.sin(a*2),bone:[B.hip,B.ch,.3]});
-  // ---- a close cap, and the band that takes the weight. it has slid down over his eyes and he has left it there
+  // ---- close-cropped hair, flattened by the band that has slipped down over his eyes
   {const C0=[0,1.700,.030],yE=a=>{const q=Math.sin(a);return q>0?lerp(1.690,1.7120,q):lerp(1.690,1.610,Math.sqrt(-q))},pol=(a,fi,e)=>{const s=Math.sin(a),c=Math.cos(a),k=Math.pow(Math.pow(Math.abs(s),2.15)+Math.pow(Math.abs(c),2.15),-1/2.15),up=fi>0;return[(C0[0]+c*k*Math.cos(fi)*(.0935+e))*K8,(C0[1]+Math.sin(fi)*((up?.114:.150)+(up?e:0)))*K8,(C0[2]+s*k*Math.cos(fi)*((s>0?.112:.104)+e))*K8]},fy=y=>{const d=y-C0[1];return Math.asin(clamp(d/(d>0?.114:.150),-.95,.95))};
-    h.grid(22,8,(u,v,i,j)=>{const a=u*TAU,w=Math.max(0,(j-1)/7);return pol(a,lerp(fy(yE(a)),PI2,Math.pow(w,.92)),j?.002*Math.sin(a*9)*smooth(1,.5,w):-.016)},{close:true,c:(u,v)=>PNT.map(x=>x*(v<.1?.4:.90+.10*Math.sin(u*TAU*9))),bone:B.hd});
+    const root=a=>yE(a)+.005+.004*Math.sin(a*13+ph)+.003*Math.cos(a*21),hair=PNT.map(x=>x*.79);
+    h.grid(34,9,(u,v,i,j)=>{const a=u*TAU,w=Math.max(0,(j-1)/8);return pol(a,lerp(fy(root(a)),PI2,Math.pow(w,.92)),j?.002*Math.sin(a*9)*smooth(1,.5,w):-.016)},{close:true,mat:M.hair,uv:(u,v)=>[u,v,0],c:(u,v)=>hair.map(x=>x*(v<.1?.44:.96+.11*Math.sin(u*TAU*13))),bone:B.hd});
+    // The little ends over the ears and behind the neck curl under at different heights.
+    for(let i=0;i<43;i++){
+      const j=hash2(i,6),k=hash2(i,10),a=lerp(-PI-.07,.07,(i+.65*(k-.5))/42),g=Math.cos(a),y=root(a),d=.010+.021*j;
+      const P=[pol(a+.09*g,fy(y+.051),-.004),pol(a+.04*g,fy(y+.021),.003),pol(a,fy(y+.002),.004),pol(a-.09*g+.08*(k-.5),fy(y-d),.004)];
+      h.lock(P,t=>(.0044+.0022*k)*(.6+.4*smooth(0,.34,t))*Math.pow(1-t,.68),{c:hair.map(x=>x*(.82+.45*j)),n:5,m:3,d:.23,solid:1,up:[g,0,Math.sin(a)]})
+    }
     h.grid(20,3,(u,v)=>{const a=u*TAU,q=(1-Math.sin(a))/2,y=1.7075+.052*q+lerp(.030,.017,q)*(1-v*2);return pol(a,fy(y),.0085+(v>.1&&v<.9?.004:0)+.006*(1-q)*v)},{close:true,flip:true,c:(u,v)=>LIN.map(x=>x*(v<.1||v>.9?.58:.84)*(.92+.08*Math.sin(u*TAU*7))),...FLAT,bone:B.hd});}
   // ---- the lid: longer than he is, from the calf to over his head
   {const Y0=.300,Y1=1.930,ZB=-.128,cw=y=>lerp(.200,.262,(y-Y0)/(Y1-Y0)),NY=5,LT=.036,ARCH=.050,yy=v=>lerp(Y0,Y1,v),run=(n,k0)=>{const o=[];for(let i=0;i<n;i++){const t=.90+.22*hash2((k0+i)*7+3,2),e=.022/n;o.push([(i+(i?e:0))/n,t],[(i+1-(i<n-1?e:0))/n,t]);if(i<n-1)o.push([(i+1)/n,0])}return o},X=run(5,1),lz=(t,k)=>ZB-(k?LT+ARCH*(1-t*t):0);
