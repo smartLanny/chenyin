@@ -28,7 +28,14 @@ function inspect(){
   // Find the cross-bench of the tied skiff and the floor under it.
   const yaw=1.35,bench=ray(-9.4-Math.cos(yaw),-1,106.6+Math.sin(yaw)).filter(q=>q.mat===76);
   const boat=bench.length===2&&Math.abs(Math.cos(bench[0].angle-bench[1].angle))<.01;
-  return {n,planks,error,boat};
+  // Sample both sides of the yard entrance and walk the path across it.
+  let intrusions=0;
+  for(let x=4.8;x<6;x+=.15)for(let z=90;z<93.5;z+=.2){
+    const floor=ray(x,1.05,z).find(q=>q.mat===196||q.mat===36);
+    if(!floor||floor.mat!==196||Math.abs(floor.h-1)>.001)intrusions++;
+  }
+  const path=Array.from({length:19},(_,i)=>G.ground(4.6+i*.14,92-i*.05,1));
+  return {n,planks,error,boat,intrusions,level:path.every(y=>y===1)};
 }
 function picture([cam,target,fov]){
   const c=G.cam;c.position.set(...cam);c.lookAt(...target);c.fov=fov;c.updateProjectionMatrix();c.updateMatrixWorld();
@@ -47,10 +54,11 @@ function picture([cam,target,fov]){
       fs.writeFileSync(path.join(__dirname,'../tmp/detail-'+name+'.png'),Buffer.from(png.split(',')[1],'base64'));
     };
     if(pic){
+      await cap('yard',[2.5,1,91.3,1.57],[2.5,3.9,92],[5.6,1,92],50);
       await cap('bridge',[-25.8,1,90.2,-1.86],[-23.7,3.7,90.9],[-26.4,1,90.1],48);
       await cap('skiff',[-4,.4,109,Math.PI],[-11.8,1.55,110.35],[-9.4,-1,106.6],46);
       await cap('boat',[-4,.4,109,0],[-3,1.8,116],[-3,-1,114.4],70);
     }
-    assert.equal(q.n,q.planks);assert.ok(q.error<.007);assert.ok(q.boat);
+    assert.equal(q.n,q.planks);assert.ok(q.error<.007);assert.ok(q.boat);assert.equal(q.intrusions,0);assert.ok(q.level);
   }finally{await r.b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
