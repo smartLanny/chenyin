@@ -6,7 +6,7 @@ const {start}=require('./n'),assert=require('node:assert/strict');
   try{
     const after=[];
     for(let n=0;n<6;n++){
-      await ev(()=>G.startRush('xun','robe'));
+      await ev(n=>n%2?G.startRush('xun','robe'):G.startStudy('xun','robe',1),n);
       await ev(()=>{G.P.inv=90});await run(.9);await draw();
       const windup=await ev(()=>{const b=G.run.boss;b.ai.run([4]);return b.wt});
       await run(windup+.03);await draw();

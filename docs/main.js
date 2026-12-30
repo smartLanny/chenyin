@@ -267,11 +267,14 @@ G.frame=function(dt,live=false){
   // A static page needs no more pictures once the camera and the temporal filter have settled.
   // The controller and sound still run. A resize or a quality change requests a fresh picture.
   G.padTick?.(dt);
+  if(G.replay){pauseT=0;G.replay.frame(dt);G.audio.tick();return}
   if(G.photo){pauseT=0;G.photo.frame(dt);G.audio.tick();return}
   if(live&&G.paused&&!G.menuCam&&G.mode==='game'){
     if((pauseT+=dt)>.7){G.audio.tick();return}
   }else pauseT=0;
   let k=1;if(slowT>0){slowT-=dt;k=slowK}
+  // Only the separate practice match can change the clock. Camera, menus and death use real time.
+  if(G.run?.rush?.study&&G.run.fight&&!G.P.dead)k*=G.run.rush.study.speed;
   G.dt=dt*k;if(!G.paused){G.stepSim(dt*k);dynTick(dt*k);U.uT.value+=dt*k}else if(G.menuCam&&G.P){U.uT.value+=dt;G.P.pose(dt);for(const b of G.bells)if(hyp(b.x-G.P.x,b.z-G.P.z)<5)b.bm.visible=b.bn.visible=false}
   if(G.menuCam&&G.P&&G.P.ghost)G.P.ghost.visible=false;
   const playing=G.mode==='game'&&G.P;
