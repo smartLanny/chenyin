@@ -25,6 +25,8 @@ G.initTaa=function(r,rt,pass,pm,complete){
     #ifdef RAG
     uniform sampler2D uN;uniform vec3 uTa;varying vec3 vT;varying float vM;
     float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+    #else
+    uniform sampler2D uN;uniform vec3 uTa;uniform float uDis;varying vec2 vD;
     #endif
     void main(){
     #ifdef RAG
@@ -33,10 +35,13 @@ G.initTaa=function(r,rt,pass,pm,complete){
       float wv=texture(uN,vec2(vT.x*.17+.13,vT.y*.13+.3),uTa.x).g-.5,x=(vT.x+wv*.10)*26.,c0=floor(x),f0=x-c0,id=h1(vec2(c0,5.7));
       if(vT.y>1.-vT.z*(.10+.62*id)-.10*vT.z*abs(f0-.5)) discard;
     }else ${G.ragCut||''}
+    #else
+    // Open parts of the skin show the surface behind, which has its own motion.
+    if(uDis>0.&&texture(uN,vD,uTa.x).r<uDis*1.15-.05)discard;
     #endif
     float z=1./gl_FragCoord.w;if(gl_FragCoord.z>texelFetch(tD,ivec2(gl_FragCoord.xy),0).r+.14*nr/(z*z))discard;gl_FragColor=vec4(o.w>0.?(n.xy/n.w-o.xy/o.w)*.5:vec2(0.),0.,1.);}`;
-  const vmat=NB=>new T.ShaderMaterial({side:T.DoubleSide,defines:{NB},uniforms:{...vu,uB:{value:null},uA:{value:new Float32Array(NB*12)}},vertexShader:`attribute vec3 aB;attribute vec4 aL;uniform vec2 tm;uniform vec4 uB[NB*3],uA[NB*3];uniform mat4 cN,cP;varying vec4 n,o;
-    void main(){int i=int(aB.x+.5)*3,j=int(aB.y+.5)*3;float w=aB.z;vec4 q=vec4(position,1.);vec3 a=mix(vec3(dot(uB[i],q),dot(uB[i+1],q),dot(uB[i+2],q)),vec3(dot(uB[j],q),dot(uB[j+1],q),dot(uB[j+2],q)),w),b=mix(vec3(dot(uA[i],q),dot(uA[i+1],q),dot(uA[i+2],q)),vec3(dot(uA[j],q),dot(uA[j+1],q),dot(uA[j+2],q)),w);
+  const vmat=NB=>new T.ShaderMaterial({side:T.DoubleSide,defines:{NB},uniforms:{...vu,uN:G.U.uN,uTa:G.U.uTa,uDis:{value:0},uB:{value:null},uA:{value:new Float32Array(NB*12)}},vertexShader:`attribute vec3 aB;attribute vec4 aL;uniform vec2 tm;uniform vec4 uB[NB*3],uA[NB*3];uniform mat4 cN,cP;varying vec4 n,o;varying vec2 vD;
+    void main(){vD=position.xy*.6+position.z*.4;int i=int(aB.x+.5)*3,j=int(aB.y+.5)*3;float w=aB.z;vec4 q=vec4(position,1.);vec3 a=mix(vec3(dot(uB[i],q),dot(uB[i+1],q),dot(uB[i+2],q)),vec3(dot(uB[j],q),dot(uB[j+1],q),dot(uB[j+2],q)),w),b=mix(vec3(dot(uA[i],q),dot(uA[i+1],q),dot(uA[i+2],q)),vec3(dot(uA[j],q),dot(uA[j+1],q),dot(uA[j+2],q)),w);
     if(aL.a>0.){a.xz+=vec2(sin(tm.x*2.1+a.y*3.),cos(tm.x*1.7+a.y*2.))*aL.a*.07;b.xz+=vec2(sin(tm.y*2.1+b.y*3.),cos(tm.y*1.7+b.y*2.))*aL.a*.07;}
     n=cN*vec4(a,1.);o=cP*vec4(b,1.);gl_Position=projectionMatrix*viewMatrix*vec4(a,1.);}`,
     fragmentShader:mats0});
@@ -142,7 +147,7 @@ G.initTaa=function(r,rt,pass,pm,complete){
     // Keep the cut pose for the next frame without drawing any old motion.
     u.hV.value=0;for(const m of slot)m.visible=false;for(const m of cl)m.visible=false;if(rt.vel)for(const[d,a]of L){if(d>16)break;let all=false;for(const h of[a,a.ho]){const B=h&&h.own&&h.own.uB,g=h&&h.mesh.geometry;if(!B||!h.mesh.isMesh||!h.mesh.visible||!g.attributes.aB)continue;const N=B.value.length;if(N*2+20>=maxU)continue;let P=prev.get(h);if(!P||P.m.length!==N*4)prev.set(h,P={m:new Float32Array(N*4),f:-1});
         // rig.js picks the same index for both passes by geometry and uB identity.
-        if(n<NS&&A.n&&P.f===A.f-1){const m=slot[n++],q=matOf(n-1,N/3);m.geometry=g;m.skin=h.mesh;m.material=q;q.uniforms.uB.value=B.value;const tmp=q.uniforms.uA.value;q.uniforms.uA.value=P.m;P.m=tmp;m.visible=true;if(h===a)all=true}
+        if(n<NS&&A.n&&P.f===A.f-1){const m=slot[n++],q=matOf(n-1,N/3);m.geometry=g;m.skin=h.mesh;m.material=q;q.uniforms.uB.value=B.value;q.uniforms.uDis.value=h.own.uDis?.value||0;const tmp=q.uniforms.uA.value;q.uniforms.uA.value=P.m;P.m=tmp;m.visible=true;if(h===a)all=true}
         // Keep the pose even when another figure took the last slot.
         const buf=P.m;for(let i=0;i<N;i++){const v=B.value[i];buf[i*4]=v.x;buf[i*4+1]=v.y;buf[i*4+2]=v.z;buf[i*4+3]=v.w}P.f=A.f}
       clothOf(a,m=>{const h=m.geometry,p=h.attributes.position,t=m.material.defines?.RAG?h.attributes.aT:undefined;let c=cw.get(m);
