@@ -206,7 +206,8 @@ ${G.ragCut}
   vec3 N0=N; float rag=(t2.r-.5)*.62+(t2.b-.5)*.22; float lin=1.-FW*9.; lin=clamp(lin,0.,1.);
   if(m<.5){ alb*=.62+t1.r*.7; alb=mix(alb,alb*vec3(.62,.68,.66),smoothstep(.55,.9,t1.g)*.6); h=t2.r*.02; 
     #ifndef SKIN
-    float c=smoothstep(.70,.715+FW,t1.r*.62+t2.r*.45); alb=mix(alb,LIME*.8,c*.55); alb*=1.-.45*(smoothstep(.665,.70,t1.r*.62+t2.r*.45)-c); h-=c*.012;
+    // Plain material .5 marks a pane or its wooden divider. Plaster belongs on the wall.
+    if(vC.a*255.<8.){float c=smoothstep(.70,.715+FW,t1.r*.62+t2.r*.45); alb=mix(alb,LIME*.8,c*.55); alb*=1.-.45*(smoothstep(.665,.70,t1.r*.62+t2.r*.45)-c); h-=c*.012;}
     #endif
   }
   else if(m<1.5){ // brick under lime plaster, and what is left of the painting on it

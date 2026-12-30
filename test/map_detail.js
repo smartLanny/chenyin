@@ -35,7 +35,8 @@ function inspect(){
     if(!floor||floor.mat!==196||Math.abs(floor.h-1)>.001)intrusions++;
   }
   const path=Array.from({length:19},(_,i)=>G.ground(4.6+i*.14,92-i*.05,1));
-  return {n,planks,error,boat,intrusions,level:path.every(y=>y===1)};
+  const panes=[12.68,12.867,13.04].map(x=>ray(x,4.25,40.4,new THREE.Vector3(0,0,-1))[0].mat);
+  return {n,planks,error,boat,intrusions,level:path.every(y=>y===1),panes};
 }
 function picture([cam,target,fov,rope,pic]){
   const c=G.cam,r=G.r,b=G.basket.rope,original=b.material,gl=r.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
@@ -77,8 +78,10 @@ function picture([cam,target,fov,rope,pic]){
       await cap('bridge',[-25.8,1,90.2,-1.86],[-23.7,3.7,90.9],[-26.4,1,90.1],48);
       await cap('skiff',[-4,.4,109,Math.PI],[-11.8,1.55,110.35],[-9.4,-1,106.6],46);
       await cap('boat',[-4,.4,109,0],[-3,1.8,116],[-3,-1,114.4],70);
+      await cap('window',[10,2,42,1.55],[12.9,4.2,43.5],[12.9,4.2,40],55);
     }
     await cap('rope',[4.15,0,62.2,1.5],[.32,4.02,61.1],[4.15,1.36,62.1],55,true);
     assert.equal(q.n,q.planks);assert.ok(q.error<.007);assert.ok(q.boat);assert.equal(q.intrusions,0);assert.ok(q.level);
+    assert.deepEqual(q.panes,[12,12,12]);
   }finally{await r.b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
