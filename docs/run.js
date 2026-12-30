@@ -113,11 +113,13 @@ G.windOn=(w,on)=>{w.on=on;setObs(w.obs,on,.42)};
 const setMany=(o,b)=>{for(const d of G.doors){const on=b(d);d.k=on?1:0;setObs(d.obs,!on,.5)}};
 // A borrowed kit and an empty road. Neither trials nor their checkpoints own the traveller's gear.
 G.trialRoad=(eq,lv,curse)=>({lv:{...lv},souls:0,eq:{...eq},inv:[],got:{},bell:'quay',bells:{quay:1},gate:true,boss:{},curse:curse||null,curses:[],sealed:[],drop:null,deaths:0,time:0,cyc:0,tut:99,kills:0,doors:{},fv:5});
-
+// The two cities use independent coordinate systems. A legacy drop still belongs to the road it was loaded on.
+G.dropHere=R=>R.drop&&(!R.drop.city||R.drop.city===G.city)?R.drop:null;
 class Run{
   constructor(id,rush){this.id=id;this.rush=rush||null;const R=this.R=rush?rush.R:G.road(id);if(!R.doors)R.doors={};/* he left on ground that has moved: the summit went back and up, anywhere else he wakes at his bell */if(R.fv!==5){const q=R.at;if(q&&G.wasFloor(q.x,q.z,q.y))R.at=R.boss.bell&&q.z<-64?{...q,y:q.y+14,z:q.z-48}:null;R.fv=5;R.down=[]}
     // what was dropped where there is no road any more lies at the nearest place that can still be walked to
-    {const d=R.drop;if(d&&!rush&&G.wasFloor(d.x,d.z,d.y)&&G.ground(d.x,d.z,d.y,1.5,1.5)===null){const n=G.nearNode(d);if(n)R.drop={x:n.x,y:n.y,z:n.z,n:d.n}}}
+    if(!rush&&R.drop&&!R.drop.city)R.drop.city=G.city;
+    {const d=G.dropHere(R);if(d&&!rush&&G.wasFloor(d.x,d.z,d.y)&&G.ground(d.x,d.z,d.y,1.5,1.5)===null){const n=G.nearNode(d);if(n)R.drop={...d,x:n.x,y:n.y,z:n.z}}}
     this.time=0;this.fight=false;this.hitT=0;this.ctx=null;this.ctxT=0;this.seen=new Set();/* what the map may show: places walked, keepers met */if(!rush&&!R.sa){R.sa={};if(R.time>240)R.all=1}this.shots=0;this.bs={};this.boss=null;this.B=null;this.rem=[];G.applyNight(G.NIGHTS[0]);U.uFogY.value=-1.4;
     const s=this.sheet=G.sheetFor(id,R),look=G.lookOf(R.eq);const B=this.bell();const p=this.p=G.P=new G.Actor(id,{isP:1,pal:look,x:B.x,y:B.y,z:B.z,yaw:PI,name:'你'});p.palK=look;G.applySheet(p,s);p.tier=G.tierOf(id,G.roadLv(R));p.curse=R.curse;this.place(B);if(!rush)this.resume();
     this.foes=rush?[]:foesOf().map(([k,x,y,z,yaw,o={}])=>{let g=G.ground(x,z,y,1.6,1.6);
@@ -173,7 +175,7 @@ class Run{
   onHit(by,o,d,q){this.rush?.onHit?.(by,o,d,q);if(this.R.curse==='hunger'){by.hp=Math.min(by.hpM,by.hp+d*(q.exec?.0:q.shock?.03:.065)+(q.exec===2?by.hpM*.15:0));this.hitT=0}if(q.exec===2&&this.sheet.xh)by.hp=Math.min(by.hpM,by.hp+by.hpM*this.sheet.xh);if(!by.lock&&G.sv.auto&&!q.shock&&!q.echo&&o.hp>0&&!(this.noLock>0)&&!G.covered(by,o))G.setLock(o,1)}
   onDeath(v,by){const R=this.R;if(G.ask('fall',this,v,by))return;
     if(v===this.p){R.deaths++;const m=by&&by.lm,D=this.fight&&this.B&&this.B.D;this.deadT=0;this.ctx=null;G.setLock(null);G.audio.section('off');if(this.rush){this.rush.fell(by,m);G.ui.dead(by,0,m);return}
-      const at=D&&D.open&&D.back?{x:D.back[0],y:D.back[1],z:D.back[2]}:v.safe||v,dl=this.sheet.doll,n=dl?0:Math.round(R.souls*(1-(this.sheet.keep||0)));if(n>0)R.drop={x:at.x,y:at.y,z:at.z,n};else if(!dl)R.drop=null;R.souls-=n;if(dl)this.burnDoll();R.at=null;R.wake=Math.min(v.res,50);R.down=[];this.save();G.ui.dead(by,dl?-1:n,m);return}
+      const at=D&&D.open&&D.back?{x:D.back[0],y:D.back[1],z:D.back[2]}:v.safe||v,dl=this.sheet.doll,n=dl?0:Math.round(R.souls*(1-(this.sheet.keep||0)));if(n>0)R.drop={x:at.x,y:at.y,z:at.z,n,city:G.city};else if(!dl)R.drop=null;R.souls-=n;if(dl)this.burnDoll();R.at=null;R.wake=Math.min(v.res,50);R.down=[];this.save();G.ui.dead(by,dl?-1:n,m);return}
     const B=this.bossOf(v);if(B){this.bossDown(B);return}
     if(v.lord){v.lord.ai.kinDown&&v.lord.ai.kinDown(v);if(G.P.lock===v)G.setLock(v.lord.dead?null:v.lord,1);return}
     R.kills++;const fi=this.foes.findIndex(f=>f.a===v);if(fi>=0)R.down.push(fi);
@@ -261,7 +263,7 @@ class Run{
     // hunger bites whoever stops swinging
     if(R.curse==='hunger'&&G.inFight()&&p.state!=='exec'){if(this.hitT>4){p.hp=Math.max(1,p.hp-p.hpM*.05*dt);this.starve=1}else this.starve=0}else{this.starve=0;if(!G.inFight())this.hitT=Math.min(this.hitT,2)}
     if(R.curse&&!p.dead&&p.vis&&Math.random()<dt*(this.starve?26:7)){const a=Math.random()*TAU,c=G.CURSES[R.curse].c||[1.1,.35,2];G.spark(p.x+Math.cos(a)*.45,p.y+.3+Math.random()*1.1,p.z+Math.sin(a)*.45,0,.7,0,1,this.starve?.16:.1,c,0)}
-    const d=R.drop;if(d&&!this.rush&&hyp(d.x-p.x,d.z-p.z)<1.3&&Math.abs(d.y-p.y)<2){R.drop=null;this.R.souls+=d.n;G.ui.gain(d.n);G.ui.toast('找回了 '+d.n+' 遗声');G.sfx&&G.sfx.pillar(p);G.ringFx(p.x,p.y,p.z,.3,3,.8,[.6,1.5,1.3],.5);this.save()}
+    const d=G.dropHere(R);if(d&&!this.rush&&hyp(d.x-p.x,d.z-p.z)<1.3&&Math.abs(d.y-p.y)<2){R.drop=null;this.R.souls+=d.n;G.ui.gain(d.n);G.ui.toast('找回了 '+d.n+' 遗声');G.sfx&&G.sfx.pillar(p);G.ringFx(p.x,p.y,p.z,.3,3,.8,[.6,1.5,1.3],.5);this.save()}
     if((this.ctxT-=dt)<0){this.ctxT=.08;this.ctx=this.look()}}
 }
 G.Run=Run;
@@ -275,7 +277,7 @@ G.propTick=dt=>{const M=G.run,p=G.P,R=M&&M.R,rush=M&&M.rush;G.emit('prop',M,dt);
   for(const w of G.winds){const on=w.on?1:0;w.k=damp(w.k,on,2.4,dt);w.m.visible=w.k>.02&&!!M;{const n=(q,s)=>(q.x-w.x)*Math.sin(w.a)+(q.z-w.z)*Math.cos(w.a),c=G.cam.position,bt=p&&n(c)*n(p)<0&&p.state!=='leap'&&hyp(p.x-w.x,p.z-w.z)<16;w.v=damp(w.v??1,bt?.14:1,6,dt);w.m.material.uniforms.k.value=w.k*w.v}if(w.k>.3&&p&&hyp(w.x-p.x,w.z-p.z)<24&&Math.random()<dt*16){const o=(Math.random()-.5)*w.w;if(w.c)G.spark(w.x+Math.cos(w.a)*o,w.y+2.8,w.z-Math.sin(w.a)*o,Math.sin(w.a)*.3,-.7,Math.cos(w.a)*.3,2,.1,[.8,.8,.76],1,{a:.8,dr:.3});else G.spark(w.x+Math.cos(w.a)*o,w.y+.2+Math.random()*3,w.z-Math.sin(w.a)*o,Math.cos(w.a)*3,.5,-Math.sin(w.a)*3,.7,.09,[1.8,.7,.2],0)}}
   G.chestTick(dt,M);if(!M||!p||rush)return;const near=(o,r)=>hyp(o.x-p.x,o.z-p.z)<r;
   for(const l of lootOf())if(!l.ch&&M.lies(l)&&near(l,34)){const q=.75+.25*Math.sin(G.time*3+l.x),c=l.it?[1.5,1.15,.5]:[.7,1.5,1.3];G.spark(l.x,l.y+.55,l.z,0,0,0,.05,.75*q,c,2);G.spark(l.x,l.y+.55,l.z,0,0,0,.05,.32,[1.7,1.5,1],0);if(near(l,18))G.light(l.x,l.y+.7,l.z,[1.4,1,.45],3.2,0,.5);if(Math.random()<dt*4)G.spark(l.x+(Math.random()-.5)*.4,l.y+.5,l.z+(Math.random()-.5)*.4,0,.7,0,1.1,.07,[1.4,1,.4],0)}
-  const d=R.drop;if(d&&near(d,50)){const q=.8+.2*Math.sin(G.time*4);for(let i=0;i<3;i++)G.spark(d.x+Math.sin(G.time*1.7+i*2.1)*.3,d.y+.7+Math.sin(G.time*2.3+i)*.2,d.z+Math.cos(G.time*1.7+i*2.1)*.3,0,0,0,.05,.6*q,[.7,1.7,1.4],2);G.light(d.x,d.y+1,d.z,[.5,1.5,1.2],5,0,.9);if(Math.random()<dt*14)G.spark(d.x+(Math.random()-.5)*.5,d.y+.3,d.z+(Math.random()-.5)*.5,0,1.5,0,1.4,.09,[.5,1.5,1.2],0,{dr:.2})}
+  const d=G.dropHere(R);if(d&&near(d,50)){const q=.8+.2*Math.sin(G.time*4);for(let i=0;i<3;i++)G.spark(d.x+Math.sin(G.time*1.7+i*2.1)*.3,d.y+.7+Math.sin(G.time*2.3+i)*.2,d.z+Math.cos(G.time*1.7+i*2.1)*.3,0,0,0,.05,.6*q,[.7,1.7,1.4],2);G.light(d.x,d.y+1,d.z,[.5,1.5,1.2],5,0,.9);if(Math.random()<dt*14)G.spark(d.x+(Math.random()-.5)*.5,d.y+.3,d.z+(Math.random()-.5)*.5,0,1.5,0,1.4,.09,[.5,1.5,1.2],0,{dr:.2})}
   // what a dead bearer leaves standing: a thin column of dark flame with something small and bright in it
   for(const m of M.rem)if(near(m,46)){const t=G.time,C=G.CURSES[m.c].c||[1.1,.35,2];if(Math.random()<dt*46){const a=Math.random()*TAU,r=.34*Math.sqrt(Math.random());G.spark(m.x+Math.cos(a)*r,m.y+.1,m.z+Math.sin(a)*r,-Math.cos(a)*.25,1.5+Math.random(),-Math.sin(a)*.25,1.15,.5+Math.random()*.3,[.045,.03,.06],1,{a:.75,dr:.4})}if(Math.random()<dt*20){const a=t*3+Math.random()*.6;G.spark(m.x+Math.cos(a)*.42,m.y+.15,m.z+Math.sin(a)*.42,-Math.sin(a)*.8,1.1+Math.random()*.9,Math.cos(a)*.8,1.2,.12,C,0,{dr:.3})}
     const h=m.y+1.12+.07*Math.sin(t*1.9);G.spark(m.x,h,m.z,0,0,0,.05,.95+.1*Math.sin(t*3.1),C.map(v=>v*.55),0);G.spark(m.x,h,m.z,0,0,0,.05,.3,C.map(v=>v*.6+.7),0);G.light(m.x,m.y+1.2,m.z,C,8,0,1.3);if((m.r=(m.r||0)-dt)<0){m.r=2.2;G.ringFx(m.x,m.y,m.z,1.5,.2,1.5,C.map(v=>v*.5),.12)}}};
