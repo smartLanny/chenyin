@@ -129,6 +129,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 烛的囚灯杖 | `zhu_staff`（杖尾、蓄满力、发射及弹道） |
 | 处决当圹 | `dang_exec`（五个人各从五个位置接近，检查整场处决中的头颈和舌头） |
 | 步态、落脚与动作衔接 | `motion`、`boot_turn`、`boot_stride`、`footing`、`footfalls xun,shi,jiang,du,zhu`、`jiang_cut` |
+| 烛的贴身反击 | `zhu_close`。改手臂之前用 `TRACE=save` 留下握点、杖路和测距，之后用 `TRACE=load` 逐步对照 |
 | 三角形数量 | `perf` |
 
 `fb` 是电脑模拟的玩家打头目：`node test/fb.js <头目> <角色> <水平 0 到 1> <等级> <场数>`。头目代号：`hounds` 二郎，`mu` 穆，`heng` 衡，`shades` 五影，`xiao` 骁，`feng` 皋，`robe` 百衣，`bell` 抱钟人，`bandit` 掘冢客·伍。悬关的五丁·末用 `node test/xuan_boss.js ding xun .7 9 3`，悬棺匠·楔把 `ding` 换成 `xie`。同一套设定每次的胜负会有出入，看几场的平均。

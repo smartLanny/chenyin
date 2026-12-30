@@ -353,6 +353,21 @@ class Rig{
       }
       Z.normalize();X.crossVectors(Y,Z);m4.makeBasis(X,Y,Z);q[15].setFromRotationMatrix(m4);
       this.arm(6,-1,wp,Y);
+      // Move beside the counter's long shaft. Leave the sweep and wrist in place, and guide the elbow out.
+      if(o.lampBrace||this.lampBrace){
+        const f=this.lampBrace=damp(this.lampBrace||0,o.lampBrace||0,o.lampBrace!=null?30:100,dt);
+        if(f<.0001)this.lampBrace=0;
+        // The hips already sink as the counter settles.
+        const shift=tD.set(.2,clamp(d.hip-hp.y-.11,-.09,-.02),0).multiplyScalar(f);
+        const span=tA.subVectors(pos[6],pos[8]);
+        shift.add(span).clampLength(.05,(d.ul+d.fl)*.997).sub(span);
+        const pole=tB.subVectors(pos[7],pos[6]).addScaledVector(shift,-1.5);
+        for(let i=0;i<3;i++)pos[i].add(shift);
+        // Carry the original forearm roll onto the new bend.
+        const from=tA.subVectors(pos[8],pos[7]).normalize();
+        tQ.copy(q[7]);this.two(6,pos[6].add(shift),pos[8],d.ul,d.fl,pole,-1);
+        q[7].setFromUnitVectors(from,tB.subVectors(pos[8],pos[7]).normalize()).multiply(tQ)
+      }
       const gr=tD.set(0,this.grip2??-.42,0).applyQuaternion(q[15]).add(wp);if(RD&&!RD.both)gr.copy(RD.rein);else if(c.lhw>.01&&c.lh){tA.set(c.lh[0]*cy+c.lh[2]*sy,c.lh[1]+d.sh-.18,-c.lh[0]*sy+c.lh[2]*cy).add(pos[1]);tA.y+=wy1;tA.z+=wz1;if(d.H&&G0>.01&&!RD){/* the free arm goes against the leg on its side */const g=G0*run*(o.swing??1);tA.z+=(Math.sin(this.ph*TAU)*.24*cy)*g;tA.x+=(Math.sin(this.ph*TAU)*.24*sy)*g;tA.y+=(.05-Math.cos(this.ph*TAU*2)*.03+Math.max(0,Math.sin(this.ph*TAU))*.10)*g}if(this.noGrip)gr.copy(tA);else gr.lerp(tA,c.lhw)}else if(this.shArm){gr.set(d.shw+.07,d.sh-.5,.25).applyQuaternion(q[1]).add(pos[1])}else if(this.noGrip){const sw=Math.sin(this.ph*TAU)*.28*G0*run;gr.set(d.shw+.1,d.sh-.18-(d.ul+d.fl)*.86,.1+sw).applyQuaternion(q[1]).add(pos[1])}
       this.arm(3,1,gr,this.noGrip||c.lhw>.5||RD&&!RD.both?null:tE.set(0,1,0).applyQuaternion(q[15]))}
     // feet
