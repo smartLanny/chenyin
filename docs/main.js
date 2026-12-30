@@ -6,7 +6,7 @@ let sh=0,slowT=0,slowK=1;G.shake=k=>{sh=Math.min(.8,Math.max(sh,k))};G.shakeAt=(
 // a blow leans on the lens for a moment, the way it went
 const kk=V3(),kv=V3();let zp=0;G.kick=(x,z,k,zo=0)=>{const l=hyp(x,z)||1;kv.x+=x/l*k*5.2;kv.z+=z/l*k*5.2;kv.y-=k*1.1;zp=Math.min(1.2,zp+zo*.62)};
 const look=V3(),cpos=V3(),tgt=V3(),fwd=V3(),tmp=V3();
-let hvK=0,hv0=0,lkA=9,rimK=0,ofs=0,ofS=1,swg=0,cyV=0,exD=0,exP=0;let cy=0,cp=0,lkT=9,snap=true,zk=1,zt=0,zv=1,clr=1,lift=0,hot=0,intro=0,sw=0,mk=0,placeA=null,placeT=0;G.camYaw=0;let rk=0,rw=0,snap0=false,tk=0,mc0=false;const tcp=V3(),tct=V3(),tq=V3(),tr=V3();
+let hvK=0,hv0=0,lkA=9,rimK=0,ofs=0,ofS=1,swg=0,cyV=0,exD=0,exP=0;let cy=0,cp=0,lkT=9,snap=true,zk=1,zt=0,zv=1,clr=1,lift=0,hot=0,intro=0,sw=0,mk=0,placeT=0;G.camYaw=0;let rk=0,rw=0,snap0=false,tk=0,mc0=false;const tcp=V3(),tct=V3(),tq=V3(),tr=V3();
 // a camera behind the shoulder: [pitch, distance, field of view]
 const VIEW={go:[.29,10,60],fight:[.4,10.8,60],boss:[.36,14.6,62],duel:[.33,11.4,60],yard:[.42,11.8,62],five:[.36,12.2,60],ride:[.38,14.2,63],robe:[.25,14.6,64],den:[.27,12.6,63]},VIEWL={go:[.25,7.4,48],fight:[.32,8.2,48],boss:[.27,11.4,50],duel:[.25,8.8,48],yard:[.36,7.6,57],five:[.27,9.2,48],ride:[.27,10.6,51],robe:[.17,12.6,56],den:[.21,9.6,52]};let vw=[...VIEW.go];
 G.inFight=()=>hot>0;let fcW=0,fcT=0;G.faceCam=(w,t)=>{fcW=w;fcT=t};G.zoomTo=(k,t)=>{zk=k;zt=t};let ent=null,entL=null,entK=0,tilt=0;const eps=V3(),etg=V3();/* how high the top of his head is: in the saddle that is a good deal more than his own height */const hdOf=b=>b.def.hd||(b.mtd?2.85:2.05)*b.s;G.introCam=(b,T=2.3,free)=>{intro=2.1;if(!free)G.setLock(b,1);ent={a:b,t:0,T}};
@@ -84,7 +84,13 @@ function camGame(dt){const p=G.P,M=G.run,land=innerWidth>innerHeight;lkT+=dt;if(
     // when he is down the ring stays open: what stands round it is still taken away while the lens hangs over the rim and looks in
     if(!c&&!G.cine()&&!G.talking)for(const i in G.BOSSES){const B=G.BOSSES[i],o=B.cut;if(o&&o[3]!==0&&(B.city||'que')===G.city&&Math.abs(p.y-B.y)<2.5&&hyp(p.x-o[0],p.z-o[1])<o[2]+.6){const X=o[0]-cpos.x,Z=o[1]-cpos.z,l=hyp(X,Z)||1,u=tgt.x-cpos.x,v=tgt.z-cpos.z;k=smooth(o[2]-2.2,o[2]-.4,l)*smooth(.15,.55,(X*u+Z*v)/(l*(hyp(u,v)||1)));if(k>.01)c=o;break}}
     if(c&&!(q.w>.02&&q.x!==c[0]))q.set(c[0],c[1],c[2],snap0?k:damp(q.w,k,2.6,dt));else q.w=snap0&&!c?0:damp(q.w,0,3,dt)}U.uLow.value=damp(U.uLow.value,mk>.02?.05:B?.3:1.1,mk>.02?14:5,dt);{const g=U.uTg.value,L=p.lock||p.state==='exec'&&p.xt||null,w=L&&!p.dead?1.25*L.s*(L.s>1.5?.78:1):0;if(L){const k=snap||g.w<.15?1:1-Math.exp(-9*dt);g.x+=(L.x-g.x)*k;g.y+=(L.y+.95*L.s-g.y)*k;g.z+=(L.z-g.z)*k}g.w=damp(g.w,w,8,dt)}
-  placeT-=dt;if(placeT<0&&!G.cine()&&M&&!M.rush&&!M.riding&&!M.fight){placeT=.4;const f=G.floors.find(f=>f.t!=='s'&&!f.roof&&G.inF(f,p.x,p.z)&&Math.abs(f.y-p.y)<1);if(f&&f.area!==placeA&&!G.ui.busy()){placeA=f.area;{const K=M.R.sa||(M.R.sa={});K[placeA]=1}if(!M.seen.has(placeA)){M.seen.add(placeA);G.ui.place(G.AREAS[placeA].n)}}}}
+  placeT-=dt;if(placeT<0&&!G.cine()&&M&&!M.rush&&!M.riding&&!M.fight){placeT=.4;const f=G.floors.find(f=>f.t!=='s'&&!f.roof&&G.inF(f,p.x,p.z)&&Math.abs(f.y-p.y)<1);if(f){
+      // The map knows where you set foot, even if the name must wait for a toast to clear.
+      const placeA=f.area;if(placeA!==M.placeArea){M.placeArea=placeA;(M.R.sa||(M.R.sa={}))[placeA]=1}
+      if(!M.seen.has(placeA)&&G.ui.canNamePlace()){M.seen.add(placeA);G.ui.place(G.AREAS[placeA].n)}
+    }
+  }
+}
 let mt=0;
 function camMenu(dt){mt+=dt;U.uCut.value=0;U.uAr.value.w=0;U.uTg.value.w=0;const c=G.cam,land=innerWidth>innerHeight;
   if(G.mode==='title'){const a=mt*.035;c.fov=land?38:56;const x=Math.sin(a)*46-6,y=20+Math.sin(a*.7)*5,z=108+Math.cos(a)*10;c.position.set(x,y,z);tgt.set(-2+Math.sin(a*.8)*5,land?31:20,-26);c.lookAt(tgt);look.set(0,8,30)}
@@ -107,7 +113,7 @@ function demoTick(dt){const a=stA;if(!a)return;if(dmT<=0){if(a.guardK<.01&&a.sta
 const demoSeq=id=>{const M=G.MOVES[id],l=M.L.map(m=>[m,'L']);return id==='du'?[l[0],l[1],[M.K[0],'K'],[M.alt.L[1],'L'],[M.alt.K[0],'K']]:[l[0],l[1],[M.K[1],'K'],['H2']]};
 const wipe=()=>{clearStage();G.cineOff();while(G.actors.length)G.actors[0].remove();G.run=null;G.P=null;G.shots.length=G.shocks.length=G.echoes.length=0;G.dropLater();G.navClear();G.dropTide();G.dropSun();G.clearHaz();G.clearFx()};
 G.setMode=m=>{G.mode=m;G.paused=false;G.menuCam=false;G.ui.hud(m==='game');mt=m==='title'?mt:0;slowT=0;U.uGlow.value=1;if(m==='title'||m==='select'){wipe();U.uFogY.value=-1.4;G.applyNight(G.NIGHTS[0]);if(m==='title'){if(G.sv.ends)G.setDawn(1,1);else U.uFogK.value=.0026}for(const w of G.winds)w.m.visible=false;G.audio.section('title');G.focus=m==='title'?V3(0,8,30):G.stg}};
-G.startRun=(id,rush)=>{wipe();G.mode='game';G.menuCam=false;sh=0;hot=0;intro=0;mk=0;placeA=null;placeT=0;vw=[...(innerWidth>innerHeight?VIEWL:VIEW).go];G.run=new G.Run(id,rush);G.focus=G.P;G.ui.hud(true);G.snapCam();G.audio.section('hunt')};
+G.startRun=(id,rush)=>{wipe();G.mode='game';G.menuCam=false;sh=0;hot=0;intro=0;mk=0;placeT=0;vw=[...(innerWidth>innerHeight?VIEWL:VIEW).go];G.run=new G.Run(id,rush);G.focus=G.P;G.ui.hud(true);G.snapCam();G.audio.section('hunt')};
 // ---- simulation step
 // AI can add or remove actors mid-tick. Keep a stable turn order.
 const order=[];let nearT=0;
