@@ -3,6 +3,7 @@
 {
 const T=THREE,U=G.U,$=i=>document.getElementById(i);G.time=0;G.ts=1;G.tokens=0;G.paused=false;G.mode='load';
 const quiet=matchMedia('(prefers-reduced-motion: reduce)');
+G.shakeLevel=()=>G.sv.shake===0||G.sv.shake===1||G.sv.shake===2?G.sv.shake:quiet.matches?2:0;
 let sh=0,slowT=0,slowK=1;G.shake=k=>{sh=Math.min(.8,Math.max(sh,k))};G.shakeAt=(a,k)=>{const f=G.focus;if(f){const d=hyp(a.x-f.x,a.z-f.z);if(d<26)G.shake(k*(1-d/26))}};G.slow=(k,t)=>{slowK=k;slowT=t};
 // a blow leans on the lens for a moment, the way it went
 const kk=V3(),kv=V3();let zp=0;G.kick=(x,z,k,zo=0)=>{const l=hyp(x,z)||1;kv.x+=x/l*k*5.2;kv.z+=z/l*k*5.2;kv.y-=k*1.1;zp=Math.min(1.2,zp+zo*.62)};
@@ -149,7 +150,9 @@ function camGame(dt){const p=G.P,M=G.run,land=innerWidth>innerHeight;lkT+=dt;if(
     const a=p.yaw-.5+Math.sin(G.U.uT.value*.3)*.08,md=land?5.6:7.4;const mx=p.x+Math.sin(a)*md,mz=p.z+Math.cos(a)*md,my=p.ly+1.7;const sw2=land?(G.menuW?1.95:1.5):0,sx=Math.cos(a)*sw2,sz=-Math.sin(a)*sw2;const e=EASE.io(mk);cpos.lerp(tmp.set(mx,my,mz),e);tgt.lerp(tmp.set(p.x+sx,p.ly+(land?1.05:-.62),p.z+sz),e);fov=lerp(fov,land?38:44,e)}
   {const e=G.talkCam(dt,cpos,tgt,land);if(e>0){fov=lerp(fov,land?34:44,e);p.mesh.visible=p.vis&&e<.5;if(p.cape&&e>=.5)p.cape.mesh.visible=false;if(p.ghost)p.ghost.visible=false}}
   if(G.cine()){fov=G.cineCam(dt,cpos,tgt,land);if(p.ghost)p.ghost.visible=false}
-  for(const q of['x','y','z']){const h=Math.min(dt,.03);kv[q]+=(-240*kk[q]-23*kv[q])*h;kk[q]=clamp(kk[q]+kv[q]*h,-.5,.5)}zp=damp(zp,0,11,dt);fov*=1-.055*zp;G.cam.fov=fov;G.cam.position.copy(cpos).add(kk);tgt.addScaledVector(kk,.55);if(sh>.002){const k=sh*sh*.5,t=G.time*38;G.cam.position.x+=Math.sin(t*1.1)*k;G.cam.position.y+=Math.sin(t*1.37+1)*k;sh=Math.max(0,sh-dt*1.9)}
+  for(const q of['x','y','z']){const h=Math.min(dt,.03);kv[q]+=(-240*kk[q]-23*kv[q])*h;kk[q]=clamp(kk[q]+kv[q]*h,-.5,.5)}zp=damp(zp,0,11,dt);
+  const force=G.shakeLevel(),impact=force===2?0:force?.32:1;
+  fov*=1-.055*zp*impact;G.cam.fov=fov;G.cam.position.copy(cpos).addScaledVector(kk,impact);tgt.addScaledVector(kk,.55*impact);if(sh>.002){const k=sh*sh*.5*impact,t=G.time*38;G.cam.position.x+=Math.sin(t*1.1)*k;G.cam.position.y+=Math.sin(t*1.37+1)*k;sh=Math.max(0,sh-dt*1.9)}
   G.cam.lookAt(tgt);U.uGrv.value=G.city==='que'&&!G.cine()?smooth(183.5,187,G.cam.position.z):0;U.uPl.value.set(p.x,p.ly,p.z);if(U.uFl)U.uFl.value=p.ly+.03;{const C=G.cine(),nr=C&&C.near||.5;U.uCut.value=C?C.open?0:.7:G.talking?.7:p.z>179&&G.city==='que'?0:1;if(G.cam.near!==nr)G.cam.near=nr}{const q=U.uAr.value;let c=MB&&MB.D&&MB.D.cut,k=1;
     // when he is down the ring stays open: what stands round it is still taken away while the lens hangs over the rim and looks in
     if(!c&&!G.cine()&&!G.talking)for(const i in G.BOSSES){const B=G.BOSSES[i],o=B.cut;if(o&&o[3]!==0&&(B.city||'que')===G.city&&Math.abs(p.y-B.y)<2.5&&hyp(p.x-o[0],p.z-o[1])<o[2]+.6){const X=o[0]-cpos.x,Z=o[1]-cpos.z,l=hyp(X,Z)||1,u=tgt.x-cpos.x,v=tgt.z-cpos.z;k=smooth(o[2]-2.2,o[2]-.4,l)*smooth(.15,.55,(X*u+Z*v)/(l*(hyp(u,v)||1)));if(k>.01)c=o;break}}
@@ -241,18 +244,35 @@ let lt=0;/* five steps of sharpness: drawn at DPR, gathered up to OUT; the last 
 // a tablet has two or three times the pixels of a phone and much the same chip. there each step also has a most for the whole picture, in millions of pixels: drawn, gathered. phones stay well under all of them
 const touch=matchMedia('(pointer:coarse)').matches,PX=touch?[3.2,2,1.45,1,.65]:[3.2,2.5,1.9,1.35,.9],OPX=touch?[3.2,2.7,2.2,1.7,1.25]:[3.2,3.2,3.2,3.2,3.2],most=L=>Math.sqrt(1e6*L[dprI]/(innerWidth*innerHeight)),first=()=>touch&&innerWidth*innerHeight>6e5?2:1;let dprI=first();
 const dp=()=>window.devicePixelRatio||1,outD=()=>G.taa.on?Math.min(dp(),OUT[dprI],most(OPX)):Math.min(dp(),DPR0[dprI],most(PX)*1.15),maxD=()=>G.taa.on?Math.min(outD(),DPR[dprI],most(PX)):outD();G.level=()=>dprI;
-G.resize=()=>{G.photo?.refresh();if(G.mode==='select')G.ui.fitStage?.();const w=innerWidth,h=innerHeight;G.setSize(w,h,maxD(),outD())};
+let pauseT=0;
+G.resize=()=>{pauseT=0;G.photo?.refresh();if(G.mode==='select')G.ui.fitStage?.();const w=innerWidth,h=innerHeight;G.setSize(w,h,maxD(),outD())};
 const shMap=s=>{const m=G.sun.shadow;if(m.mapSize.x!==s){m.mapSize.set(s,s);if(m.map){m.map.dispose();m.map=null}}};
-G.applyQ=()=>{const q=G.sv.q;G.taa.on=G.taa.ok&&G.sv.aa!==0;dprI=q===1?0:q===2?4:G.sv.ql>=0&&G.sv.ql<5?G.sv.ql|0:first();shMap(dprI>2?1024:1536);G.resize()};
+G.applyQ=()=>{AD.md='';AD.cap=AD.hold=AD.back=0;AD.since=99;const q=G.sv.q;G.taa.on=G.taa.ok&&G.sv.aa!==0;dprI=q===1?0:q===2?4:G.sv.ql>=0&&G.sv.ql<5?G.sv.ql|0:first();shMap(dprI>2?1024:1536);G.resize()};
 // down when one frame in five comes late, one step up when they have all been on time for a while and nobody is fighting. a stutter while something loads does not count,
 // and neither does a phone that holds every page to thirty frames to save its battery
 const AD=G.adaptS={w:[],skip:90,md:'',good:0,since:99,hold:0,from:0,n:0};
-const step=k=>{dprI=clamp(dprI+k,0,4);G.sv.ql=dprI;/* the next visit starts from here */AD.skip=20;shMap(dprI>2?1024:1536);G.resize()},/* only the road itself can tell that there is room for more */calm=()=>G.mode==='game'&&!(G.run&&(G.run.fight||G.P&&G.P.lock));
-G.adapt=ms=>{const A=AD;if(G.sv.q!==0)return;/* every frame that long: far too much, not a stutter */if(ms<90)A.far=0;else if(G.mode===A.md&&(A.far=(A.far||0)+1)>40&&dprI<4){A.far=0;step(2);return}if(ms>=90||G.mode!==A.md){if(G.mode!==A.md)A.good=0;A.skip=G.mode!==A.md?90:20;A.md=G.mode;A.w.length=0;return}if(A.skip>0){A.skip--;return}A.w.push(ms);if(A.w.length<50)return;const w=A.w.sort((a,b)=>a-b);let m=0;for(let i=0;i<44;i++)m+=w[i]/44;/* an even pace of up to 20 ms is a screen of 50 or 100 Hz, nobody is late */const even=w[43]-w[5]<4,held=w[5]>30,ok=m<17.7||even&&m<20.6;w.length=0;A.since++;A.hold--;A.m=m;
+const step=k=>{dprI=clamp(dprI+k,0,4);G.sv.ql=dprI;/* the next visit starts from here */AD.skip=20;AD.w.length=AD.slow=0;shMap(dprI>2?1024:1536);G.resize()},/* only the road itself can tell that there is room for more */calm=()=>G.mode==='game'&&!G.inFight()&&!(G.run&&(G.run.fight||G.P&&G.P.lock));
+G.adapt=ms=>{const A=AD;if(G.sv.q!==0||!(ms>0))return;
+  if(G.mode!==A.md){A.md=G.mode;A.w.length=A.good=A.slow=A.n=0;A.skip=90;return}
+  // Catch sustained trouble even during warmup. One late frame costs one vote, not a fresh warmup.
+  A.slow=dprI<4?Math.max(0,A.slow+(ms>44?1:-1)):0;
+  if(A.slow>=28){A.since=99;A.good=A.n=A.cap=0;step(2);return}
+  if(A.skip>0){A.skip--;return}
+  // The six longest frames in each window are discarded below, including isolated loading stalls.
+  A.w.push(Math.min(ms,100));if(A.w.length<50)return;const w=A.w.sort((a,b)=>a-b);let m=0;for(let i=0;i<44;i++)m+=w[i]/44;/* an even pace of up to 20 ms is a screen of 50 or 100 Hz, nobody is late */const even=w[43]-w[5]<4,held=w[5]>30,ok=m<17.7||even&&m<20.6;w.length=0;A.since++;A.hold--;A.m=m;
   if(m>18&&!ok){A.good=0;if(A.cap&&!held)A.cap=A.hold=0;if(A.hold>0&&A.cap&&m<37)return;if(even&&Math.abs(m-33.3)<1.5){if(!A.n++)A.from=dprI;else if(dprI===4){step(Math.min(A.from,first())-dprI);A.cap=1;A.hold=400;A.n=0;return}}else A.n=0;if(dprI<4){if(A.since<16)A.hold=220*(A.back=Math.min(8,(A.back||.5)*2));/* it was better off before: wait longer each time */step(m>30&&!A.n?2:1);A.since=99}return}
   if(A.cap){A.cap=0;A.hold=0}A.n=0;if(ok&&dprI>0){if(++A.good>8&&A.hold<=0&&calm()){A.good=0;A.since=0;step(-1)}}else A.good=0};
 const sx=V3(),sy=V3();
-G.frame=function(dt){if(G.photo){G.photo.frame(dt);G.audio.tick();return}let k=1;if(slowT>0){slowT-=dt;k=slowK}G.dt=dt*k;if(!G.paused){G.stepSim(dt*k);dynTick(dt*k);U.uT.value+=dt*k}else if(G.menuCam&&G.P){U.uT.value+=dt;G.P.pose(dt);for(const b of G.bells)if(hyp(b.x-G.P.x,b.z-G.P.z)<5)b.bm.visible=b.bn.visible=false}
+G.frame=function(dt,live=false){
+  // A static page needs no more pictures once the camera and the temporal filter have settled.
+  // The controller and sound still run. A resize or a quality change requests a fresh picture.
+  G.padTick?.(dt);
+  if(G.photo){pauseT=0;G.photo.frame(dt);G.audio.tick();return}
+  if(live&&G.paused&&!G.menuCam&&G.mode==='game'){
+    if((pauseT+=dt)>.7){G.audio.tick();return}
+  }else pauseT=0;
+  let k=1;if(slowT>0){slowT-=dt;k=slowK}
+  G.dt=dt*k;if(!G.paused){G.stepSim(dt*k);dynTick(dt*k);U.uT.value+=dt*k}else if(G.menuCam&&G.P){U.uT.value+=dt;G.P.pose(dt);for(const b of G.bells)if(hyp(b.x-G.P.x,b.z-G.P.z)<5)b.bm.visible=b.bn.visible=false}
   if(G.menuCam&&G.P&&G.P.ghost)G.P.ghost.visible=false;
   const playing=G.mode==='game'&&G.P;
   if(playing)camGame(dt);else camMenu(dt);
@@ -264,7 +284,7 @@ G.frame=function(dt){if(G.photo){G.photo.frame(dt);G.audio.tick();return}let k=1
   const s=G.sun,ext=G.mode==='title'?56:G.mode==='select'?14:24;const cam=s.shadow.camera;if(cam.right!==ext){cam.left=cam.bottom=-ext;cam.right=cam.top=ext;cam.updateProjectionMatrix()}const o=tmp.copy(look);if(G.mode==='game'){o.x-=Math.sin(cy)*8;o.z-=Math.cos(cy)*8}fwd.copy(G.sunDir);sx.set(fwd.z,0,-fwd.x).normalize();sy.crossVectors(fwd,sx);const tx=ext*2/s.shadow.mapSize.x;const a=Math.round(o.dot(sx)/tx)*tx,b=Math.round(o.dot(sy)/tx)*tx,c=o.dot(fwd);tgt.set(0,0,0).addScaledVector(sx,a).addScaledVector(sy,b).addScaledVector(fwd,c);s.target.position.copy(tgt);s.position.copy(tgt).addScaledVector(fwd,62);s.target.updateMatrixWorld();s.updateMatrixWorld();
   const fu=G.fin.uniforms,p=G.P;const ig=p&&G.mode==='game';if(ig&&p.hurtT>hv0+.05)hvK=.72;hv0=ig?p.hurtT:0;hvK*=Math.exp(-5.5*dt);/* a blow is a flash at the edge, gone before the next decision */fu.hurt.value=damp(fu.hurt.value,ig?Math.max(hvK,p.hp<p.hpM*.3&&!p.dead?.3:0):0,16,dt);fu.desat.value=damp(fu.desat.value,ig&&p.dead?.75:slowT>0&&ig?.35:.05,6,dt);fu.ab.value=damp(fu.ab.value,slowT>0&&ig?.03:0,8,dt);
   FR.setFromProjectionMatrix(FM.multiplyMatrices(G.cam.projectionMatrix,G.cam.matrixWorldInverse));G.render();G.audio.tick()};
-function loop(t){requestAnimationFrame(loop);const gap=t-lt||16,ms=Math.min(100,gap);lt=t;if(document.hidden||G.lost||G.dead||G.manual)return;G.meter(gap);if(G.mode==='game'||!G.warmLeft())G.adapt(ms);G.frame(Math.min(.05,ms/1000));G.warmTick()}
+function loop(t){requestAnimationFrame(loop);const gap=t-lt||16,ms=Math.min(100,gap);lt=t;if(document.hidden||G.lost||G.dead||G.manual)return;G.meter(gap);if(!G.paused&&(G.mode==='game'||!G.warmLeft()))G.adapt(ms);G.frame(Math.min(.05,ms/1000),true);G.warmTick()}
 // ---- boot
 async function boot(){
   const cv=$('c'),load=$('load'),note=load.querySelector('p'),bar=load.querySelector('i');
