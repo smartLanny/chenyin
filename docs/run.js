@@ -244,7 +244,7 @@ class Run{
     const show=()=>{if(G.run!==this)return;G.sfx&&G.sfx.pick();G.burst(from.x,from.y+.6,from.z,14,2,[1.4,1.1,.5],{life:.7,size:.1,up:1.2});if(msg)G.ui.toast(msg);else G.ui.item(i)};
     if(delay)G.after(delay,show);else show()}
   tick(dt){const p=this.p,R=this.R;if(this.boss&&this.boss.state==='broken')this.boss.pz=0;G.dawnTick(dt);G.emit('tick',this,dt);if(this.rush)this.rush.tick(dt);this.time+=dt;if((this.svT=(this.svT??5)-dt)<0&&!p.dead){this.svT=4;this.save()}this.hitT+=dt;if(this.noLock>0)this.noLock-=dt;
-    if(!p.dead&&!p.inFog&&p.state!=='leap')p.safe={x:p.x,y:p.y,z:p.z};
+    if(!p.dead&&!p.inFog&&p.state!=='leap'&&!(p.sj&&p.air>0))p.safe={x:p.x,y:p.y,z:p.z};
     if(!!this.riding!==this.rdC){this.rdC=!!this.riding;document.body.classList.toggle('ride',this.rdC)}
     if(this.riding&&p.state!=='leap'){this.riding=0;p.walkThru=0;G.shake(.2)}
     if(this.enter&&p.state!=='leap'){const w=this.enter;this.enter=0;p.walkThru=0;this.startBoss(w)}
