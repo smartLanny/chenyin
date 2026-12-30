@@ -123,8 +123,8 @@ G.warmLeft=()=>Q.length;
 let odd=0;G.warmTick=()=>{if(Q.length&&made&&(G.mode==='title'||G.mode==='select')&&(odd^=1))step()};
 // somebody was faster than the line: the rest goes behind a bar, and only then does the road, or the night, begin
 {let busy=null;const l=document.getElementById('load'),b=l.querySelector('i'),bar=go=>(...a)=>{if(busy)return busy;if(!Q.length||!made||G.manual)return go(...a);
-  const n=Q.length;l.classList.remove('done');G.lost=true;
+  const n=Q.length;l.querySelector('p').textContent='正在收拾行装';l.classList.remove('done');G.lost=true;
   return busy=(async()=>{try{while(Q.length&&!G.dead){const t=performance.now();while(Q.length&&performance.now()-t<30)if(!step())break;b.style.transform=`scaleX(${1-Q.length/n})`;await rest(12)}
     G.lost=false;if(G.dead)return;await go(...a);l.classList.add('done')}finally{G.lost=false;busy=null}})()};
-G.ui.start=bar(G.ui.start);G.startRush=bar(G.startRush)}
+G.ui.start=bar(G.ui.start);G.startRush=bar(G.startRush);if(G.startLetters)G.startLetters=bar(G.startLetters);if(G.startStudy)G.startStudy=bar(G.startStudy);if(G.startVigil)G.startVigil=bar(G.startVigil);if(G.startDrill)G.startDrill=bar(G.startDrill)}
 }
