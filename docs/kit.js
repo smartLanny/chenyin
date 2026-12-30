@@ -23,9 +23,10 @@ class Buf{constructor(cap=4096){this.n=0;this.cap=cap;this.p=new Float32Array(th
     const ix=this.ix instanceof Faces?this.ix.view():this.ix;g.setIndex(new T.BufferAttribute(n>65535?new Uint32Array(ix):new Uint16Array(ix),1));g.computeBoundingSphere();return g}}
 G.Buf=Buf;
 const view=new T.Frustum(),vp=new T.Matrix4(),clip=Array.from({length:16},()=>new T.Plane()),dot=new Float64Array(6);
-let planes=0,swept=false;
+let planes=0,swept=false,occluded;
 // Sweep the camera frustum towards the sun. A caster must reach a visible receiver.
 function sweep(cam){swept=true;const p=view.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)).planes;
+  occluded=cam===G.cam&&G.city==='que'&&G.TOMB.occlusion(cam);
   const sun=G.sun.shadow,pad=.35+6*(sun.camera.right-sun.camera.left)/sun.mapSize.x;planes=0;
   for(let i=0;i<6;i++)dot[i]=p[i].normal.dot(G.sunDir);
   for(let i=0;i<6;i++)if(dot[i]>=0){const a=p[i];clip[planes++].copy(a).constant+=pad;
@@ -83,7 +84,7 @@ function sunIndex(me,dir){const g=me.geometry,p=g.attributes.position.array,ix=g
     const fr=(eye?view:G.sun.shadow.getFrustum()).planes,b=eye?main:sun;
     let start=0,end=0,near=false;
     try{for(let i=0;i<b.length;i+=8){
-      if(!intersects(b,i,fr,6)||(!eye&&!intersects(b,i,clip,planes)))continue;
+      if(!intersects(b,i,fr,6)||(eye?occluded&&occluded(b,i):!intersects(b,i,clip,planes)))continue;
       if(!end||b[i+6]-end>=3*1800){
         if(end){g.setDrawRange(start,end-start);draw.call(r,c,s,g,near?mat:solid,me,null)}
         start=b[i+6];near=!solid}

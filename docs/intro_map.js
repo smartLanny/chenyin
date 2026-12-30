@@ -8,6 +8,44 @@ const LIME=0xb3a48a,BRK=0x7d7468,STONE=0x8f887a,DARK=0x4a4640,WOOD=0x5d4536,OCH=
 // everything along one line, from the coffin (south) to the open round at the water (north)
 const S=G.TOMB={box:{x:0,y:3,z:222.6},room:[0,3,222,9.6,9.6],hall:[217.2,208.8,2],well:[0,3,203.2,9,11.2],st:[197.6,190.8,2],yard:[0,5.5,185.2,9.6,11.2],seal:{x:0,y:5.5,z:179.6,w:4.2},ramp:[179.6,161.6,2.35],ear:[-9.4,5.5,186.4,6.4,6],way:[0,10,159.08,10,5.04],ring:{x:0,y:10,z:144,r:13},steps:[12.8,31,144],pier:[34,1,144,6,7],
   lamps:[{x:-3.9,y:3,z:218.4},{x:3.9,y:5.5,z:189.8},{x:-4,y:10,z:160.2}],throne:{x:0,z:134.4},slab:{x:0,y:10,z:162.6}};
+// Only the solid ends of the two light wells and the foundations under the yard
+// and ramp. Leave 10 cm inside the stone, clear of the arches and breakable seal.
+// Each row gives z, half opening, half width, bottom, top and optional side-wall end.
+{const stone=[
+    [197.24,2.46,6.06,1.7,8.8,209.1],
+    [192.46,2.46,6.36,4.2,10],
+    [191.3,0,5.2,-7,5.4],
+    [179.24,2.56,6.36,4.2,10.6],
+    [162.1,0,5.4,-2,9.9]
+  ],slopes=new Float64Array(stone.length*6);
+  let x,y,z,n;
+  function hidden(b,i){
+    if(b[i+5]>=150)return false; // wholly north of every wall, even in the wind
+    // Slopes towards -z. Use the far or near end of the box according to the sign.
+    const far=1/(z-b[i+2]),near=1/(z-b[i+5]),l=b[i]-x,r=b[i+3]-x,d=b[i+1]-y,u=b[i+4]-y;
+    const L=l*(l<0?near:far),R=r*(r>0?near:far),B=d*(d<0?near:far),T=u*(u>0?near:far);
+    for(let j=0;j<n;j+=6)if(L>slopes[j]&&R<slopes[j+1]&&B>slopes[j+2]&&T<slopes[j+3]&&
+      (R<slopes[j+4]||L>slopes[j+5]))return true;
+    return false
+  }
+  S.occlusion=c=>{
+    if(G.U.uCut.value!==0||G.U.uGrv.value!==1||G.mode!=='game'||G.cine()||G.photo||G.replay||G.paused||G.menuCam)return;
+    x=c.position.x;y=c.position.y;z=c.position.z;n=0;
+    // Keep the entire jittered near plane in front of the stone, even at wide FOV.
+    const p=c.projectionMatrix.elements,near=.5+c.near*Math.hypot(1,(1+Math.abs(p[8]))/p[0],(1+Math.abs(p[9]))/p[5]);
+    for(const a of stone){
+      const d=z-a[0];if(d<=near)continue;
+      let L=(-a[2]-x)/d,R=(a[2]-x)/d;
+      // Inside the first well a ray missing the outer edge must cross its side wall.
+      if(a[5]&&Math.abs(x)<4.75&&y>a[3]&&y<a[4]){
+        const side=Math.max(near,z-a[5]);L=Math.min(L,(-4.75-x)/side);R=Math.max(R,(4.75-x)/side)
+      }
+      slopes[n++]=L;slopes[n++]=R;
+      slopes[n++]=(a[3]-y)/d;slopes[n++]=(a[4]-y)/d;
+      slopes[n++]=a[1]?(-a[1]-x)/d:Infinity;slopes[n++]=(a[1]-x)/d
+    }
+    if(n)return hidden
+  }}
 // how high the ground stands over the cutting
 const top=S.top=z=>z>199?lerp(9.4,8.8,smooth(199,212,z)):z>180?lerp(10.7,9.4,smooth(188,199,z)):lerp(10.95,10.7,smooth(162,180,z));
 const ry=S.rampY=z=>lerp(10,5.5,clamp((z-S.ramp[1])/(S.ramp[0]-S.ramp[1])));
