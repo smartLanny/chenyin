@@ -548,9 +548,31 @@ G.initGfx=function(canvas){
   // fog sea surface
   G.initWater(sc);
   // post
-  const gl=r.getContext();const hf=!!(gl.getExtension('EXT_color_buffer_half_float')||gl.getExtension('EXT_color_buffer_float'));G.hdr=hf;
-  const mk=(w,h,o={})=>new T.WebGLRenderTarget(w,h,Object.assign({type:hf?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false},o));
-  const rt=G.rt={main:mk(4,4,{depthBuffer:true,samples:4,depthTexture:new T.DepthTexture(4,4,T.UnsignedIntType)}),b:[]};for(let i=0;i<5;i++)rt.b.push(mk(4,4));
+  const gl=r.getContext();
+  G.hdr=!!(gl.getExtension('EXT_color_buffer_half_float')||gl.getExtension('EXT_color_buffer_float'));
+  const mk=(w,h,o={})=>new T.WebGLRenderTarget(w,h,Object.assign({type:G.hdr?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false},o));
+  // An extension alone does not promise a complete framebuffer for this format and sample count.
+  const complete=t=>{
+    let ok=false;
+    try{r.setRenderTarget(t);ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE}
+    catch(e){}finally{r.setRenderTarget(null)}
+    while(gl.getError()!==gl.NO_ERROR)ok=false;
+    if(!ok)t.dispose();return ok};
+  const counts=f=>gl.getInternalformatParameter(gl.RENDERBUFFER,f,gl.SAMPLES)||[];
+  const depth=counts(gl.DEPTH_COMPONENT24),rt=G.rt={main:null,b:[]};
+  for(;;){
+    const first=mk(4,4);
+    if(complete(first)){
+      const color=counts(G.hdr?gl.RGBA16F:gl.RGBA8);
+      for(const n of [4,2,0]){
+        if(n&&(!color.includes(n)||!depth.includes(n)))continue;
+        const t=mk(8,8,{depthBuffer:true,samples:n,depthTexture:new T.DepthTexture(8,8,T.UnsignedIntType)});
+        if(complete(t)){rt.main=t;break}}
+      if(rt.main){rt.b.push(first);break}
+      first.dispose()}
+    if(!G.hdr)throw Error('No complete colour target');
+    G.hdr=false}
+  for(let i=1;i<5;i++)rt.b.push(mk(4,4));
   const qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(new T.PlaneGeometry(2,2));q.frustumCulled=false;qs.add(q);
   const vs='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';const pm=(fs,u)=>new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,uniforms:u,depthTest:false,depthWrite:false});
   const down=pm(`varying vec2 v;uniform sampler2D t;uniform vec2 px;uniform float th;vec3 f(vec2 o){vec3 c=min(max(vec3(0.),texture2D(t,v+o*px).rgb),vec3(12.));/* max first: it also drops a colour that is not a number */ float l=max(c.r,max(c.g,c.b));return th>0.?c*smoothstep(th,th+.9,l):c;}void main(){gl_FragColor=vec4((f(vec2(-1.,-1.))+f(vec2(1.,-1.))+f(vec2(-1.,1.))+f(vec2(1.,1.))+f(vec2(0.))*2.)/6.,1.);}`,{t:{value:null},px:{value:new T.Vector2()},th:{value:0}});
@@ -608,7 +630,7 @@ G.initGfx=function(canvas){
   float l=dot(col,vec3(.299,.587,.114));col=mix(col,vec3(.42,.06,.05)*(.4+l),hurt*smoothstep(.28,.8,length(v-.5)*1.25));uvec2 k=uvec2(gl_FragCoord.xy)+uint(fract(uT)*61.)*uvec2(971u,383u);k=k*1664525u+1013904223u;k.x+=k.y*1664525u;k.y+=k.x*1664525u;k^=k>>16u;k.x+=k.y*1664525u;float g=float((k.x>>16u)&65535u)/65535.;col+=(g-.5)*.026;
   gl_FragColor=vec4(mix(col,fadeC,fade),1.);}`,fu);
   const pass=(m,to)=>{q.material=m;r.setRenderTarget(to);r.render(qs,qc)};
-  if(G.initTaa)G.initTaa(r,rt,pass,pm);const taa=G.taa;
+  if(G.initTaa)G.initTaa(r,rt,pass,pm,complete);const taa=G.taa;
   // dpr: size the scene is drawn at; full: size of the canvas, reached by gathering frames
   G.setSize=function(w,h,dpr,full){const W=w*dpr|0,H=h*dpr|0;if(!taa.on||!full||full<dpr)full=dpr;if(r.domElement.width!==(w*full|0)||r.domElement.height!==(h*full|0))r.setSize(w*full|0,h*full|0,false);rt.main.setSize(W,H);taa.size(W,H,w*full|0,h*full|0);let a=W,b=H;for(const x of rt.b){a=Math.max(2,a>>1);b=Math.max(2,b>>1);x.setSize(a,b)}G.cam.aspect=w/h;fin.uniforms.asp.value=w/h;G.W=W;G.H=H};
   const H0=()=>rt.main.height;

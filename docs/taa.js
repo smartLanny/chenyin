@@ -5,13 +5,20 @@
 {
 const T=THREE,V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 G.taa={on:true,ok:true,n:0,sharp:.72,min:.05};
-G.initTaa=function(r,rt,pass,pm){
+G.initTaa=function(r,rt,pass,pm,complete){
   const gl=r.getContext(),A=G.taa,V2=(x=0,y=0)=>new T.Vector2(x,y),NA=6,NS=4;
   const mk=()=>{const t=new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false,type:'UNSIGNED_INT_2_10_10_10_REV',internalFormat:'RGB10_A2'});t.texture.generateMipmaps=false;return t};
-  rt.ink=mk();rt.h=[mk(),mk()];
-  {// some browsers cannot draw into ten bits a channel; eight will do there
-    r.setRenderTarget(rt.ink);const bad=gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE;while(gl.getError());r.setRenderTarget(null);if(bad){rt.ink.dispose();const m8=()=>new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false});rt.ink=m8();rt.h=[m8(),m8()]}}
-  rt.vel=G.hdr?new T.WebGLRenderTarget(4,4,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true,type:T.HalfFloatType,format:gl.getExtension('EXT_color_buffer_float')?T.RGFormat:T.RGBAFormat}):null;
+  // Work down only when the actual attachment failed. Some drivers expose RGBA16F without RG16F.
+  let ink=mk;rt.ink=ink();
+  if(!complete(rt.ink)){
+    ink=()=>new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false});
+    rt.ink=ink()}
+  rt.h=[ink(),ink()];
+  rt.vel=null;
+  if(G.hdr)for(const format of [T.RGFormat,T.RGBAFormat]){
+    if(format===T.RGFormat&&!gl.getExtension('EXT_color_buffer_float'))continue;
+    const t=new T.WebGLRenderTarget(4,4,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true,type:T.HalfFloatType,format});
+    if(complete(t)){rt.vel=t;break}}
   // how far each bone of the nearest figures has moved since the last frame, drawn small and plain
   const vsc=new T.Scene(),slot=[],prev=new WeakMap(),maxU=gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS),vu={tD:{value:null},cN:{value:new T.Matrix4()},cP:{value:new T.Matrix4()},nr:{value:.5},tm:{value:V2()}};
   const mats0=`uniform highp sampler2D tD;uniform float nr;varying vec4 n,o;
@@ -105,7 +112,15 @@ G.initTaa=function(r,rt,pass,pm){
   let cur=0,W=0,H=0,oW=0,oH=0;const fr=new T.Frustum(),col=new T.Sphere(),J=V2(),pv=new T.Matrix4(),VP=new T.Matrix4(),tmpM=new T.Matrix4(),vr=new T.Matrix4(),pc=new T.Vector3(),pf=new T.Vector3(),fw=new T.Vector3(),sv=[0,0],PJ=new T.Matrix4(),FT=new T.Matrix4(),cc=new T.Color(),NONE=new T.Color(9,9,9);let pfov=0,was=new Map();
   const hal=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=i/b|0}return r};
   // draw one square at a known depth and read it back: a browser that cannot hand over the depth of a smoothed picture gets the plain way
-  A.check=()=>{if(!rt.vel){A.ok=A.on=false}else try{const t=new T.WebGLRenderTarget(8,8,{type:T.HalfFloatType,samples:4,depthTexture:new T.DepthTexture(8,8,T.UnsignedIntType)}),o=new T.WebGLRenderTarget(4,4,{depthBuffer:false}),sc=new T.Scene(),cm=new T.OrthographicCamera(-1,1,1,-1,0,1),m=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial());m.position.z=-.25;sc.add(m);r.setRenderTarget(t);r.render(sc,cm);const q=pm('uniform highp sampler2D tD;void main(){gl_FragColor=vec4(texelFetch(tD,ivec2(3,3),0).rrr,1.);}',{tD:{value:t.depthTexture}});pass(q,o);const b=new Uint8Array(4);r.readRenderTargetPixels(o,1,1,1,1,b);r.setRenderTarget(null);A.probe=b[0];A.ok=Math.abs(b[0]-64)<4;t.dispose();o.dispose();q.dispose();m.geometry.dispose();m.material.dispose()}catch(e){A.ok=false}if(!A.ok){A.on=false;rt.main.depthTexture=null}};
+  A.check=()=>{
+    const t=rt.main;A.ok=false;
+    if(rt.vel){
+      const o=new T.WebGLRenderTarget(4,4,{depthBuffer:false}),sc=new T.Scene(),cm=new T.OrthographicCamera(-1,1,1,-1,0,1),m=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial());
+      const q=pm('uniform highp sampler2D tD;void main(){gl_FragColor=vec4(texelFetch(tD,ivec2(3,3),0).rrr,1.);}',{tD:{value:t.depthTexture}});
+      try{m.position.z=-.25;sc.add(m);r.setRenderTarget(t);r.render(sc,cm);pass(q,o);
+        const b=new Uint8Array(4);r.readRenderTargetPixels(o,1,1,1,1,b);A.probe=b[0];A.ok=Math.abs(b[0]-64)<4}
+      catch(e){}finally{r.setRenderTarget(null);o.dispose();q.dispose();m.geometry.dispose();m.material.dispose()}}
+    if(!A.ok){A.on=false;t.dispose();t.depthTexture=null;rt.vel?.dispose();rt.vel=null}};
   A.check();const depth=[gl.DEPTH_ATTACHMENT];
   A.size=(w,h,a,b)=>{const Q=G.U.uTa.value;if(!!Q.z!==A.on||w!==W||h!==H||a!==oW||b!==oH)A.n=0;if(!A.on&&Q.z){rt.vel.dispose();for(const t of rt.h)t.dispose()}rt.main.resolveDepthBuffer=A.on;Q.x=A.on?Math.max(-1.2,Math.log2(w/a)-.3):0;Q.z=A.on?Math.min(1,w/a):0;W=w;H=h;rt.ink.setSize(w,h);if(rt.vel&&A.on)rt.vel.setSize(w,h);oW=a;oH=b;if(A.on)for(const t of rt.h)t.setSize(a,b);u.inS.value.set(W,H);u.outS.value.set(oW,oH)};
   // a spark lights the ground for a few frames: let the light come and go at once instead of soaking in

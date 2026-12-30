@@ -145,6 +145,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 墙、门、风幕和锁定 | `cover`、`gate_shots`、`targets` |
 | 侧移射向 | `aim`、`aim_touch`、`aim_bounds` |
 | 城景视角和头目场地 | `perf_city`（可设 `WIDE=1`、`NOAA=1` 或 `SWEEP=1`）、`arena_draw` 和 `pace`（独占本机跑整帧） |
+| 纹理和阴影缓冲 | `gpu_targets`、`shadow_filter chromium webkit firefox` |
 | 三角形数量 | `perf` |
 
 `fb` 是电脑模拟的玩家打头目：`node test/fb.js <头目> <角色> <水平 0 到 1> <等级> <场数>`。头目代号：`hounds` 二郎，`mu` 穆，`heng` 衡，`shades` 五影，`xiao` 骁，`feng` 皋，`robe` 百衣，`bell` 抱钟人，`bandit` 掘冢客·伍。悬关的五丁·末用 `node test/xuan_boss.js ding xun .7 9 3`，悬棺匠·楔把 `ding` 换成 `xie`。同一套设定每次的胜负会有出入，看几场的平均。
