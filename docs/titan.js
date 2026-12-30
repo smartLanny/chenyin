@@ -21,7 +21,62 @@ const TR=[[2.7,4.3,3.2,.1],[3.7,3.8,2.9,.1],[5,3.7,2.75,.2],[6.4,3.95,2.7,.35],[
 const trunk=y=>{let i=0;while(i<TR.length-2&&y>TR[i+1][0])i++;const a=TR[i],b=TR[i+1],t=clamp((y-a[0])/(b[0]-a[0]));return[lerp(a[1],b[1],t),lerp(a[2],b[2],t),lerp(a[3],b[3],t)]};
 const chestZ=(x,y)=>{const t=trunk(y);return t[2]+t[1]*Math.sqrt(Math.max(.02,1-(x/t[0])**2))};
 const g2=(x,y,sx,sy)=>Math.exp(-(x*x)/(sx*sx)-(y*y)/(sy*sy));
-MO.bao={n:'抱钟人',boss:1,titan:1,nostab:1,dim:{},wp:null,hp:2750,po:230,sp:0,notes:900,scale:1,noGrip:1,r:3.1,bones:20,mk(s){const wy=WY+SY-UL-FL,ey=WY+SY-UL;
+// The same open hand as the fighters. In that frame x is the back of the hand, y here is distance from the wrist, z points to the thumb.
+// Each row: two hinges, fingertip, and the metacarpal line across the back. The thumb has one interphalangeal joint.
+const firstJoint=20,perHand=9,reach=.895;
+const digits=[[3.28,3.88,4.45,.67],[3.48,4.13,4.69,-.04],[3.18,3.84,4.40,-.61],[2.68,3.05,3.49,-1.04],[1.96,1.96,2.59,1.58]];
+const grip=(s,q,wy,H,f,th)=>{
+  // Give Human a view of the buffer. Its own bind pose must not be applied to the rest of the giant.
+  const h=G.hum({k:s.k,b:s.b},'shi',1.95),wrist=h.o.c[5],base=firstJoint+(q>0?0:perHand);
+  const ash=hex(0x463729),ochre=hex(0xa7906b);
+  const hand=(x,y,z)=>[q*(SX-.90*z-.11*smooth(.1,2,y)+.16*(z+.45)*smooth(2.45,3.8,y)),wy-reach*y,.91*x+.165*y+.66*smooth(.82,1.44,z)*smooth(.55,1.2,-x)];
+  h.cut('hand',{sides:[q],sub:1,mat:M.bone,c:v=>v.col,move:v=>{
+    const x=(q*v.x-wrist[0])*20,y=(wrist[1]-v.y)*20,z=(v.z-wrist[2])*20;
+    const p=hand(x,y,z),back=smooth(-.15,.8,v.nx*q),heel=smooth(.52,-.04,y);
+    // Close the open wrist inside the forearm, behind the beads.
+    p[0]=lerp(p[0],q*(SX-.59*z),heel);p[1]+=heel*.16;p[2]=lerp(p[2],x*.78,heel);
+    let relief=0,shade=0;
+    for(let j=0;j<4;j++){
+      const u=digits[j][3],k=2.16-.13*Math.abs(j-1),a=z-u*lerp(.33,1,clamp(y/k));
+      const cord=g2(a,y-1.32,.092,.73),knuckle=g2(z-u,y-k,.215,.24);
+      relief+=.056*cord+.087*knuckle;shade+=.13*cord+.23*knuckle-.14*g2(a+.136,y-1.5,.08,.65)
+    }
+    p[2]+=back*relief;
+    if(p[2]<-.26)p[2]=-.26+(p[2]+.26)*.54;
+    const isThumb=y<2.68&&z>.78&&x<-.44,j=isThumb?4:z>.29?0:z>-.45?1:z>-.91-.32*smooth(2.5,3.6,y)?2:3;
+    const [a,b]=digits[j],id=base+j*2;
+    let u=H,t=f,k=smooth(1.57,2.45,y);
+    if(isThumb){t=th;k=smooth(.46,1.38,y)*smooth(.79,1.11,z);if(y>1.72){u=th;t=id;k=smooth(1.72,2.15,y)}}
+    else if(y>a-.25){u=f;t=id+(y>b?1:0);k=smooth(a-.25,a+.20,y)}
+    // The first index also selects which hand lights during the wind-up.
+    v.w=[[u,1-k],[t,k]];
+    const joint=Math.exp(-(((y-a)/.13)**2))+(isThumb?0:Math.exp(-(((y-b)/.091)**2)));
+    const pad=smooth(2.07,2.67,y)*(.027+.064*joint)*smooth(4.68,4.47,y);
+    p[0]-=q*pad*v.nz;p[2]+=pad*v.nx*q;
+    const wear=.05*Math.sin(z*16+x*8)*Math.sin(y*10-z*5);
+    v.col=mix3(ash,ochre,clamp(.68+shade*back+.10*back+wear-.32*joint-.16*heel));
+    return p.map((a,i)=>a-v.r[i])
+  }});
+  // Curved plates of dark lacquer, bedded under the cuticle and curling over the ends of the fingers.
+  const root=hex(0x47372d),tip=hex(0x221b1c);
+  const beds=[[-.49,-.81,.84,.87],[-.45,-.80,-.13,-.19],[-.39,-.69,-.95,-1.04],[-.45,-.66,-1.41,-1.46],[-.99,-1.26,1.63,1.85]];
+  for(let j=0;j<5;j++){
+    const thumb=j===4,L=digits[j][2],n=base+j*2+(thumb?0:1);
+    const [x0,x1,z0,z1]=beds[j];
+    const length=thumb?.43:j===3?.34:.48,span=j===1?1.115:1.24;
+    s.p(thumb?th:f,K=>surf(K,10,7,(u,v)=>{
+      const a=Math.cos(TAU*u),b=Math.sin(TAU*u),t=v*span,end=smooth(.58,1,v);
+      const edge=a*(thumb?.172:j===3?.115:.155)*(.7+.3*smooth(0,.3,v)-.96*end);
+      const d=(thumb?.032:-.048)-.055*(1-smooth(0,.17,v))-.051*end+b*(.106-.096*end);
+      const x=lerp(x0,x1,t),z=lerp(z0,z1,t),y=L-length*(1-t);
+      return thumb?hand(x+.54*d-.84*edge,y,z+.84*d+.54*edge):hand(x+d,y,z+edge)
+    },(u,v)=>mix3(root,tip,clamp(.28+v*.72-.22*Math.sin(TAU*u))),M.bone,p=>{
+      const y=(wy-p[1])/reach,t=1-(L-y)/length,mid=hand(lerp(x0,x1,t),y,lerp(z0,z1,t));
+      return [p[0]-mid[0],0,p[2]-mid[2]+.04]
+    },1),n,()=>1)
+  }
+};
+MO.bao={n:'抱钟人',boss:1,titan:1,nostab:1,dim:{},wp:null,hp:2750,po:230,sp:0,notes:900,scale:1,noGrip:1,r:3.1,bones:firstJoint+2*perHand,mk(s){const wy=WY+SY-UL-FL,ey=WY+SY-UL;
   // lap: the robe runs off his knees on to the stone
   s.p(0,K=>{robe(K,[[0,-1.2,1.2,8.9,5.9],[0,-.05,1.1,8.5,5.6],[0,.35,.9,7.5,5.0],[0,1.2,.6,6.3,4.4],[0,2.3,.3,5.0,3.6],[0,3.5,0,3.9,3.0]],150,16,{k:27,amp:.17,top:.3,seed:1.3});
     for(const q of[1,-1])robe(K,[[q*5.0,-.3,2.0,3.7,3.8],[q*4.9,.5,2.1,3.5,3.6],[q*4.7,1.5,2.1,2.9,3.1],[q*4.4,2.3,1.9,2.0,2.3],[q*4.2,2.85,1.7,.9,1.1],[q*4.1,2.95,1.6,.05,.05]],72,14,{k:15,amp:.13,top:.5,seed:q*2.2,drift:1.2});
@@ -46,13 +101,9 @@ MO.bao={n:'抱钟人',boss:1,titan:1,nostab:1,dim:{},wp:null,hp:2750,po:230,sp:0
     // the opening of the sleeve hangs on the palm side
     s.p(F,K=>{robe(K,[[x,wy+.55,-1.35,2.5,3.1],[x,wy+1.0,-1.2,2.4,2.95],[x,wy+2.2,-.75,2.1,2.4],[x,wy+4.2,-.3,1.8,1.9],[x,ey+.4,0,1.5,1.5]],64,22,{k:13,amp:.16,top:.4,seed:q*1.7,band:.2,drift:1.6});
       K.loft([S1(x,wy+.6,-1.32,2.3,2.85),S1(x,wy+1.7,-.95,1.55,1.8),S1(x,wy+2.8,-.45,.9,.95)],24,0x1c0e12,M.cloth,{});
-      K.lathe(x,wy-.05,0,[[.5,0],[.56,.5],[.7,2.0],[.86,3.6],[.8,5.2]],16,SKIN,M.bone,{cap:false})});
+      K.lathe(x,wy-.05,0,[[.5,0],[.56,.5],[.7,2.0],[.86,3.6],[.8,5.2]],16,0x8c7759,M.bone,{cap:false})});
     s.p(F,K=>{for(let i=0;i<13;i++){const a=i/13*TAU;K.lathe(x+Math.cos(a)*.78,wy+.1,Math.sin(a)*.72,[[.02,0],[.15,.05],[.21,.19],[.15,.33],[.02,.38]],7,i?0x4a2a1c:GOLD,i?M.wood:M.metal,{cap:false})}});
-    // the hand. knuckles on +z, palm on -z, fingers down
-    s.p(H,K=>{surf(K,30,16,(u,v)=>{const a=u*TAU,s0=cat([[wy-2.3,.04,.9,.06],[wy-2.02,.05,1.08,.34],[wy-1.75,.05,1.14,.45],[wy-1.1,.04,1.1,.48],[wy-.45,0,.86,.46],[wy+.12,0,.56,.5]],v);let X=Math.cos(a)*s0[2],Z=s0[1]+Math.sin(a)*s0[3];if(Math.sin(a)>0){const w=Math.sin(a)*smooth(0,.16,v);for(let i=0;i<4;i++){const fx=(i-1.5)*.53;Z+=w*(.17*g2(X-fx,s0[0]-(wy-1.86),.19,.24)+.075*Math.exp(-(((X-fx*lerp(1,.62,v))/.09)**2))*smooth(0,.25,v)*(1-v))}}return[x+X,s0[0],Z]},(u,v)=>{const a=u*TAU;return mix3(HS2,HS,clamp(.62+.5*Math.sin(a)*(.6+.4*Math.sin(a*9))))},M.bone,p=>[p[0]-x,0,p[2]],1)});
-    const LEN=[1.55,1.95,1.85,1.4];for(let i=0;i<4;i++){const j=q>0?i:3-i,fx=(i-1.5)*.53,L=LEN[j],ky=wy-1.9;s.p(f,K=>{K.tube([[x+fx,ky+.12,.06],[x+fx*1.02,ky-L*.16,.08],[x+fx*1.04,ky-L*.36,.08],[x+fx*1.07,ky-L*.52,.06],[x+fx*1.08,ky-L*.68,.0],[x+fx*1.09,ky-L*.84,-.07],[x+fx*1.1,ky-L,-.16]],.27,10,SKIN,M.bone,{rf:t=>t>.98?.45:1.0-.22*t+.2*Math.exp(-((t-.5)**2)*120)+.14*Math.exp(-((t-.8)**2)*160)+.12*Math.exp(-(t*t)*90)});
-      K.tube([[x+fx*1.1,ky-L+.36,.13],[x+fx*1.1,ky-L-.1,.09],[x+fx*1.1,ky-L-.5,-.05],[x+fx*1.1,ky-L-.95,-.3]],.17,6,0x2c211a,M.bone,{rf:t=>1-t*.8})})}
-    s.p(th,K=>{const u=-q;K.tube([[x+u*.6,wy-.4,-.06],[x+u*.95,wy-.8,-.14],[x+u*1.2,wy-1.15,-.2],[x+u*1.42,wy-1.55,-.25],[x+u*1.55,wy-1.95,-.3],[x+u*1.62,wy-2.25,-.36]],.34,10,SKIN,M.bone,{rf:t=>t>.98?.5:1.12-.34*t+.16*Math.exp(-((t-.58)**2)*110)});K.tube([[x+u*1.62,wy-2.0,-.14],[x+u*1.7,wy-2.45,-.22],[x+u*1.72,wy-2.85,-.4]],.17,6,0x2c211a,M.bone,{rf:t=>1-t*.8})})}
+    grip(s,q,wy,H,f,th)}
   // the head: a dead monk, lacquered and once gilded. chin at 0, crown at 4
   const HY=WY+NY,z=1.35,HP=[[0,.34,.42],[.3,.74,.86],[.8,1.08,1.16],[1.5,1.32,1.34],[2.2,1.46,1.46],[2.9,1.5,1.5],[3.5,1.34,1.38],[3.9,.9,.95],[4.05,.2,.2]];
   const hr=y=>{let i=0;while(i<HP.length-2&&y>HP[i+1][0])i++;const n=HP.length-1,A=HP[Math.max(0,i-1)],B=HP[i],C=HP[i+1],D=HP[Math.min(n,i+2)],f=clamp((y-B[0])/(C[0]-B[0]));const g=k=>.5*(2*B[k]+(C[k]-A[k])*f+(2*A[k]-5*B[k]+4*C[k]-D[k])*f*f+(3*B[k]-A[k]-3*C[k]+D[k])*f*f*f);return[g(1),g(2)]};
@@ -109,7 +160,12 @@ const eq=(q,p,y,r)=>q.setFromEuler(EU.set(p,y,r,'YXZ')),EU=new T.Euler(),QA=new 
 const face=(q,dir,front)=>{Y1.copy(dir).negate().normalize();Z1.copy(front).addScaledVector(Y1,-front.dot(Y1)).normalize();X1.crossVectors(Y1,Z1);mm.makeBasis(X1,Y1,Z1);return q.setFromRotationMatrix(mm)};
 G.TitanRig=class extends G.Rig{
   constructor(mesh,dim,scale){super(mesh,dim,1);const wy=WY+SY-UL-FL,ey=WY+SY-UL,HY=WY+NY;
-    this.bind=[[0,0,0],[0,WY,0],[0,HY,.9],[SX,WY+SY,0],[SX,ey,0],[SX,wy,0],[-SX,WY+SY,0],[-SX,ey,0],[-SX,wy,0],[SX,wy-1.9,.05],[-SX,wy-1.9,.05],[SX-.6,wy-.6,-.1],[-SX+.6,wy-.6,-.1],[0,6.1,3.55],[0,HY+.6,2.4],[0,0,0],[0,0,13.6],[0,HY+2,2.5],[0,HY,.9],[0,HY,.9]];while(this.pos.length<20){this.pos.push(V3());this.q.push(new T.Quaternion());this.sc.push([1,1,1])}
+    this.bind=[[0,0,0],[0,WY,0],[0,HY,.9],[SX,WY+SY,0],[SX,ey,0],[SX,wy,0],[-SX,WY+SY,0],[-SX,ey,0],[-SX,wy,0],[SX,wy-1.9,.05],[-SX,wy-1.9,.05],[SX-.6,wy-.6,-.1],[-SX+.6,wy-.6,-.1],[0,6.1,3.55],[0,HY+.6,2.4],[0,0,0],[0,0,13.6],[0,HY+2,2.5],[0,HY,.9],[0,HY,.9]];
+    // Two more joints per long finger, and the end of the thumb. Still fits the 39-bone material.
+    for(const q of[1,-1])for(let j=0;j<5;j++)for(let m=0;m<(j===4?1:2);m++){
+      const d=digits[j];this.bind.push([q*(SX-.9*d[3]-.11),wy-reach*d[m],j===4?-.29:m?-.044:.070])
+    }
+    while(this.pos.length<this.bind.length){this.pos.push(V3());this.q.push(new T.Quaternion());this.sc.push([1,1,1])}
     this.no=V3();this.nw=null;this.nb=V3();this.fl=0;this.flT=0;this.side=0;
     this.H=[1,-1].map(q=>({q,p:V3(q*3.3,3.4,5.2),to:V3(q*3.3,3.4,5.2),d:V3(-q*.8,-.2,.6),dt:V3(-q*.8,-.2,.6),f:V3(q*.6,.1,.75),ft:V3(q*.6,.1,.75),c:.5,ct:.5,k:5}));
     this.lean=[.1,0,0];this.leanT=[.1,0,0];this.lk=3;this.hd=[.32,0,0];this.hdT=[.32,0,0];this.hk=4;this.bell=[0,0,0,0];this.bellT=[0,0,0,0];this.bk=4;this.coil=-.5;this.coilT=-.5;this.wax=1;this.act=0;this.sw=V3();this.j=0}
@@ -130,7 +186,15 @@ G.TitanRig=class extends G.Rig{
       const S=P[b].set(q*SX,SY,.25).applyQuaternion(Q[1]).add(P[1]);tA.copy(H.p);const L=tA.distanceTo(S),st=clamp(L/((UL+FL)*.975),1,1.6);this.sc[b][1]=this.sc[b+1][1]=st;tB.set(q*.9,.55,-.35);this.two(b,S,tA,UL*st,FL*st,tB,-1);
       // the sleeve hangs down from the arm, so its open side looks at the ground
       {tB.copy(P[b+2]).sub(P[b+1]).normalize();tC.set(q*.35,1,.12);face(Q[b+1],tB,tC);tB.copy(P[b+1]).sub(P[b]).normalize();tC.set(q*.4,1,.1);face(Q[b],tB,tC)}
-      face(Q[b+2],H.d,H.f);const f=9+i,t=11+i;P[f].set(0,-1.9,.05).applyQuaternion(Q[b+2]).add(P[b+2]);Q[f].copy(Q[b+2]).multiply(QB.setFromAxisAngle(XA,H.c));P[t].set(-q*.6,-.6,-.1).applyQuaternion(Q[b+2]).add(P[b+2]);Q[t].copy(Q[b+2]).multiply(eq(QB,H.c*.5,0,-q*H.c*.35))}
+      face(Q[b+2],H.d,H.f);const f=9+i,t=11+i;P[f].set(0,-1.9,.05).applyQuaternion(Q[b+2]).add(P[b+2]);
+      // On the bell the two hands overlap, the left fingertips reaching behind the right.
+      const hold=smooth(.1,.5,H.c)*smooth(9,7,H.p.z);
+      Q[f].copy(Q[b+2]).multiply(eq(QB,H.c+hold*(i?-.315:.125),0,.064*hold));P[t].set(-q*.6,-.6,-.1).applyQuaternion(Q[b+2]).add(P[b+2]);Q[t].copy(Q[b+2]).multiply(eq(QB,H.c*.5,0,-q*H.c*.35))
+      for(let j=0;j<perHand;j++){
+        const k=firstJoint+i*perHand+j,prev=j===8?t:j%2?k-1:f,l=this.bind[k],o=this.bind[prev];
+        P[k].set(l[0]-o[0],l[1]-o[1],l[2]-o[2]).applyQuaternion(Q[prev]).add(P[prev]);
+        Q[k].copy(Q[prev]).multiply(QB.setFromAxisAngle(XA,H.c*(j===8?.5:j%2?.27:.48)))
+      }}
     P[15].copy(P[this.act===2?2:this.act===3?13:this.act?8:5]);Q[15].identity();this.wx=SEAT[0];this.wy=SEAT[1];this.wz=SEAT[2];this.yaw=0;this.upload()}
 };
 const XA=V3(1,0,0);
