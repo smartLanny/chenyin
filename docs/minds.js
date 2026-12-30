@@ -60,10 +60,19 @@ class Er{
   constructor(a){this.a=a;this.q=[];this.reset()}
   reset(){this.cd=1.4;this.q.length=0;this.open=0;this.grief=0;this.last=-1;this.n=0;this.imp=[];this.a.eyeO=0}
   // no two of them may land inside the same breath
-  slot(at,gap=.6){this.imp=this.imp.filter(t=>t>G.time-.7);if(this.imp.some(t=>Math.abs(t-at)<gap))return false;this.imp.push(at);return true}
+  slot(at,gap=.6){
+    this.imp=this.imp.filter(t=>t>G.time-.7);if(this.imp.some(t=>Math.abs(t-at)<gap))return false;
+    // A dog can start before the next cut starts. Only count that cut while the chain is intact.
+    const a=this.a;
+    if(a.linked()){
+      const m=a.mv,n=a.M.L[this.q[0]],end=a.wt-a.t+m.ac/a.sp+Math.min(m.rc/a.sp,m.lk??.12)+Math.max(0,a.hs);
+      if(Math.abs(G.time+end+(n.wu+n.ac*.5)/a.b.atk-at)<gap)return false
+    }
+    this.imp.push(at);return true
+  }
   start(){const a=this.a,t=G.P;a.state='free';a.yaw=Math.atan2(t.x-a.x,t.z-a.z);a.begin(a.M.L[5],'L');this.cd=1;this.imp=[G.time+.42,G.time+a.wt+.1];for(const k of a.kin)k.ai.first&&k.ai.first()}
   go(...s){const a=this.a,ms=a.M.L;this.q.length=0;this.q.push(...s);const i=this.q.shift(),m=ms[i];if(!this.slot(G.time+m.wu/a.b.atk+m.ac*.5,.5)){this.q.length=0;this.cd=.18;return false}a.begin(m,'L');this.last=i;this.n++;this.cd=(this.open?.6:.95)+R()*.8;return true}
-  next(){const i=this.q.shift();if(i!=null)this.a.begin(this.a.M.L[i],'L')}
+  next(){const i=this.q.shift();if(i!=null){const a=this.a,m=a.M.L[i];a.begin(m,'L');this.imp.push(G.time+a.wt+m.ac*.5/a.sp)}}
   cry(m){const a=this.a;this.open=1;a.eyeO=1;a.b.atk=1.08;a.po=0;G.run.enrage(a);a.rig.world(2,0,.13,.15,V);G.burst(V.x,V.y,V.z,26,4,[1.6,1.1,.3],{life:.9,size:.14,kind:1});G.light(V.x,V.y,V.z,[2.6,1.8,.8],12,.7,2.4)}
   kinDown(v){if(v.id==='xiao'){this.grief=1;G.ui.toast('哮天倒下了')}}
   // the blade goes into a lamp post and stays there
@@ -84,10 +93,26 @@ const V=V3();
 class Dog{
   constructor(a,lord){this.a=a;this.L=lord;this.sd=a.id==='xiao'?-1:1;this.reset()}
   reset(){this.cd=1.5+(this.sd>0?.9:0);this.mourn=0;this.out=0}
+  // The opening pounce should interrupt, but a buffered roll must beat the falling blade.
+  answered(r){const p=G.P;if(r===1&&this.a.id==='xiao'&&this.a.mv===this.a.M.L[2]&&p.state==='hurt')p.hT=Math.min(p.hT,.12)}
   first(){const a=this.a,t=G.P;a.state='free';a.yaw=Math.atan2(t.x-a.x,t.z-a.z);if(a.id==='xiao'){a.begin(a.M.L[2],'L')}this.cd=a.id==='xiao'?2:1.7}
   tick(dt){const a=this.a,l=this.L;if(a.dead)return;if(this.mourn){const dx=l.x-a.x,dz=l.z-a.z,d=hyp(dx,dz);if(d>1.7){a.mx=dx/d*.32;a.mz=dz/d*.32;a.faceT=null}else{still(a);a.lieDown(1)}return}
+    // A hit can stop one attacker while the other is still winding up. Compare both clocks.
+    const p=G.P;
+    if(p?.state==='hurt'&&p.hT>.2){
+      const o=p.lastBy===l?a:p.lastBy===a?l:null;
+      // Before the .12 s stride starts, the full lunge is still available.
+      if(o?.state==='atk'&&o.mv?.re>0&&o.wt-o.t>.12){
+        // Estimate contact at the usual start of sweep, with one step for a buffered action.
+        const q=o.sj||o,hit=o.wt-o.t+Math.max(0,o.hs)+.12*o.mv.ac/o.sp;
+        if(hit<p.hT-p.t+Math.max(0,p.hs)+dt&&hyp(q.x-p.x,q.z-p.z)<=o.mv.re*o.s+.25+p.r+o.lun)p.hT=.2
+      }
+    }
     if(a.state!=='free'){return}if(!inFight(l)){still(a);a.faceT=a.homeYaw;return}const s=see(a),t=s.t;if(t.dead){still(a);return}this.cd-=dt*(t.ash>0?1.9:1);this.out-=dt;a.faceT=s.ang;const X=a.id==='xiao',ms=a.M.L,bit=G.time-(t.dogT||-9)<1;
-    if(this.cd<0&&!bit&&!(t.inv>.2&&t.state==='down')){const m=s.e<1.6?ms[1]:s.e<(X?6.4:5)?ms[0]:null;if(m&&l.ai.slot(G.time+m.wu+m.ac*.5)){a.begin(m,'L');this.cd=(X?1.7:2.5)+R()*(X?1.2:1.6);this.out=1;return}if(m)this.cd=.12}
+    if(this.cd<0&&!bit&&!(t.inv>.2&&t.state==='down')){const m=s.e<1.6?ms[1]:s.e<(X?6.4:5)?ms[0]:null;
+      // The roll opens at .62. Allow one more frame and exclude the pause on impact.
+      const early=m&&t.state==='down'&&t.t+m.wu<.65+Math.max(0,t.hs);
+      if(m&&!early&&l.ai.slot(G.time+m.wu+m.ac*.5)){a.begin(m,'L');this.cd=(X?1.7:2.5)+R()*(X?1.2:1.6);this.out=1;return}if(m)this.cd=.12}
     // where to wait: to one side of him, away from the master
     const ba=Math.atan2(t.x-l.x,t.z-l.z)+this.sd*(l.dead?PI:1.25),D=this.out>0?4.6:3.7;let x=t.x+Math.sin(ba)*D,z=t.z+Math.cos(ba)*D;if(G.ground(x,z,a.y,1,1)===null||G.blocked(x,z,a.y,.4)){x=t.x-s.ux*D;z=t.z-s.uz*D}const dx=x-a.x,dz=z-a.z,d=hyp(dx,dz);if(d>.5){const k=Math.min(1,d/1.6);a.mx=dx/d*k;a.mz=dz/d*k;if(d>2.4)a.faceT=null}else still(a)}
 }
