@@ -178,24 +178,49 @@ G.buildWorld=function(data){const k=G.kit=new G.Kit(),R=()=>k.rnd();G.anim=[];un
   if(Q){index=neighborhood(samp,0,2,30,16);index1=neighborhood(samp1,0,2,30,16)}
   // ----- floors: top, skirt, curbs
   const was=(x,z)=>gone.get(Math.floor(x/CS)*1000+Math.floor(z/CS))||NONE,other=(f,x,z,y)=>{for(const L of late?[near(x,z)]:[near(x,z),was(x,z)])for(const g of L)if(g!==f&&(late||!g.late)&&inF(g,x,z,.12)&&Math.abs(yF(g,x,z)-y)<.9)return true;return false};
+  // Only the market stairs meet the south faces of these two landings.
+  const heads=new Map();
+  if(Q)for(const s of F)if(s.area==='market'&&s.t==='s'&&s.dz===-1){
+    const f=F.find(g=>g.t!=='s'&&g.y===s.y1&&inF(g,s.x1,s.z1));if(f)heads.set(f,s)
+  }
   const curb=(f,x,y,z,ang,len,st)=>{ // z axis of local frame points outward
     k.at(x,y,z,ang,()=>{if(st==='rail'){k.box(0,0,.28,.14,.95,.14,0x3a3f4e,6,{vox:false,j:0});k.box(0,.82,.28,len,.07,.07,0x4a4f60,6,{vox:false,j:0});k.box(0,.42,.28,len,.05,.05,0x3a3f4e,6,{vox:false,j:0})}
       else if(st==='wood'){k.box(0,0,.28,.17,1,.17,WOOD,4,{vox:false});k.box(0,.7,.28,len,.12,.08,WOOD,4,{vox:false})}
-      else{k.box(0,-.05,.27,len+.02,.42,.34,st,1,{vox:false,j:.05});if(R()<.16)k.box(0,.37,.27,.46,.2,.46,st,1,{vox:false})}})};
-  const HID=F.filter(f=>f.hid);
-  const edge=(f,px,pz,ox,oz,y,len,st)=>{if(!other(f,px+ox*.6,pz+oz*.6,y)){const m=HID.some(g=>inF(g,px+ox*.3,pz+oz*.3,.3)&&Math.abs(g.y-y)<.9)&&k.mark();curb(f,px,y,pz,Math.atan2(ox,oz),len,st);if(m)k.cut(m)}};
+      else{const s=heads.get(f),foot=s&&z>s.z1-.6&&Math.abs(x-s.x1)<s.w+1?.3:0;
+        k.box(0,-.05-foot,.27,len+.02,.42+foot,.34,st,1,{vox:false,j:.05});if(R()<.16)k.box(0,.37,.27,.46,.2,.46,st,1,{vox:false})}})};
+  const HID=F.filter(f=>f.hid),mouth=f=>f.area==='quay'&&f.t==='c'?2.1:0;
+  const edge=(f,px,pz,ox,oz,y,len,st)=>{if(other(f,px+ox*.6,pz+oz*.6,y))return;
+    // At the western stair the canal is already below the edge probe. Keep the same dice.
+    const m=(ox<0&&Math.abs(pz-f.z)<mouth(f)||HID.some(g=>inF(g,px+ox*.3,pz+oz*.3,.3)&&Math.abs(g.y-y)<.9))&&k.mark();
+    curb(f,px,y,pz,Math.atan2(ox,oz),len,st);if(m)k.cut(m)};
+  // Pull the paving and its moulding back to the top block. Shift the next row too so the corners do not fold.
+  const trim=(f,s,m,M)=>{
+    for(const [key,b]of k.ch)for(let i=(m.b.get(key)?.[0]||0)*3;i<b.n*3;i+=3){
+      const x=b.p[i]-s.x1,z=b.p[i+2];
+      if(Math.abs(x)>s.w||z<s.z1-.8||b.p[i+1]<f.y-.65)continue;
+      if(Math.abs(x)>s.w/2)b.p[i]=s.x1+Math.sign(x)*(s.w+.1);
+      const lip=(f.r?Math.hypot(x,z-f.z)-f.r:z-f.z-f.hd)-M;
+      if(z>s.z1)b.p[i+2]=s.z1+.02+lip
+    }
+  };
   const lay=f=>{const A=AREAS[f.area],off=(f.i%9)*.004+(f.drawY||0),wall=A.wall,pv=A.pave,M=.5;if(f.nd)return;const st=f.br===2||A.bare?null:f.area==='bellows'||f.roof?'rail':f.area==='dyers'?'wood':A.st||wall;
     const topm=f.roof?(f.i%2?4:2):f.t==='c'?2:(A.fl||2),topc=f.roof?(f.i%2?0x7d6353:pv):pv;
+    const stair=heads.get(f),mark=stair&&k.mark();
     if(f.t==='r'){const w=f.hw*2+M*2,d=f.hd*2+M*2;const bot=f.br?1.4:Math.min(14,f.y-Math.min(terr(f.x-f.hw,f.z+f.hd),terr(f.x+f.hw,f.z+f.hd),terr(f.x,f.z+f.hd+1),terr(f.x-f.hw,f.z))+2);
       k.box(f.x,f.y-bot+off,f.z,w,bot,d,wall,f.roof?0:1,{top:topm,topc,sub:1.25});
       if(!f.roof)k.box(f.x,f.y-.55+off,f.z,w+.3,.3,d+.3,wall,1,{vox:false}); // cornice
+      if(mark)trim(f,stair,mark,M);
       if(f.br)for(const sx of[-1,1])for(const sz of[-1,1])k.box(f.x+sx*(f.hw-1),-16,f.z+sz*(f.hd-.4),1.5,f.y+15,1.5,wall,1);
       const n1=Math.round(f.hw*2/1.25)||1,n2=Math.round(f.hd*2/1.25)||1;if(st){for(let i=0;i<n1;i++){const x=f.x-f.hw+(i+.5)*f.hw*2/n1;edge(f,x,f.z+f.hd,0,1,f.y,f.hw*2/n1,st);edge(f,x,f.z-f.hd,0,-1,f.y,f.hw*2/n1,st)}for(let i=0;i<n2;i++){const z=f.z-f.hd+(i+.5)*f.hd*2/n2;edge(f,f.x+f.hw,z,1,0,f.y,f.hd*2/n2,st);edge(f,f.x-f.hw,z,-1,0,f.y,f.hd*2/n2,st)}}
       if(f.roof)facade(k,f.x,f.y-bot,f.z,w,bot,d,A,R)}
-    else if(f.t==='c'){const bot=Math.min(18,f.y-Math.min(...[0,1,2,3,4,5,6,7].map(i=>terr(f.x+Math.cos(i*PI/4)*(f.r+1),f.z+Math.sin(i*PI/4)*(f.r+1))))+2);const r=f.r+M,sg=Math.max(20,Math.round(r*4));
+    else if(f.t==='c'){const span=mouth(f),lip=span&&k.mark(),bot=Math.min(18,f.y-Math.min(...[0,1,2,3,4,5,6,7].map(i=>terr(f.x+Math.cos(i*PI/4)*(f.r+1),f.z+Math.sin(i*PI/4)*(f.r+1))))+2);const r=f.r+M,sg=Math.max(20,Math.round(r*4));
       if(!A.bare){k.lathe(f.x,f.y-bot+off,f.z,[[r+.9,0],[r,bot*.35],[r,bot*.7],[r,bot-.6]],sg,wall,1,{cap:false,smooth:false,vox:true});k.lathe(f.x,f.y-.6+off,f.z,[[r,0],[r+.22,.1],[r+.22,.38],[r,.45],[r,.6]],sg,wall,1,{cap:false,smooth:false})}k.vbox(f.x,f.y-1,f.z,r*1.4,1,r*1.4);
       // ring-laid floor, one segment count throughout so the rings stay watertight
-      const c0=k.col(pv,0);const n=Math.max(3,Math.ceil(r/1.25)),q0=Math.max(24,Math.round(r*4.2));for(let j=0;j<n;j++){const a=r*j/n,b=r*(j+1)/n;for(let i=0;i<q0;i++){const t0=i/q0*TAU,t1=(i+1)/q0*TAU;const ring=(j===n-2&&!A.bare)?.74:1;const cc=c0.map(v=>v*ring);const y=f.y+off;const P=(t,q)=>[f.x+Math.cos(t)*q,A.bare&&q===r?y-.4:y,f.z+Math.sin(t)*q];k.quad(P(t0,a),P(t1,a),P(t1,b),P(t0,b),cc,A.bare?11:2)}}
+      const c0=k.col(pv,0);const n=Math.max(3,Math.ceil(r/1.25)),q0=lip?sg:Math.max(24,Math.round(r*4.2));for(let j=0;j<n;j++){const a=r*j/n,b=r*(j+1)/n;for(let i=0;i<q0;i++){const t0=i/q0*TAU,t1=(i+1)/q0*TAU;const ring=(j===n-2&&!A.bare)?.74:1;const cc=c0.map(v=>v*ring);const y=f.y+off;const P=(t,q)=>[f.x+Math.cos(t)*q,A.bare&&q===r?y-.4:y,f.z+Math.sin(t)*q];k.quad(P(t0,a),P(t1,a),P(t1,b),P(t0,b),cc,A.bare?11:2)}}
+      if(mark)trim(f,stair,mark,M);
+      // The rim hid three treads. Keep the cap and wall on the same arc with 5.5 cm for the chord.
+      if(lip)for(const [key,b]of k.ch)for(let i=(lip.b.get(key)?.[0]||0)*3;i<b.n*3;i+=3){
+        const z=b.p[i+2]-f.z;if(Math.abs(z)<span)b.p[i]=Math.max(b.p[i],f.x-Math.sqrt((f.r+.055)**2-z*z))}
       const m=st?Math.round(f.r*TAU/1.25):0;for(let i=0;i<m;i++){const t=(i+.5)/m*TAU,c=Math.cos(t),s=Math.sin(t);edge(f,f.x+c*f.r,f.z+s*f.r,c,s,f.y,f.r*TAU/m+.12,st)}}
     else{const ang=Math.atan2(f.dx,f.dz),rise=f.y1-f.y0,W=f.w*2+M*2;k.at(f.x0,0,f.z0,ang,()=>{
         if(f.br===2){bridgeLight(f);return}
@@ -220,8 +245,10 @@ G.buildWorld=function(data){const k=G.kit=new G.Kit(),R=()=>k.rnd();G.anim=[];un
     k.rnd=r0}
   function bridgeLight(f){ // taut strings strung between ridge and choir
     for(let i=0;i<=1;i++){const s=i?1:-1;k.box(s*1.9,f.y0-1.5,-.2,.6,5,.6,BRASS,6);k.box(s*1.9,f.y1-1.5,f.l+.2,.6,5,.6,BRASS,6)}
-    for(let i=0;i<9;i++){const x=(i-4)*.4;k.tube([0,.25,.5,.75,1].map(t=>[x,f.y0-.06-Math.sin(t*PI)*.12,f.l*t]),.045,5,0xd9c48a,6)}
-    const n=Math.round(f.l/1.05);for(let i=0;i<n;i++)k.box(0,f.y0-.09,f.l*(i+.5)/n,3.5,.09,.52,0x86705a,4,{vox:false,bot:true,j:.18});
+    // Keep the crest of each taut string inside the underside, even at midspan.
+    for(let i=0;i<9;i++){const x=(i-4)*.4;k.tube([0,.25,.5,.75,1].map(t=>[x,f.y0-.08-Math.sin(t*PI)*.03,f.l*t]),.045,5,0xd9c48a,6)}
+    // Keep the board tops between the stone lintel and the west landing, 8 mm apart.
+    const n=Math.round(f.l/1.05),board=k.plank();for(let i=0;i<n;i++)k.box(0,f.y0-.09,f.l*(i+.5)/n,3.5,.094,.52,0x86705a,board,{vox:false,bot:true,j:.18});
     for(const s of[-1,1])for(let j=0;j<3;j++)k.tube(Array.from({length:13},(_,i)=>{const t=i/12;return[s*1.85,f.y0+.35+j*.5+(2*t-1)**2*(1.1+j*.55),f.l*t]}),.03,4,0xd9c48a,6)}
 
   if(!Q){C.build({k,R,F,AREAS,terr,samp,other,near,inF,yF});return}
