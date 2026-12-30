@@ -170,7 +170,10 @@ Object.assign(G.ICOND||{},{wuzixie:[['f','#a07f58','M19 13H45L35 58H30Z'],['f','
  G.Actor.prototype.crack=function(...o){const r=c0.apply(this,o),p=G.P;if(this.mon&&this.state==='broken'&&this.t===0&&p&&p.b.wg)this.brk*=1+p.b.wg;return r}}
 G.CAST.xuan.loot.push({k:'x_xie',it:'wuzixie',x:3.1,y:FY,z:-10.2,b:'xie'});
 // ------------------------------------------------------------------ what is drawn at all. the room is under the hill: from out there nobody sees it, but for the hole. and while the lens looks in through the rock, nobody sees what is out there
-let ch=[];const seen=M=>{const p=M&&M.p,c=G.cam.position;if(!ch.length||ch[0].parent!==G.scene/* another city has stood here since */){ch=G.scene.children.filter(m=>m.isMesh&&!m.matrixAutoUpdate&&(m.material===G.wMat||m.material===G.cMat))}
+// Disposed meshes still hold the hillside's vertex buffers. Release the list when the other city goes up.
+let ch=[];
+G.hook('props',sc=>{ch=G.city==='xuan'?sc.children.filter(m=>m.isMesh&&!m.matrixAutoUpdate&&(m.material===G.wMat||m.material===G.cMat)):[]},'*');
+const seen=M=>{const p=M&&M.p,c=G.cam.position;
   const inn=!!p&&D.in(p),lin=c.z<21&&c.y<10.5&&D.air(c.x,c.y,c.z,1)<1/* somebody has just left, and the lens has not */,off=inn||lin,cut=inn&&(G.U.uAr.value.w>.01||!!M.fight&&!!M.boss&&M.boss.id==='xie'),on=inn||!p||c.z>20.5&&c.z<76&&Math.abs(c.x)<24&&c.y<24||lin,mv=inn||on&&LF.ph>0/* from the ground one sees the hole, and not what hangs behind it */;D.hull.visible=cut;D.shell.visible=off&&!cut;for(const m of ch){const y=m.userData.layered;m.visible=y==='den'?on:y==='hill'?!off:!cut;if(y==='den')m.castShadow=inn}if(!mv){for(const c of CO){c.m.visible=c.l.visible=false}for(const m of[D.own,D.lid,D.ownR,D.rope,...D.fly])m.visible=false;for(const q of PG)q.m.visible=false}else{for(const c of CO)c.m.visible=true;D.own.visible=D.lid.visible=true}};
 // ------------------------------------------------------------------ afterwards. R.xie: 1 the lid is on, 2 he hangs with the others, and the weight that was wanting is there
 const BX=D.bench,TOP=FY+.67,HY=FY+5.0;let hoist=0,lidT=0;
