@@ -8,16 +8,34 @@ const HAIR=0x3d3532,HAIR2=0x433b37,HAIR3=0x38302e,LEA=0x352e2b,LEA2=0x54443a,WRA
 // o.pat() gives the net: p = [across, down, stand-off, r,g,b, paint x, paint y, tear] and ix = its triangles
 class Hang extends G.Cape{
   constructor(r,o){super(r,o);this.g.dispose();const P=o.pat(o),n=this.N=P.p.length,C=this.C,R=this.R,T=THREE,g=this.g2=new T.BufferGeometry(),cat=(t)=>{const a=t*t,b=a*t;return[-.5*b+a-.5*t,1.5*b-2.5*a+1,-1.5*b+2*a+.5*t,.5*b-.5*a]};
-    const W=this.W=new Float32Array(n*8),I=this.I=new Uint16Array(n*8),D=this.D=new Float32Array(n),c=new Uint8Array(n*4),t=new Float32Array(n*3);
-    P.p.forEach((q,k)=>{for(const[a,m,z]of[[q[0],C,0],[q[1],R,4]]){const x=a*(m-1),i=clamp(Math.floor(x),0,m-2),w=cat(x-i);for(let e=0;e<4;e++){I[k*8+z+e]=clamp(i-1+e,0,m-1);W[k*8+z+e]=w[e]}}D[k]=q[2];for(let e=0;e<3;e++)c[k*4+e]=255*clamp(q[3+e]);c[k*4+3]=(q[9]??o.mat??7)*16+4;t.set([q[6],q[7],q[8]],k*3)});
-    this.P2=new T.BufferAttribute(new Float32Array(n*3),3);this.A2=new T.BufferAttribute(new Float32Array(n*4),4);this.P2.setUsage(T.DynamicDrawUsage);this.A2.setUsage(T.DynamicDrawUsage);g.setAttribute('position',this.P2);g.setAttribute('aN',this.A2);g.setAttribute('aC',new T.BufferAttribute(c,4,true));g.setAttribute('aL',new T.BufferAttribute(new Uint8Array(n*4),4,true));g.setAttribute('aT',new T.BufferAttribute(t,3));g.setIndex(P.ix);this.ix=P.ix;this.sf=o.soft??.35;
+    // Four column indices followed by four row offsets, all in control points.
+    const Index=C*R<=256?Uint8Array:Uint32Array,W=this.W=new Float32Array(n*8),I=this.I=new Index(n*8),D=this.D=new Float32Array(n),c=new Uint8Array(n*4),t=new Float32Array(n*3),Q=new Float32Array(n*4);
+    P.p.forEach((q,k)=>{for(const[a,m,z]of[[q[0],C,0],[q[1],R,4]]){const x=a*(m-1),i=clamp(Math.floor(x),0,m-2),w=cat(x-i);for(let e=0;e<4;e++){I[k*8+z+e]=clamp(i-1+e,0,m-1)*(z?C:1);W[k*8+z+e]=w[e]}}D[k]=q[2];Q[k*4+3]=clamp(.80+D[k]*14,.45,1);for(let e=0;e<3;e++)c[k*4+e]=255*clamp(q[3+e]);c[k*4+3]=(q[9]??o.mat??7)*16+4;t.set([q[6],q[7],q[8]],k*3)});
+    this.P2=new T.BufferAttribute(new Float32Array(n*3),3);this.A2=new T.BufferAttribute(Q,4);this.P2.setUsage(T.DynamicDrawUsage);this.A2.setUsage(T.DynamicDrawUsage);g.setAttribute('position',this.P2);g.setAttribute('aN',this.A2);g.setAttribute('aC',new T.BufferAttribute(c,4,true));g.setAttribute('aL',new T.BufferAttribute(new Uint8Array(n*4),4,true));g.setAttribute('aT',new T.BufferAttribute(t,3));g.setIndex(P.ix);this.ix=g.index.array;this.sf=o.soft??.35;
     this.mesh=new T.Mesh(g,G.capeMat||(G.capeMat=G.wornMat()));this.mesh.castShadow=this.mesh.receiveShadow=true;this.mesh.frustumCulled=false}
   // thrown up in a blow it has to come down at once: the higher a point is over the place where it hangs, the harder it is drawn there
   fall(dt){const{p,o,C,R,r}=this,s=r.s,sp=Math.min(1,hyp(this.vx,this.vz)/5),L=this.h*s/(R-1)*(.97-.16*sp);if(r.ride)return;for(let j=1;j<R;j++)for(let i=0;i<C;i++){const k=(j*C+i)*3+1,e=p[k]-Math.max(p[i*3+1]-j*L,r.wy+.06);if(e>.03*s){const q=e*(1-Math.exp(-dt*26*smooth(.03,.3,e/s)));p[k]-=q;o[k]-=q}}G.cloth.keepOut(this,this.off+.008)}
-  step(dt){const f=!this.init;/* rig.js brakes cloth when its wearer stops, and never lets go */if(hyp(this.vx||0,this.vz||0)<.3)this.vx=this.vz=0;super.step(dt);if(this.lay)this.lay(dt,f);else this.fall(dt);const{p,W,I,D,N,C,ix,sf}=this,M=this.na.array,P=this.P2.array,Q=this.A2.array,s=this.r.s,S=this.S||(this.S=new Float32Array(N*3)),K=this.K||(this.K=new Float32Array(N*3));K.fill(0);
-    for(let k=0;k<N;k++){let x=0,y=0,z=0,a=0,b=0,c=0;for(let j=4;j<8;j++){const w=W[k*8+j],r=I[k*8+j]*C;for(let i=0;i<4;i++){const f=w*W[k*8+i],q=r+I[k*8+i];x+=p[q*3]*f;y+=p[q*3+1]*f;z+=p[q*3+2]*f;a+=M[q*4]*f;b+=M[q*4+1]*f;c+=M[q*4+2]*f}}const l=hyp(a,b,c)||1,d=D[k]*s/l;S[k*3]=a/l;S[k*3+1]=b/l;S[k*3+2]=c/l;P[k*3]=x+a*d;P[k*3+1]=y+b*d;P[k*3+2]=z+c*d}
-    for(let i=0;i<ix.length;i+=3){const a=ix[i]*3,b=ix[i+1]*3,c=ix[i+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;for(const q of[a,b,c]){K[q]+=x;K[q+1]+=y;K[q+2]+=z}}
-    for(let k=0;k<N;k++){const a=k*3,l=hyp(K[a],K[a+1],K[a+2])||1;for(let e=0;e<3;e++)Q[k*4+e]=lerp(K[a+e]/l,S[a+e],sf);Q[k*4+3]=clamp(.80+D[k]*14,.45,1)}
+  step(dt){const f=!this.init;/* rig.js brakes cloth when its wearer stops, and never lets go */if(hyp(this.vx||0,this.vz||0)<.3)this.vx=this.vz=0;super.step(dt);if(this.lay)this.lay(dt,f);else this.fall(dt);const{p,W,I,D,N,ix,sf}=this,M=this.na.array,P=this.P2.array,Q=this.A2.array,s=this.r.s,K=this.K||(this.K=new Float32Array(N*3));K.fill(0);
+    // Keep the left-to-right sums and the double precision products of the two float weights.
+    for(let k=0;k<N;k++){
+      const h=k*8,u0=W[h],u1=W[h+1],u2=W[h+2],u3=W[h+3],c0=I[h],c1=I[h+1],c2=I[h+2],c3=I[h+3];
+      let x=0,y=0,z=0,a=0,b=0,c=0;
+      for(let j=h+4;j<h+8;j++){
+        const w=W[j];if(w===0)continue;
+        const r=I[j],i0=r+c0,i1=r+c1,i2=r+c2,i3=r+c3,f0=w*u0,f1=w*u1,f2=w*u2,f3=w*u3;
+        x=x+p[i0*3]*f0+p[i1*3]*f1+p[i2*3]*f2+p[i3*3]*f3;
+        y=y+p[i0*3+1]*f0+p[i1*3+1]*f1+p[i2*3+1]*f2+p[i3*3+1]*f3;
+        z=z+p[i0*3+2]*f0+p[i1*3+2]*f1+p[i2*3+2]*f2+p[i3*3+2]*f3;
+        a=a+M[i0*4]*f0+M[i1*4]*f1+M[i2*4]*f2+M[i3*4]*f3;
+        b=b+M[i0*4+1]*f0+M[i1*4+1]*f1+M[i2*4+1]*f2+M[i3*4+1]*f3;
+        c=c+M[i0*4+2]*f0+M[i1*4+2]*f1+M[i2*4+2]*f2+M[i3*4+2]*f3
+      }
+      // Store the smooth normal in the upload buffer until the triangle normals are ready.
+      const l=Math.sqrt(a*a+b*b+c*c)||1,d=D[k]*s/l;
+      Q[k*4]=a/l;Q[k*4+1]=b/l;Q[k*4+2]=c/l;P[k*3]=x+a*d;P[k*3+1]=y+b*d;P[k*3+2]=z+c*d
+    }
+    for(let i=0;i<ix.length;i+=3){const a=ix[i]*3,b=ix[i+1]*3,c=ix[i+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;K[a]+=x;K[a+1]+=y;K[a+2]+=z;K[b]+=x;K[b+1]+=y;K[b+2]+=z;K[c]+=x;K[c+1]+=y;K[c+2]+=z}
+    for(let k=0;k<N;k++){const a=k*3,b=k*4,x=K[a],y=K[a+1],z=K[a+2],l=Math.sqrt(x*x+y*y+z*z)||1;Q[b]=lerp(x/l,Q[b],sf);Q[b+1]=lerp(y/l,Q[b+1],sf);Q[b+2]=lerp(z/l,Q[b+2],sf)}
     this.P2.needsUpdate=this.A2.needsUpdate=true}
 }
 G.Hang=Hang; // cast_jiang.js hangs her hair with it
