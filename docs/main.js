@@ -27,6 +27,35 @@ G.look=(dx,dy)=>{const p=G.P;if(p&&p.lock){sw+=dx;if(Math.abs(sw)>64){G.cycleLoc
 let yardPitch=0,nearF=[],nfT=0,dn0=false,xc=null,xk=0;const xp=V3(),xm=V3();const buried=(x,y,z)=>{for(const f of nearF){const b=f.bb;if(x<b[0]||x>b[1]||z<b[2]||z>b[3]||!G.inF(f,x,z))continue;const t=G.yF(f,x,z);if(y<t+(t>G.P.ly+.8?1.7:.25)&&y>t-7)return true}return false};
 // in a master's ring the stone outside it is not drawn on the side of the lens (uAr): there the lens may hang behind a wall, only not in one
 let ringC=null;const clearTo=(ox,oy,oz,pi,D,w=cy)=>{const c=Math.cos(pi),dx=Math.sin(w)*c,dy=Math.sin(pi),dz=Math.cos(w)*c;let run=0,ok=D,en=0;for(let d=.9;d<=D+.31;d+=.3){const x=ox+dx*d,z=oz+dz*d;if(dn0&&z>20.6)return Math.min(ok,d-.45);/* out through the hole: no */const u=buried(x,oy+dy*d,z);if(ringC&&hyp(x-ringC[0],z-ringC[1])>ringC[2]+.1){if(!ringC[4]&&(u||G.solid(x,oy+dy*d,z)))en=en||d-.45;else en=0;run=0;continue}if(u)return Math.min(ok,d-.45);if(G.solid(x,oy+dy*d,z)){if(++run===1)ok=d-.45;if(run>3)return ok}else run=0}return Math.min(run?ok:D,en||D)};
+// Keep the burial passages opaque. Ease the eye under their low arches on the original line of sight.
+let vaultSide=0;
+const spanAt=(a,b,u,v,x,r)=>smooth(a-4,a,Math.max(u,v))*smooth(b+4,b,Math.min(u,v))*smooth(r+1.2,r,Math.abs(x));
+const underArch=(w,x,dx,r,h,dy)=>{
+  if(!w)return 0;
+  // Round the corner between the two limits so a turn does not snap from wall to ceiling.
+  const side=Math.abs(dx)/Math.max(.3,r-Math.sign(dx)*x),top=Math.max(0,dy)/Math.max(.3,h-tgt.y);
+  return w*(1-1/Math.sqrt(Math.sqrt(1+side**4+top**4)))
+};
+function vaultLens(p,L,dt){
+  const hall=spanAt(208.35,217.65,tgt.z,cpos.z,tgt.x,1.8),
+    step=spanAt(193.25,195.55,tgt.z,cpos.z,tgt.x,1.8),
+    ear=spanAt(-6.5,-4.9,tgt.x,cpos.x,tgt.z-186.4,1.04);
+  // The side chamber opens out once the door is clear.
+  const room=smooth(-4.7,-6.3,tgt.x)*smooth(5,3.4,Math.abs(tgt.z-186.4));
+  const w=Math.max(hall,step,ear,room);if(!w||G.cine()){vaultSide=0;return 0}
+  const dx=cpos.x-tgt.x,dy=cpos.y-tgt.y,dz=cpos.z-tgt.z,h=hyp(dx,dz)||1,d=hyp(h,dy);
+  // Slide eye and aim together. Stop sharing the frame before the two fighters pass one another.
+  const sx=dz/h,sz=-dx/h,a=(p.x-tgt.x)*sx+(p.z-tgt.z)*sz;
+  const goal=hall&&L?clamp((a+(L.x-tgt.x)*sx+(L.z-tgt.z)*sz)*.67,-1.1,1.1)*smooth(4.5,2.6,hyp(p.x-L.x,p.z-L.z)):0;
+  vaultSide=snap0?goal:damp(vaultSide,goal,16,dt);
+  const k=hall*vaultSide*smooth(2.8,4.1,d)*smooth(.46,.25,Math.abs(a));
+  cpos.x+=sx*k;tgt.x+=sx*k;cpos.z+=sz*k;tgt.z+=sz*k;
+  const pull=Math.max(underArch(hall,tgt.x,dx,1.97,6.9,dy),
+    underArch(step,tgt.x*.35,dx,1.97,8.52,dy),
+    underArch(Math.max(ear,room),tgt.z-186.4,dz,1.21+room*(1-ear)*1.8,8.86,dy));
+  cpos.lerp(tgt,Math.min(pull,Math.max(0,1-1.9/d)));
+  return w*(3+16*smooth(9,3.8,d))
+}
 function camGame(dt){const p=G.P,M=G.run,land=innerWidth>innerHeight;lkT+=dt;if(G.menuCam){mk=G.mkCut?1:damp(mk,1,6,dt)}else{if(mc0&&mk>.3){mk=0;G.ui.dip()}mk=damp(mk,0,8,dt)}mc0=!!G.menuCam;G.mkCut=0; // out of a page the lens is simply back, it does not sweep through whatever stands there
 
   if(p.lock&&(!lockable(p.lock,p.lock.boss?40:19)||p.dead))G.setLock(null);const L=p.lock,B=L&&L.boss?L:null;
@@ -67,6 +96,7 @@ function camGame(dt){const p=G.P,M=G.run,land=innerWidth>innerHeight;lkT+=dt;if(
   }else yardPitch=pitch;
   ringC=null;
   const c=Math.cos(pitch)*D,s=Math.sin(pitch)*D;cpos.set(look.x+Math.sin(yw)*c,look.y+s,look.z+Math.cos(yw)*c);tgt.copy(look);let fov=vw[2];
+  if(G.city==='que'&&p.z>179)fov+=vaultLens(p,L,dt);
   // a finishing blow is seen from the side and close, then the lens goes back to where it was
   if(p.state==='exec'&&p.xt){const x=p.xt,b=x.boss,mk0=b?.5:land?.5:.43,mx=lerp(p.x,x.x,mk0),mz=lerp(p.z,x.z,mk0),my=p.ly+(x.def.titan?(land?2.2:2.7):b?2:land?1.2:1);if(!xc){xk=0;const a=Math.atan2(x.x-p.x,x.z-p.z)+PI,r=b?.72:1.05,fv=b?52:land?40:46,gp=hyp(x.x-p.x,x.z-p.z),tn=Math.tan(fv*PI/360),d=clamp(Math.max((gp*Math.sin(r)/2+(b?1.35:p.id==='shi'||p.id==='jiang'?1:.86))/(tn*innerWidth/innerHeight),(b?2.9:p.id==='du'?1.95:1.65)/tn),4.6,13),pi=b?.16:.24,c=q=>[clearTo(mx,my,mz,pi,d,a+q*r),a+q*r,q],u=c(1),v=c(-1);const k=Math.abs(u[0]-v[0])>.8?(u[0]>v[0]?u:v):Math.abs(angDiff(yw,u[1]))<Math.abs(angDiff(yw,v[1]))?u:v;xc=x.def.titan?{w:(mx>0?-1:1)*.62,d:land?7.6:10.2,pi:.13,s:(mx>0?-1:1),fov:land?46:58}:k[0]>2.6?{w:k[1],d:k[0],pi,s:k[2],fov:fv}:{no:1};xm.set(mx,my,mz)}else xm.set(damp(xm.x,mx,8,dt),damp(xm.y,my,8,dt),damp(xm.z,mz,8,dt));xk=damp(xk,1,8,dt)}else if(xc){xk=damp(xk,0,5,dt);if(xk<.004){xc=null;xk=0}}
   // whoever strikes it stays in the picture, however far the last leap carries: past the inner three quarters the lens goes along
