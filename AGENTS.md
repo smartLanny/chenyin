@@ -137,6 +137,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 渡开铳 | `salt`（击中时的白光、打断、触发反击） |
 | 木纹、铺石、吊篮与窗格 | `PIC=1 map_detail`（木纹方向、石缝、绳索遮挡和窗格）、`PIC=1 guide`（横竖屏看脸） |
 | 苇桥两块棺盖 | `reed`（五人直行和借掩护） |
+| 三件佩印 | `rings`（坐名印的取舍，压舌钱与替死纸人的两次死亡） |
 | 三角形数量 | `perf` |
 
 `fb` 是电脑模拟的玩家打头目：`node test/fb.js <头目> <角色> <水平 0 到 1> <等级> <场数>`。头目代号：`hounds` 二郎，`mu` 穆，`heng` 衡，`shades` 五影，`xiao` 骁，`feng` 皋，`robe` 百衣，`bell` 抱钟人，`bandit` 掘冢客·伍。悬关的五丁·末用 `node test/xuan_boss.js ding xun .7 9 3`，悬棺匠·楔把 `ding` 换成 `xie`。同一套设定每次的胜负会有出入，看几场的平均。
