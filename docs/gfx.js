@@ -539,7 +539,7 @@ G.initGfx=function(canvas){
     vec2 x=(b-1.+(2.-f)/w)*px,y=(b+1.+f/h)*px;
     vec3 c=w.y*(w.x*texture2D(t,x).rgb+h.x*texture2D(t,vec2(y.x,x.y)).rgb)+h.y*(w.x*texture2D(t,vec2(x.x,y.y)).rgb+h.x*texture2D(t,y).rgb);
     gl_FragColor=vec4(c/16.*k,1.);}`,{t:{value:null},px:{value:new T.Vector2()},k:{value:1}});up.blending=T.AdditiveBlending;up.transparent=true;
-  const fu={t:{value:null},b:{value:null},px:{value:new T.Vector2()},ln:{value:1},uT:U.uT,desat:{value:.06},hurt:{value:0},fade:{value:0},fadeC:{value:V3()},asp:{value:1},ab:{value:0},tintS:{value:V3(.93,1,1.08)},tintH:{value:V3(1.03,1,.95)},i:{value:null},ip:{value:new T.Vector2()},sh:{value:0}};
+  const fu={t:{value:null},b:{value:null},px:{value:new T.Vector2()},ln:{value:1},uT:U.uT,desat:{value:.06},hurt:{value:0},fade:{value:0},fadeC:{value:V3()},asp:{value:1},ab:{value:0},tintS:{value:V3(.93,1,1.08)},tintH:{value:V3(1.03,1,.95)},i:{value:null},ip:{value:new T.Vector2()},sh:{value:0},stride:{value:0}};
   // lines, bloom and grade, at the size the scene is drawn
   const fin=G.fin=pm(`varying vec2 v;uniform sampler2D t,b;uniform vec2 px;uniform float desat,asp,ab,ln;uniform vec3 tintS,tintH;
   vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
@@ -560,14 +560,28 @@ G.initGfx=function(canvas){
   col=pow(max(col,0.),vec3(1./2.2)); col=mix(col,col*col*(3.-2.*col),.32);
   /* a wall that has been made see-through is marked: two things lie in that spot, each going its own way */ gl_FragColor=vec4(col,step(.97,mid.a));}`,fu);
   // last step, at the size of the canvas: a little sharpening held back where it would ring, the flash of a blow, grain, fades
-  const out=pm(`varying vec2 v;uniform sampler2D i;uniform vec2 ip;uniform float uT,hurt,fade,sh;uniform vec3 fadeC;void main(){vec4 c0=texture2D(i,v);vec3 col=c0.rgb;
+  const out=pm(`varying vec2 v;uniform sampler2D i;uniform vec2 ip;uniform float uT,hurt,fade,sh,stride;uniform vec3 fadeC;void main(){vec4 c0=texture2D(i,v);vec3 col=c0.rgb;
   if(sh>0.){float fr=mod(floor(c0.a*3.+.5),2.); /* a spot with no past yet is not worth sharpening */vec3 a=texture2D(i,v-vec2(ip.x,0.)).rgb,b=texture2D(i,v+vec2(ip.x,0.)).rgb,c=texture2D(i,v-vec2(0.,ip.y)).rgb,d=texture2D(i,v+vec2(0.,ip.y)).rgb;float lo=min(col.g,min(min(a.g,b.g),min(c.g,d.g))),hi=max(col.g,max(max(a.g,b.g),max(c.g,d.g)));float w=-sqrt(clamp(min(lo,1.-hi)/max(hi,1e-3),0.,1.))*sh*.2*(1.-fr);
     // Filter along moving edges. Keep the sharpener from amplifying isolated peaks.
     if(c0.a>.5){
       vec2 g=vec2(b.g-a.g,d.g-c.g),t=vec2(g.y,-g.x)*ip/max(.001,max(abs(g.x),abs(g.y)));
-      vec3 x=(textureLod(i,v+t,0.).rgb+textureLod(i,v-t,0.).rgb)*.5;
+      vec3 left=textureLod(i,v+t,0.).rgb,right=textureLod(i,v-t,0.).rgb,x=(left+right)*.5;
       float l=length(g);col=mix(col,x,.4*smoothstep(.035,.10,l));
-      w*=1.-.5*smoothstep(.45,1.1,(4.*col.g-a.g-b.g-c.g-d.g)/(l+.005));
+      // A fine line has a bright neighbour. A single glint that slides along a lock of hair does not.
+      float peak=col.g-max(max(a.g,b.g),max(c.g,d.g));
+      float glint=smoothstep(0.,.07,peak)*smoothstep(.022,.09,col.r-col.b);
+      col*=1.-.82*glint*max(0.,peak)/max(col.g,.001);
+      // A pair of warm pixels can still flash as the sharpener catches it.
+      // A line continues on both sides along an axis or the tangent.
+      if(stride>0.){
+        float through=max(max(min(a.g,b.g),min(c.g,d.g)),min(left.g,right.g));
+        float crest=col.g-.25*(a.g+b.g+c.g+d.g);
+        float fleck=stride*(1.-fr)*smoothstep(.024,.09,col.g-through)*smoothstep(.018,.085,crest)
+          *smoothstep(.050,.145,col.r-col.b)*smoothstep(.012,.07,col.g-col.b)*(1.-smoothstep(.58,.85,col.g));
+        col*=1.-fleck*min(.052,.46*crest)/max(.001,col.g);
+        w*=1.-fleck;
+      }
+      w*=(1.-glint)*(1.-.5*smoothstep(.45,1.1,(4.*col.g-a.g-b.g-c.g-d.g)/(l+.005)));
     }
     col=clamp((col+(a+b+c+d)*w)/(1.+4.*w),0.,1.);}
   float l=dot(col,vec3(.299,.587,.114));col=mix(col,vec3(.42,.06,.05)*(.4+l),hurt*smoothstep(.28,.8,length(v-.5)*1.25));uvec2 k=uvec2(gl_FragCoord.xy)+uint(fract(uT)*61.)*uvec2(971u,383u);k=k*1664525u+1013904223u;k.x+=k.y*1664525u;k.y+=k.x*1664525u;k^=k>>16u;k.x+=k.y*1664525u;float g=float((k.x>>16u)&65535u)/65535.;col+=(g-.5)*.026;
@@ -601,7 +615,9 @@ G.initGfx=function(canvas){
     startCull();shadowTarget();if(!G.cityCulling||!G.fitSkins)sc.traverseVisible(skinBounds);taa.begin(G.cam);r.setRenderTarget(rt.main);r.render(sc,G.cam);releaseMS();taa.end(G.cam);const au=r.shadowMap.autoUpdate;r.shadowMap.autoUpdate=false;
     let src=rt.main;rt.b.forEach((x,i)=>{down.uniforms.t.value=src.texture;down.uniforms.px.value.set(1/src.width,1/src.height);down.uniforms.th.value=i?0:.95;pass(down,x);src=x});
     r.autoClear=false;for(let i=4;i>0;i--){up.uniforms.t.value=rt.b[i].texture;up.uniforms.px.value.set(1/rt.b[i].width,1/rt.b[i].height);up.uniforms.k.value=.8;pass(up,rt.b[i-1])}r.autoClear=true;
-    fin.uniforms.t.value=rt.main.texture;fin.uniforms.px.value.set(Math.max(1,H0()/1500)/rt.main.width,Math.max(1,H0()/1500)/rt.main.height);fin.uniforms.b.value=rt.b[0].texture;pass(fin,rt.ink);const pic=taa.go();fu.i.value=pic;fu.ip.value.set(1/pic.image.width,1/pic.image.height);fu.sh.value=taa.on?taa.sharp:0;pass(out,null);r.shadowMap.autoUpdate=au;
+    fin.uniforms.t.value=rt.main.texture;fin.uniforms.px.value.set(Math.max(1,H0()/1500)/rt.main.width,Math.max(1,H0()/1500)/rt.main.height);fin.uniforms.b.value=rt.b[0].texture;pass(fin,rt.ink);const pic=taa.go();fu.i.value=pic;fu.ip.value.set(1/pic.image.width,1/pic.image.height);fu.sh.value=taa.on?taa.sharp:0;
+    fu.stride.value=G.mode==='game'&&G.P?.state==='free'&&!G.talking&&!G.cine()?smooth(.5,3,G.P.mvd||0):0;
+    pass(out,null);r.shadowMap.autoUpdate=au;
   };
 };
 }
