@@ -9,7 +9,7 @@ const LEA=0x41342d,LEA2=0x5c4a3d,STUD=0x9c7d4c,TRIM=0x86693f,IRON=0x5d645f,IRON2
 const FIT={
  xun:{A:1.66,yt:.800,ys:.826,yb:.622,tk:.812,cap:.017,back:1,belt:.633,hip:.628,tas:[[.10,1.18],[1.28,2.45]],th:.478,arm:[.36,.92],greave:1,brace:1},
  shi:{A:1.72,yt:.742,ys:.742,yb:.622,tk:.70,cap:.030,hip:.552,tas:[[1.20,1.95]],th:.400,cop:1},
- jiang:{A:1.50,yt:.780,ys:.790,yb:.672,tk:.80,cap:.016,hip:.588,tas:[[.74,1.95]],th:.462,brace:1},
+ jiang:{A:1.25,yt:.780,ys:.790,yb:.630,tk:.80,cap:.016,hip:.588,tas:[[.74,1.95]],th:.462,brace:1},
  du:{A:.76,yt:.782,ys:.800,yb:.650,tk:.80,cap:.016,hip:.612,tas:[[1.02,2.05]],th:.452,greave:1,brace:1},
  zhu:{A:.80,yt:.772,ys:.782,yb:.672,tk:0,cap:.060,hip:.655,tas:[[.17,.72]],th:.528,e:.007}};
 // ---------- the form of everything worn so far, seen from the middle of the trunk: how far out it reaches at an angle and a height, and how much it goes with the legs
@@ -35,7 +35,7 @@ const bnw=w=>typeof w==='number'?[w,w,0]:w;
 // ---------- armour on trunk, hips and limbs
 const body=(s,id,p,h)=>{const f=FIT[id],H=h.H,c=h.o.c,heavy=p.bd===2,wT=h.wt(1,{}),b=s.k.single,/* the breast piece moves with the cloth under it, a raised arm would push that through otherwise */wC=g=>g[1]>.70*H?h.near(...g).w:wT(g);if(!f||id==='shi'&&!heavy)return;/* his own armour is the studded coat's equal */
   const cz=y=>lerp(h.prof('legs',Math.min(y,.63*H)).cz,h.prof(1,Math.max(y,.60*H)).cz,smooth(.605*H,.640*H,y)),S0=shape(s,h,{y0:.38,y1:.86,cz});
-  const RT=(a,y)=>{const r=h.R(1,y,a),q=clamp(S0.R(a,y),r+.008,r+f.cap);if(id!=='jiang')return q;/* a plate bridges the breast, it does not follow it */let m=q;const x=angDiff(PI2,a);if(Math.abs(x)<.9)for(const d of[.25,.5,.75])m=Math.max(m,(clamp(S0.R(PI2+d,y),0,h.R(1,y,PI2+d)+f.cap)*Math.cos(d))/Math.max(.55,Math.cos(x)));if(y<.735*H)m=Math.max(m,lerp(q,h.R(1,.735*H,a)+f.cap,lerp(.30,1,smooth(.670*H,.735*H,y))));return Math.max(q,Math.min(m,q+.070))},on=(a,y,e=0)=>{const r=RT(a,y)+e;return[Math.cos(a)*r,y,cz(y)+Math.sin(a)*r]};
+  const RT=(a,y)=>{const r=h.R(1,y,a),q=clamp(S0.R(a,y),r+.008,r+f.cap);if(id!=='jiang')return q;/* a plate bridges the breast, it does not follow it */let m=q;const x=angDiff(PI2,a);if(Math.abs(x)<.9)for(const d of[.25,.5,.75])m=Math.max(m,(clamp(S0.R(PI2+d,y),0,h.R(1,y,PI2+d)+f.cap)*Math.cos(d))/Math.max(.55,Math.cos(x)));if(y<.735*H)m=Math.max(m,lerp(q,h.R(1,.735*H,a)+f.cap,smooth(f.yb*H,.735*H,y)));return Math.max(q,Math.min(m,q+lerp(.014,.042,smooth(f.yb*H,.735*H,y))))},on=(a,y,e=0)=>{const r=RT(a,y)+e;return[Math.cos(a)*r,y,cz(y)+Math.sin(a)*r]};
   // clothes that stand off further than the armour allows are pressed flat under it
   const wA=y=>{const v=y/H;return f.A>1?lerp(f.A,.66,smooth(.738,.800,v)):f.A*(1-.10*smooth(.72,.80,v))},top=u=>{const x=Math.abs(u*2-1);return lerp(f.yt,f.ys,smooth(.25,.80,x))*H},e0=(heavy?.011:.006)+(f.e||0);
   {const N=b.n,un=new Uint8Array(N);for(let i=0;i<N;i++){const y=b.p[i*3+1];if(y<(f.yb-.004)*H||y>.815*H)continue;const b0=s.b[i*3],b1=s.b[i*3+1],k=s.b[i*3+2],m=b.c[i*4+3]>>4,arm=(b0>2&&b0<9?1-k:0)+(b1>2&&b1<9?k:0);if(m===11||m===12||b0===2||b1===2||b0>8||b1>14||b1>8&&k>0||arm>.4||id==='xun'&&b.c[i*4]>1.55*b.c[i*4+1]/* his scarf stays on top */)continue;const x=b.p[i*3],z=b.p[i*3+2]-cz(y),a=Math.atan2(z,x);const back=Math.sin(a)<0,d=Math.abs(angDiff(back?-PI2:PI2,a));if(back&&!f.back||d>wA(y)+.12)continue;const r=hyp(x,z),l=RT(a,y)-.0015;if(y<f.tk*H&&r>l){b.p[i*3]=x*l/r;b.p[i*3+2]=cz(y)+z*l/r}
@@ -54,11 +54,12 @@ const body=(s,id,p,h)=>{const f=FIT[id],H=h.H,c=h.o.c,heavy=p.bd===2,wT=h.wt(1,{
         at=(t,k,x)=>{const da=Math.cos(t)*k*r/rr*H,yy=y+Math.sin(t)*k*r*H,g=x<0?RT(a0-da,yy):lerp(RT(a0-da,yy),D0/Math.cos(da),flat);return on(a0-da,yy,g-RT(a0-da,yy)+e0+e+x)},pr=[[1.0,-.002],[1.0,.006],[.90,.010],[.84,.006],[.55,.012],[.22,.016],[.001,.017]];
       const w0=wC(on(a0,y,e0));h.grid(16,pr.length-1,(u,v,i,j)=>at(u*TAU,pr[j][0],pr[j][1]),{close:true,flip:false,bone:w0,c:(u,v)=>{const j=Math.round(v*6);return j<3?col(TRIM).map(q=>q*(j===0?.5:1)):mul(IRON,j===3?.62:1+.06*(j-3))},mat:M.metal,uv:DULL,ao:.95});
       const L=[];for(let i=0;i<bs;i++){const t=(i+.5)/bs*TAU,q=at(t,.66,.0105);L.push([q,nz([Math.cos(a0),0,Math.sin(a0)]),w0])}studs(s,L,.0055,mul(IRON,1.25));return at};
-    const sm=id==='zhu'||id==='du',yb=sm?.746:.752,dx=id==='xun'?.60:id==='jiang'?.50:id==='zhu'?.44:.40,r=id==='xun'?.037:id==='jiang'?.031:sm?.027:.036;
-    if(id==='shi')disc(0,.668*H,.040,.004,10);else{if(id==='jiang')disc(0,.748*H,.036,.004,10);else for(const q of[1,-1])disc(q*dx,yb*H,r,.004,8);if(id!=='jiang')disc(0,(id==='xun'?.678:.692)*H,id==='xun'?.030:.024,.004,8)}
+    const single=id==='jiang',yb=id==='zhu'||id==='du'?.746:id==='jiang'?.745:.752,dx=id==='xun'?.60:id==='zhu'?.44:.40,r=id==='xun'?.037:id==='du'||id==='zhu'?.027:.036;
+    if(id==='shi')disc(0,.668*H,.040,.004,10);else if(single)disc(0,yb*H,r,.003,10);else{for(const q of[1,-1])disc(q*dx,yb*H,r,.004,8);disc(0,(id==='xun'?.678:.692)*H,id==='xun'?.030:.024,.004,8)}
     const cord=(Q,w=.0052)=>{const P=[];for(let i=0;i<Q.length;i++)P.push(on(PI2+Q[i][0],Q[i][1]*H,e0+.006));h.lock(P,()=>w,{c:(u,v)=>mul(CORD,.78+.34*((v*Q.length*3+u)%1)),mat:M.skin,uv:null,d:.9,m:4,n:Q.length*3,bone:wC})};
     if(id==='shi'){for(const q of[1,-1])cord([[q*.24,.690],[q*.7,.706],[q*1.2,.712],[q*1.68,.716]]);cord([[0,.742],[0,.725],[0,.708]])}
-    else{const ym=(yb-r-.012),yl=id==='jiang'?f.yb+.006:id==='xun'?.708:.716;cord([[0,f.yt-.004],[0,yb+.01],[0,ym]]);for(const q of[1,-1])cord([[0,ym],[q*.42,ym-.012],[q*.85*Math.min(1,f.A/1.1),ym-.020],[q*Math.min(1.6,f.A*.96),ym-.022]]);if(id!=='jiang')cord([[0,ym],[0,lerp(ym,yl,.5)],[0,yl]]);const k=on(PI2,ym*H,e0+.010);h.grid(7,4,(u,v)=>{const a=u*TAU,g=(v-.5)*PI;return[k[0]+Math.cos(a)*Math.cos(g)*.011,k[1]+Math.sin(g)*.009,k[2]+Math.sin(a)*Math.cos(g)*.008]},{close:true,c:CORD,mat:M.skin,bone:wC})}}
+    else if(single){for(const q of[1,-1])cord([[q*f.A*.78,f.ys-.005],[q*.40,yb+.020],[q*.20,yb+.010]]);cord([[0,yb-r],[0,(yb-r+f.yb)*.5],[0,f.yb+.003]])}
+    else{const ym=(yb-r-.012),yl=id==='xun'?.708:.716;cord([[0,f.yt-.004],[0,yb+.01],[0,ym]]);for(const q of[1,-1])cord([[0,ym],[q*.42,ym-.012],[q*.85*Math.min(1,f.A/1.1),ym-.020],[q*Math.min(1.6,f.A*.96),ym-.022]]);cord([[0,ym],[0,lerp(ym,yl,.5)],[0,yl]]);const k=on(PI2,ym*H,e0+.010);h.grid(7,4,(u,v)=>{const a=u*TAU,g=(v-.5)*PI;return[k[0]+Math.cos(a)*Math.cos(g)*.011,k[1]+Math.sin(g)*.009,k[2]+Math.sin(a)*Math.cos(g)*.008]},{close:true,c:CORD,mat:M.skin,bone:wC})}}
   // ---- a belt with round plaques, where the hero's own is covered
   if(f.belt){const y0=f.belt*H,e=e0+.004;h.grid(32,3,(u,v,i,j)=>on(u*TAU-PI2,y0+[.0115,.0105,-.0105,-.0115][j]*H,e+[-.004,.004,.004,-.004][j]),{close:true,flip:true,c:(u,v)=>mul(LEA2,v<.1||v>.9?.5:.86),mat:M.skin,bone:wC});
     for(const d of[0,.42,-.42,.86,-.86,1.35,-1.35]){const a=PI2+d,q=on(a,y0,e+.004),n=[Math.cos(a),0,Math.sin(a)],x=[-n[2],0,n[0]],R=d?.0125:.0175;h.grid(8,3,(u,v,i,j)=>{const t=u*TAU,[r,g]=[[1,-.001],[.92,.0045],[.55,.0050],[.001,.0085]][j];return[0,1,2].map(k=>q[k]+x[k]*Math.cos(t)*R*r+(k===1?Math.sin(t)*R*r*.92:0)+n[k]*g)},{close:true,flip:false,c:(u,v)=>mul(STUD,v<.1?.45:v>.5&&v<.8?.72:1),mat:M.metal,uv:DULL,bone:wC})}}
@@ -146,7 +147,7 @@ const wind=(s,id,wv,h)=>{const[y0,y1,r,z]=HAFT[id],lead=wv===1,n=lead?4:5,P=[],Z
 
 G.armour=(s,id,p)=>{if(!s.hum||!FIT[id])return;const h=s.hum;if(p.bd)body(s,id,p,h);if(p.hd===2)helm(s,id,h);if(p.hd===1)mask(s,id,p,h);if(p.wv)wind(s,id,p.wv,h);/* every look keeps its own note of the picture on its face */h.o=Object.assign({},h.o)};
 // under the helmet everyone keeps his hair (烛 his hood, 绛 the cloth over her eyes); `helm` presses it in
-for(const id in FIT){const m=F[id].mk;F[id].mk=function(s,p){return m.call(this,s,p.hd===2?{...p,hd:id==='jiang'?0:1}:p)}}
+for(const id in FIT){const m=F[id].mk;F[id].mk=function(s,p){return m.call(this,s,p.hd===2?{...p,helm:true,hd:id==='jiang'?0:1}:p)}}
 // two things the equipment has to say as well: which of the two faces it is, and that a coat without any armour is worn (0; nothing at all means the hero as drawn)
 {let f=G.lookOf;const wr=q=>eq=>{const o=q(eq);if(eq.head==='paper')o.pp=1;if(eq.body&&!o.bd)o.bd=0;return o};if(f)f=wr(f);Object.defineProperty(G,'lookOf',{configurable:true,enumerable:true,get:()=>f,set:q=>{f=wr(q)}})}
 }

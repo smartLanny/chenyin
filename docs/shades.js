@@ -4,7 +4,7 @@
 const F=G.FIGHTERS,MO=G.MONSTERS,MV=G.MOVES,R=()=>Math.random(),V=V3();
 const mv=(k,wu,ac,rc,d,p,re,o={})=>Object.assign({k,wu,ac,rc,d,p,st:0,re},o);
 // ---------- bodies. the same bones as the living, one size up so that a hand can be read; the last keeps his own size
-const LIMEC=0xb9aa8c,LIMED=0x7d7260,BLKC=0x16171d,capes=(c,a,b)=>c&&(Array.isArray(c)?c:[c]).map(o=>({...o,c:a,c2:b}));
+const LIMEC=0xb9aa8c,LIMED=0x7d7260,BLKC=0x16171d,capes=(c,a,b)=>typeof c==='function'?p=>capes(c(p),a,b):c&&(Array.isArray(c)?c:[c]).map(o=>({...o,c:a,c2:b}));
 const ST={xun:{hp:600,po:250,sp:4.6,turn:9},shi:{hp:760,po:310,sp:2.5,turn:2.5,shield:1},du:{hp:640,po:260,sp:3.4,turn:6},zhu:{hp:470,po:130,sp:3.8,turn:9,soft:1},jiang:{hp:620,po:240,sp:4,turn:7}};
 const WN={xun:'长短刃',shi:'钟舌锤',du:'缆锚',zhu:'囚灯杖',jiang:'大镰'};
 for(const k in ST){const f=F[k];MO['sh_'+k]={...f,base:k,n:'五影',boss:1,shade:1,notes:60,scale:f.scale*1.2,r:.5,cape:capes(f.cape,LIMEC,LIMED),hd:0,...ST[k]};

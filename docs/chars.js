@@ -75,7 +75,7 @@ const MO=G.MONSTERS={
  drum:{n:'鼓甲',dim:{shw:.29,sh:.56,ul:.32,fl:.3,hw:.14,hip:.88,tl:.42,sl:.4},wp:'beater',hp:165,po:105,sp:2.2,notes:26,scale:1.28,noGrip:1,r:.62,shield:1,mk(s,R){legs(s,0x3a3a40,0x2a2a2e,1.5);torso(s,0x45464e,0x45464e,1.6);skirt(s,0x4a2c29,.48,.38,{slit:.2,r:1.5,trim:0x5e4a2a});arms(s,0x45464e,0x2f3038,0x5e5850,1.5);const y=headY(s),Y=s.d.hip+s.d.wst;s.p(B.ch,K=>{K.lathe(0,Y+.02,0,[[.22,0],[.27,.14],[.28,.3],[.2,.42]],14,0x50545f,M.metal,{cap:false});for(let i=0;i<3;i++)K.lathe(.33+i*.03,Y+.31-i*.09,0,[[.2-i*.01,0],[.19,.06],[.14,.13],[.03,.17]],10,i%2?0x3f434d:0x50545f,M.metal,{cap:false});K.lathe(-.32,Y+.27,0,[[.16,0],[.17,.06],[.12,.15],[.02,.2]],10,0x4a3a34,M.skin,{cap:false});for(let i=0;i<4;i++)K.lathe(.36+i*.02,Y+.4-i*.09,.17-i*.01,[[.018,0],[.01,.02]],6,BR,M.metal);K.lathe(0,Y+.0,0,[[.285,0],[.295,.03],[.285,.06]],14,0x3a2a24,M.skin,{cap:false})});s.p(B.hd,K=>{K.lathe(0,y-.07,.0,[[.13,0],[.15,.06],[.158,.2],[.15,.3],[.1,.38],[.02,.41]],14,0x50545f,M.metal,{cap:false,j:.03});K.box(0,y+.12,.15,.2,.026,.03,0x0c0a0b,0,{j:0});K.box(0,y-.04,.155,.03,.32,.03,0x3f434d,M.metal,{j:0});for(const q of[-1,1]){K.lathe(q*.045,y+.12,.158,[[.001,0],[.01,.007],[.001,.014]],6,0xff8a3a,M.glow,{cap:false,j:0});for(let i=0;i<3;i++)K.box(q*(.04+i*.024),y+.01,.146-i*.012,.01,.06,.012,0x0c0a0b,0,{j:0})}K.tube([[-.05,y+.3,-.03],[-.09,y+.44,-.08],[-.02,y+.52,-.2]],.028,6,0x6d2a24,M.cloth,{rf:t=>1-.7*t})});
    s.p(B.x2,K=>{const b=K.single,n0=b.n,cy=Y+.2;K.lathe(0,0,0,[[.42,-.08],[.47,-.03],[.47,.06],[.42,.1]],22,0x7a3a2c,M.wood,{cap:true});K.lathe(0,.1,0,[[.4,0],[.1,.02],[.001,.025]],22,0x8f8069,M.bone,{cap:false});K.lathe(0,.115,0,[[.1,0],[.07,.05],[.01,.07]],12,BR,M.metal,{cap:false});for(const q of[-.06,.05])K.lathe(0,q,0,[[.475,0],[.485,.01],[.485,.03],[.475,.04]],22,BR,M.metal,{cap:false});for(let i=0;i<10;i++){const a=i/10*TAU;K.lathe(Math.cos(a)*.44,.085,Math.sin(a)*.44,[[.02,0],[.012,.02]],6,BR,M.metal)}
      for(let i=n0;i<b.n;i++){const y0=b.p[i*3+1],z=b.p[i*3+2];b.p[i*3+1]=cy-z;b.p[i*3+2]=y0;const ny=b.nr[i*4+1],nz=b.nr[i*4+2];b.nr[i*4+1]=-nz;b.nr[i*4+2]=ny}})}},
- hound:{n:'簧犬',quad:1,dim:{quad:1,hip:.66,len:.72,nk:.16,ul:.3,fl:.31,tl:.32,sl:.29,ank:.05,hw:.11,shw:.12},wp:null,hp:36,po:28,sp:6.2,notes:7,scale:1.12,r:.45,mk(s,R){const d=s.d,c=0x4a4348,hy=d.hip,z0=-d.len/2,z1=d.len/2;
+ hound:{n:'簧犬',fixedLook:true,quad:1,dim:{quad:1,hip:.66,len:.72,nk:.16,ul:.3,fl:.31,tl:.32,sl:.29,ank:.05,hw:.11,shw:.12},wp:null,hp:36,po:28,sp:6.2,notes:7,scale:1.12,r:.45,mk(s,R){const d=s.d,c=0x4a4348,hy=d.hip,z0=-d.len/2,z1=d.len/2;
    const body=[[z0-.14,.012],[z0-.12,.05],[z0-.02,.13],[z0+.16,.13],[0,.12],[z1-.18,.17],[z1,.19],[z1+.12,.13],[z1+.2,.1],[z1+.235,.02]];s.p(B.hip,K=>{K.tube(body.map(([z,r])=>[0,hy+.02+(r-.13)*.3,z]),1,12,c,M.skin,{rf:t=>{const f=t*(body.length-1),i=Math.min(body.length-2,f|0);return lerp(body[i][1],body[i+1][1],f-i)}})},B.ch,(x,y,z)=>smooth(z0+.1,z1-.05,z));
    s.p(B.hip,K=>{for(let i=0;i<9;i++){const z=lerp(z0-.05,z1+.05,i/8),h=.12+Math.sin(i/8*PI)*.16;K.box(0,hy+.11,z,.03,h,.055,0xb59a5c,M.metal,{tp:.5,j:.05})}},B.ch,(x,y,z)=>smooth(z0+.1,z1-.05,z));
    s.p(B.hd,K=>{K.tube([[0,hy+.1,z1+.02],[0,hy+.2,z1+.16],[0,hy+.24,z1+.3]],.085,9,c,M.skin,{rf:t=>1-.1*t});K.tube([[0,hy+.24,z1+.2],[0,hy+.25,z1+.36],[0,hy+.21,z1+.56],[0,hy+.19,z1+.7]],.1,10,0xddd3bf,M.bone,{rf:t=>t<.1?.7:1.05-t*.72});for(const q of[-1,1]){K.lathe(q*.062,hy+.27,z1+.42,[[.001,0],[.013,.01],[.001,.02]],6,0xff7a3a,M.glow,{cap:false,j:0});K.tube([[q*.06,hy+.3,z1+.26],[q*.12,hy+.42,z1+.16],[q*.11,hy+.52,z1+.02]],.022,6,0x2f2a2e,M.skin,{rf:t=>1-t*.8})}});
@@ -111,11 +111,59 @@ const armour=(s,id,p)=>{const r=R0[id],d=s.d,Y=d.hip+d.wst,t=d.sh,sx=d.shw,sy=Y+
   if(p.wv){const wt=WT[id];s.p(B.w,K=>{if(p.wv===1)for(let i=0;i<3;i++)K.lathe(0,wt[0]-.08-i*.075,0,[[wt[1]*.8,0],[wt[1]*1.25,.012],[wt[1]*1.25,.046],[wt[1]*.8,.058]],10,0x6d7078,M.metal,{cap:false});else K.lathe(0,wt[0]-.16,0,[[wt[1]*.8,0],[wt[1]*.95,.05],[wt[1]*.8,.1]],10,0xa02a20,M.cloth,{cap:false})})}};
 G.parts={B,S,M,BR,VE,IR,BONE,legs,arms,torso,skirt,folds,head,headY,W,PAL,R0,F,WT};
 // ---------- factory with a mesh cache per look (geometry shared) ----------
-const geoC={};
-G.charGeo=function(id,pal,seed=1){const f=F[id]||MO[id];if(f.base)return G.charGeo(f.base,pal);const key=id+JSON.stringify(pal||'')+(MO[id]?seed%4:0);let g=geoC[key];if(!g){const s=new S(f.dim);if(F[id]){const p=Object.assign({},PAL[id],pal||{});f.mk(s,p);(G.armour||armour)(s,id,p)}else f.mk(s,RNG(seed%4*991+7));let wi={tip:1,mid:.4,g2:-.4};if(f.wp)wi=W[f.wp](s);const m=s.mesh();if(s.straw)m.geometry.straw=s.straw;g=geoC[key]={geo:m.geometry,wi,d:s.d}}return g};
+const geoC=new Map(),outfits=new Map();
+// A fixed costume has no procedural variations. The skeleton and its uniforms stay private.
+G.charKey=(id,pal,seed=1)=>id+JSON.stringify(pal||'')+(MO[id]&&!MO[id].fixedLook?seed%4:0);
+G.builtSkin=(...look)=>{const key=G.charKey(...look);return geoC.has(key)||outfits.has(key)};
+G.buildSkin=(id,pal,seed=1)=>{
+    const f=F[id]||MO[id];
+    const s=new S(f.dim);
+    if(F[id]){const p=Object.assign({},PAL[id],pal||{});f.mk(s,p);(G.armour||armour)(s,id,p)}
+    else f.mk(s,RNG(seed%4*991+7));
+    const wi=f.wp?W[f.wp](s):{tip:1,mid:.4,g2:-.4};
+    return {s,wi}
+};
+G.charGeo=function(id,pal,seed=1){
+  const f=F[id]||MO[id];if(f.base)return G.charGeo(f.base,pal);
+  const key=G.charKey(id,pal,seed);
+  // Townspeople and the starting looks are reused on every visit. Armour permutations are not.
+  const cache=F[id]&&pal&&(pal.hd||pal.bd||pal.wv)?outfits:geoC;
+  let g=cache.get(key);
+  if(!g){
+    const ready=G.bootLooks?.take(key)||G.shadeBodies?.take(key);
+    let s,wi;
+    if(ready){
+      s=new S(f.dim);
+      const h=G.hum(s);
+      Object.assign(s.k.single,ready.body,{packed:true});
+      h.bk=ready.bk;h.o={...h.o,face:ready.face};
+      if(ready.mask)G.FACES[ready.face]??=ready.mask;
+      s.straw=ready.straw;s.b=ready.bones;wi=ready.wi
+    }else({s,wi}=G.buildSkin(id,pal,seed));
+    const m=s.mesh(!!ready);
+    if(s.straw)m.geometry.straw=s.straw;
+    g={geo:m.geometry,wi,d:s.d}
+  }else if(cache===outfits)cache.delete(key);
+  cache.set(key,g);
+  if(cache===outfits&&cache.size>8)for(const [k,o] of cache){
+    // A shadow or another figure on the stage may still wear exactly this mesh.
+    if(o===g||G.scene.children.some(m=>m.geometry===o.geo))continue;
+    cache.delete(k);o.geo.dispose();if(cache.size<=8)break
+  }
+  return g
+};
+// The same attachments at the start of a road, in the pack, and on a shadow.
+G.makeCape=(f,rig,P)=>{
+  const spec=typeof f.cape==='function'?f.cape(P):f.cape;
+  if(!spec)return null;
+  const L=(Array.isArray(spec)?spec:[spec]).filter(o=>!(o.b===2&&P.hd===2)).map(o=>new G.Cape(rig,{c:P.cape,c2:P.cape2,...o}));
+  return L.length>1?new G.CapeSet(L):L[0]||null
+};
 G.makeChar=function(id,pal,seed=1){const f=F[id]||MO[id],g=G.charGeo(id,pal,seed);
-  const me=G.skinMeshFrom(g.geo,f.bones);const rig=new(f.rig?f.rig():f.titan?G.TitanRig:G.Rig)(me,g.d,f.scale||1);rig.wi=g.wi;rig.grip2=g.wi.g2;rig.noGrip=f.noGrip;if(f.shield)rig.extra=r=>{const o=V3(.02,.0,.14).applyQuaternion(r.q[1]);r.pos[17].copy(r.pos[5]).add(o);r.q[17].copy(r.q[1])};if(f.arm){rig.shArm=1;const eq=new THREE.Quaternion(),Y1=V3(0,1,0),o=V3();rig.extra=r=>{const g=r.gd||0;eq.setFromAxisAngle(Y1,lerp(1.2,.42,g));r.q[17].copy(r.q[1]).multiply(eq);o.set(0,.02,.12).applyQuaternion(r.q[17]);r.pos[17].copy(r.pos[5]).add(o)}}if(f.extra)rig.extra=f.extra;if(id==='yan')rig.extra=(r,dt)=>{r.spin=(r.spin||0)+dt*.12;r.q[16].copy(r.q[2]);r.pos[16].copy(r.pos[2]).add(V3(0,-.13,0).applyQuaternion(r.q[2]))};let cape=null;const P=Object.assign({},PAL[id],pal||{});if(f.cape){const L=(Array.isArray(f.cape)?f.cape:[f.cape]).filter(o=>!(o.b===2&&P.hd===2)).map(o=>new G.Cape(rig,Object.assign({c:P.cape,c2:P.cape2},o)));cape=L.length>1?new G.CapeSet(L):L[0]}if(f.quad)me.userData.uTelM.value=1;return{rig,mesh:me,cape,def:f,pal:P}};
-G.skinMeshFrom=(geo,nb=18)=>{const m=G.skinMat(nb);m.own.nb=nb;const me=new THREE.Mesh(geo,m.m);me.customDepthMaterial=m.d;me.castShadow=me.receiveShadow=true;me.frustumCulled=false;me.userData=m.own;return me};
+  const me=G.skinMeshFrom(g.geo,f.bones);const rig=new(f.rig?f.rig():f.titan?G.TitanRig:G.Rig)(me,g.d,f.scale||1);rig.wi=g.wi;rig.grip2=g.wi.g2;rig.noGrip=f.noGrip;if(f.shield)rig.extra=r=>{const o=V3(.02,.0,.14).applyQuaternion(r.q[1]);r.pos[17].copy(r.pos[5]).add(o);r.q[17].copy(r.q[1])};if(f.arm){rig.shArm=1;const eq=new THREE.Quaternion(),Y1=V3(0,1,0),o=V3();rig.extra=r=>{const g=r.gd||0;eq.setFromAxisAngle(Y1,lerp(1.2,.42,g));r.q[17].copy(r.q[1]).multiply(eq);o.set(0,.02,.12).applyQuaternion(r.q[17]);r.pos[17].copy(r.pos[5]).add(o)}}if(f.extra)rig.extra=f.extra;if(id==='yan')rig.extra=(r,dt)=>{r.spin=(r.spin||0)+dt*.12;r.q[16].copy(r.q[2]);r.pos[16].copy(r.pos[2]).add(V3(0,-.13,0).applyQuaternion(r.q[2]))};const P={...PAL[id],...pal},cape=G.makeCape(f,rig,P);if(f.quad)me.userData.uTelM.value=1;return{rig,mesh:me,cape,def:f,pal:P}};
+// Each skin owns its uniforms and both materials. Only its geometry is shared.
+const dropSkin=({target})=>{target.material.dispose();target.customDepthMaterial.dispose()};
+G.skinMeshFrom=(geo,nb=18)=>{const m=G.skinMat(nb);m.own.nb=nb;const me=new THREE.Mesh(geo,m.m);me.customDepthMaterial=m.d;me.castShadow=me.receiveShadow=true;me.frustumCulled=false;me.userData=m.own;me.addEventListener('removed',dropSkin);return me};
 
 // ---------- poses. weapon grip/dir are relative to chest facing ----------
 const P=(o)=>Object.assign({},G.POSE0,o);
