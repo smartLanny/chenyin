@@ -11,14 +11,18 @@ G.dawnTick=dt=>{if(D.k===D.to)return;D.k=D.k<D.to?Math.min(D.to,D.k+dt*D.sp):Mat
 // ---------- a scene without hands on it: shots, words, things that happen at a given second
 let C=null;const cap=document.querySelector('#cine p'),body=document.body,fu=()=>G.fin.uniforms;
 let capT=0;const say=s=>{clearTimeout(capT);cap.classList.remove('on');if(s)capT=setTimeout(()=>{cap.textContent=s.replace(/。(?=.)/g,'\n');cap.classList.add('on')},260)};
-const play=o=>{C={t:0,ei:0,fd:0,...o};C.ev=(C.ev||[]).sort((a,b)=>a[0]-b[0]);cap.classList.remove('on');cap.textContent='';body.classList.add('cine');body.classList.toggle('skp',!!C.skip);G.setLock(null);const p=G.P;p.mx=p.mz=0;p.hold=false};
-const fin=()=>{const c=C;C=null;if(!c)return;body.classList.remove('cine','skp');cap.classList.remove('on');fu().fade.value=0;G.snapCam();c.end&&c.end()};
+// A quick skip can arrive while the previous line is still fading out.
+// No caption or half-armed skip may survive into the next shot sequence.
+let skipT=0;
+const reset=()=>{clearTimeout(skipT);say();cap.textContent='';body.classList.remove('cine','skp','sk2')};
+const play=o=>{reset();C={t:0,ei:0,fd:0,...o};C.ev=(C.ev||[]).sort((a,b)=>a[0]-b[0]);body.classList.add('cine');body.classList.toggle('skp',!!C.skip);G.setLock(null);const p=G.P;p.mx=p.mz=0;p.hold=false};
+const fin=()=>{const c=C;C=null;if(!c)return;reset();fu().fade.value=0;G.snapCam();c.end&&c.end()};
 G.film=play;G.filmEnd=()=>fin();G.cap=say;
-G.cine=()=>C;G.cineOff=()=>{const c=C;C=null;body.classList.remove('cine','skp','sk2');if(c&&c.end)fu().fade.value=0};
+G.cine=()=>C;G.cineOff=()=>{const c=C;C=null;reset();if(c&&c.end)fu().fade.value=0};
 G.cineTick=dt=>{const c=C,p=G.P;c.t+=dt;p.mx=p.mz=0;p.inv=1;while(C===c&&c.ei<c.ev.length&&c.ev[c.ei][0]<=c.t)c.ev[c.ei++][1]();if(C!==c)return;c.tk&&c.tk(c.t,dt);if(c.fade){let f=0;for(const[a,b,x,y]of c.fade)if(c.t>=a)f=lerp(x,y,clamp((c.t-a)/(b-a)));fu().fade.value=f;fu().fadeC.value.set(...(c.fc||[0,0,0]))}if(c.t>=c.T)fin()};
 // shots: [from second, seconds, where the lens starts, where it ends], each place = lens xyz, target xyz, angle
 G.cineCam=(dt,pos,tgt,land)=>{const c=C;if(c.hold)c.t+=dt;let s=c.shots[0];for(const q of c.shots)if(c.t>=q[0])s=q;const u=(s[4]||EASE.io)(clamp((c.t-s[0])/s[1])),A=s[2],B=s[3]||A,f=i=>lerp(A[i],B[i],u);pos.set(f(0),f(1),f(2));tgt.set(f(3),f(4),f(5));const v=f(6);return land?v*(s[5]||.72):v};
-document.getElementById('cine').addEventListener('pointerdown',()=>{if(C&&C.skip&&C.t>1.2){if(C.sk){fin()}else{C.sk=1;body.classList.add('sk2')}setTimeout(()=>{body.classList.remove('sk2');if(C)C.sk=0},2200)}});
+document.getElementById('cine').addEventListener('pointerdown',()=>{if(C&&C.skip&&C.t>1.2){if(C.sk)return fin();C.sk=1;body.classList.add('sk2');skipT=setTimeout(()=>{body.classList.remove('sk2');if(C)C.sk=0},2200)}});
 const KEEP=Object.assign({},G.PRAY,{h:[0,-.5,0],hr:[.08,0,0],c:[.22,0,0],hd:[.34,0,0],w:[-.06,-.46,.5],d:[1,.02,.05],lh:[.34,-.46,.44],fw:1.5});
 const lin=u=>u,out=u=>1-(1-u)*(1-u);
 // ---------- he is down
