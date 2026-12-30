@@ -139,5 +139,5 @@ G.CITIES.xuan.map={sheet:[82,122,1,76],title:['hall',0,-43,33],names:{ferry:[8.6
  // the coffin, the boat and the cable, in the one colour kept for ways out
  over(x,X,Y,s,R){x.strokeStyle='#ffe2a0aa';x.lineWidth=1.2;x.setLineDash([4,4]);const top=R.doors.lift2?28:R.doors.lift1?11:0;if(top){x.beginPath();x.moveTo(X(0),Y(22,0));x.lineTo(X(0),Y(22,top));x.stroke()}if(R.doors.cable){x.beginPath();x.moveTo(X(-26),Y(-25,32));x.lineTo(X(-40),Y(-24,31));x.stroke()}x.setLineDash([])}};
 // from here to 义庄 there is a boat, for whoever asks to go home
-{const h=G.toHub;G.toHub=(M,o)=>G.city==='xuan'?G.travel('que',null,G.HUB.bell):h(M,o)}
+{const h=G.toHub;G.toHub=(M,o)=>G.city==='xuan'?G.travel('que',G.TRAP.quay,G.HUB.bell):h(M,o)}
 }
