@@ -32,7 +32,10 @@ const {start}=require('./n'),assert=require('node:assert/strict');
       G.setLock(b);G.cycleLock(1,1);result.cycleFree=p.lock===a;
       const low=G.tempOb(0,2,43,.6,.6);G.setLock(null);G.toggleLock();result.low=p.lock===a;low();
       const rod=G.tempOb(0,2,43,.1,2.5);G.setLock(null);G.toggleLock();result.rod=p.lock===a;rod();
-      return result
+      stage();a.reset(0,2,50,PI);a.begin({...a.M.L[0],re:6},'L');
+      const flash=()=>{a.glint(V3(a.x,3,a.z),a.mv);G.ui.cues.tick(.016);return !!document.querySelector('.edgeCue:not([hidden])')};
+      const cover=G.tempOb(0,2,48,1,4);result.noCue=!flash();G.ui.cues.clear();cover();
+      result.clearCue=flash();return result
     });
     console.log(checks);
     if(!process.env.BASE)for(const [k,v]of Object.entries(checks))assert.equal(v,true,k)

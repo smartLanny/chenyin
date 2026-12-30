@@ -18,17 +18,19 @@ for(const k in T)T[k].forEach((L,i)=>{for(const n of L){const m=MV[k]&&MV[k].L[n
 G.grade=m=>m.grab||m.thr?2:m.gd||0;
 // does this one hurt by itself, or does it only send something. what it sends may still be of the kind that nobody turns
 const bare=m=>m.d>0||m.shock||m.grab||m.rings||m.gd>1;
+const light=G.blowLight=m=>bare(m)?G.grade(m):0;
 const A=G.Actor.prototype;
 // said once on a road, and never again
 const once=(k,t)=>{const R=G.run&&G.run.R;if(R&&R.les&&!R.les[k]&&!G.run.rush){R.les[k]=1;G.ui.toast(t)}};G.blowTold=once;
 // what each of them can do about it
 const VI={shi:'发紫光的招挡得住，但是费体力。抓人的手除外',zhu:'发紫光的招也吞得下，抓人的手除外',jiang:'发紫光的招缠不住，只能躲',du:'发紫光的招打不断，只能躲'};
 // red. red with a ring round it. violet, and a slit like an eye. the shape says it as well as the colour
-A.glint=function(p,m,k=1){const g=bare(m)?G.grade(m):0,s=Math.min(1.9,this.s)*k;
+A.glint=function(p,m,k=1){const g=light(m),s=Math.min(1.9,this.s)*k;
+  G.ui.cues.flash(this,m,p,g);
   if(g===2){if(this.boss)once('vi',VI[G.P&&G.P.id]||'发紫光的招弹不开，只能躲');G.spark(p.x,p.y,p.z,0,0,0,.40,s*1.1,[1.5,.28,2.3],0);G.spark(p.x,p.y,p.z,0,0,0,.40,s*1.8,[2.0,.8,2.6],3);G.light(p.x,p.y,p.z,[1.4,.3,2.2],6,.4,1.4);return}
   G.spark(p.x,p.y,p.z,0,0,0,.26,s*1.3,G.HOT,0);if(g)G.spark(p.x,p.y,p.z,0,0,0,.36,s*2.5,G.HOT,2)};
 // and all through the wind-up, whatever is going to do it is lit the same way
-A.tint=function(m){this.own.uTelC.value.set(...(bare(m)&&G.grade(m)===2?VIO:HOT))};
+A.tint=function(m){this.own.uTelC.value.set(...(light(m)===2?VIO:HOT))};
 // a man on a beast: when it is the beast that strikes, the light is on the beast. L: the kinds of move that are the beast's, and which bones do them, first and last
 G.beastTel=(a,h,L)=>{const m=a.mv,b=a.state==='atk'&&m&&L[m.rd],u=h.own;a.own.uTelM.value=b?4095:0;if(b){u.uTelM.value=64*(b[0]+1)+b[1];u.uTelC.value.copy(a.own.uTelC.value)}u.uTel.value=b?a.own.uTel.value:0};
 // the last word to the dead: what sort of blow it was. a hand that holds has said so itself
