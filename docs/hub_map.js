@@ -45,7 +45,11 @@ G.ext.build.push(({k,R,post,candles,rubble,tree,terr})=>{
   const banner=(x,y,z,w,h)=>{const cc=k.col(PALE,.04),n=5;k.sub=.4;for(let i=0;i<n;i++){const l=h*[.93,1,.86,.97,.8][i],u0=i/n,sw=(u,v)=>(1-v)*.9,fold=[.05,-.04,.06,-.05,.03];const X=q=>x+(q-.5)*w*(1),zf=j=>z+(fold[(j+5)%5]);k.quad([X(u0),y-l,zf(i)+.05],[X(u0+1/n),y-l*(i%2?.95:1.03),zf(i+1)+.05],[X(u0+1/n),y,z],[X(u0),y,z],cc.map(v=>v*(i%2?.86:1)),7,(q,t)=>(1-t)*.9)}
     // what is left of a line of brushwork
     for(const[a,b,ww,hh]of[[0,.5,.6,.09],[-.12,.72,.08,.4],[.14,.75,.08,.34],[0,.98,.44,.08],[0,1.35,.62,.09],[0,1.62,.09,.5],[-.16,1.9,.2,.07],[.17,1.8,.2,.07],[0,2.4,.5,.09],[-.13,2.62,.09,.34],[.13,2.62,.09,.34]])for(const s of[1,-1]){const zz=z+s*.075+.02,t=1-(b+hh/2)/h,A=[x+(a-ww/2)*w,y-b-hh,zz],B=[x+(a+ww/2)*w,y-b-hh+.02,zz],C=[x+(a+ww/2)*w,y-b,zz],E=[x+(a-ww/2)*w,y-b,zz];s>0?k.quad(A,B,C,E,hex(INK),7,()=>(1-t)*.9*0+b/h*.9):k.quad(B,A,E,C,hex(INK),7,()=>b/h*.9)}k.sub=1.7};
-  const note=(x,y,z)=>{const a=R()*TAU,s=.07+R()*.05,c=Math.cos(a)*s,d=Math.sin(a)*s;k.quad([x-c+d,y,z-d-c],[x+c+d,y,z+d-c],[x+c-d,y,z+d+c],[x-c-d,y,z-d+c],k.col(0xb9b09a,.1),7)};
+  const note=(x,y,z,loose=false)=>{
+    const a=R()*TAU,s=.07+R()*.05,c=Math.cos(a)*s,d=Math.sin(a)*s,rgb=k.col(0xb9b09a,.1);
+    if(loose)k.offering('quay-notes',x,y,z,c,d,rgb);
+    else k.quad([x-c+d,y,z-d-c],[x+c+d,y,z+d-c],[x+c-d,y,z+d+c],[x-c-d,y,z-d+c],rgb,7)
+  };
 
   // ---- the yard
   shed(-11.5,88.6,3.3,5.6,0);shed(3.2,97,3.2,3.4,0);shed(3.2,87.3,3.2,3.4,0);
@@ -76,7 +80,7 @@ G.ext.build.push(({k,R,post,candles,rubble,tree,terr})=>{
   // round the bell: wax, ash, paper money the wind has not taken
   candles(-5.5,1,91.9,8);candles(-2.6,1,91.7,7);candles(-2.9,1,89.9,5);candles(-10.4,1,94.1,7);
   k.lathe(-6.3,1,93.8,[[.5,0],[.56,.1],[.42,.16],[.36,.5],[.55,.72],[.6,.86],[.5,.86],[.46,.74]],16,0x35302e,6,{cap:false});k.lathe(-6.3,1.74,93.8,[[.47,0]],14,0x8a837a,3,{});G.addOb(-6.3,1,93.8,.56,1);for(let i=0;i<7;i++){const a=i*2.4,q=.3*Math.sqrt(i/7);k.cyl(-6.3+Math.cos(a)*q,1.74,93.8+Math.sin(a)*q,.012,.012,.28+R()*.18,4,0x6a3a2a,4,o)}k.lamp(-6.3,2.1,93.8,0xff9a50,.8,4);
-  for(let i=0;i<90;i++){const x=-13+R()*18,z=85.6+R()*12.8;note(x,1.022+R()*.006,z)}for(let i=0;i<34;i++){const t=R();note(-5.2+R()*2.4,lerp(1,.4,t)+.12,lerp(99,106,t))}
+  for(let i=0;i<90;i++){const x=-13+R()*18,z=85.6+R()*12.8;note(x,1.022+R()*.006,z,true)}for(let i=0;i<34;i++){const t=R();note(-5.2+R()*2.4,lerp(1,.4,t)+.12,lerp(99,106,t))}
   post(-8.3,1,98.2);post(4.6,1,90.3,2.6);post(-12.9,1,92.1,2.6);
 
   // ---- the landing: mooring posts, lanterns on poles, a net of ropes

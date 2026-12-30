@@ -168,6 +168,19 @@ class Kit{
     const nv=Math.max(1,Math.min(24,Math.ceil(Math.max(hyp(...v),hyp(...w))/this.sub))),nu=Math.max(1,Math.min(16,Math.ceil(hyp(...u)/this.sub)));const b=this.buf((P[0][0]+P[2][0])/2,(P[0][2]+P[2][2])/2,mat===7),s=b.n;
     for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const t=j/nv,q=i/nu;const g=k=>lerp(lerp(P[0][k],P[1][k],q),lerp(P[3][k],P[2][k],q),t);b.v(g(0),g(1),g(2),n[0],n[1],n[2],c[0],c[1],c[2],mat,sway?sway(q,t):0)}
     for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=s+j*(nu+1)+i;b.ix.push(a,a+1,a+nu+2,a,a+nu+2,a+nu+1)}}
+  offering(site,x,y,z,c,d,rgb){
+    // The cut-out and a pale crease stay visible from both sides.
+    let b=this.ch.get(site);
+    if(!b){b=new Buf(768);b.two=true;b.layered={money:[]};this.ch.set(site,b)}
+    const start=b.n,cuts=[-1,-.23,.23,1];b.layered.money.push([x,y,z]);
+    for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+      const u=cuts[i],v=cuts[j],q=i===2?1.17:i===1?.92:1.06;
+      b.v(x+c*u-d*v,y+(i===2?.008:0),z+d*u+c*v,0,1,0,rgb[0]*q,rgb[1]*q,rgb[2]*q,7,0);
+      if(i<3&&j<3&&(i!==1||j!==1)){
+        const f=start+4*j+i;b.ix.push(f,f+4,f+5,f,f+5,f+1)
+      }
+    }
+  }
   // Underglaze and a lighter band around the shoulder. The same curved pieces
   // come apart in play, so lamp light and ambient shade are baked only once.
   jar(x,y,z,r,c){
@@ -305,7 +318,7 @@ class Kit{
     for(const [id,two,n,m,layered] of chunks){const end=a+n,b=Object.create(Buf.prototype);b.n=n;b.two=two;b.layered=layered;b.packed=true;
       b.p=p.subarray(a*3,end*3);b.nr=nr.subarray(a*4,end*4);b.c=c.subarray(a*4,end*4);b.l=l.subarray(a*4,end*4);b.ix=ix.subarray(j,j+m);
       this.ch.set(id,b);a=end;j+=m}}
-  meshes(){const m=G.wMat=G.worldMat(),c=G.cMat=G.clothMat(),out=[],dir=V3(...G.NIGHTS[0].dir).normalize();for(const b of this.ch.values()){if(!b.n)continue;const me=new T.Mesh(b.geo(),b.two?c:m);me.castShadow=me.receiveShadow=true;me.matrixAutoUpdate=false;if(b.layered)me.userData.layered=b.layered;out.push(me)}this.ch.clear();const all=batches(out);for(const me of all)if(!me.userData.layered?.pots)sunIndex(me,dir);return all}
+  meshes(){const m=G.wMat=G.worldMat(),c=G.cMat=G.clothMat(),out=[],dir=V3(...G.NIGHTS[0].dir).normalize();for(const b of this.ch.values()){if(!b.n)continue;const me=new T.Mesh(b.geo(),b.two?c:m);me.castShadow=me.receiveShadow=true;me.matrixAutoUpdate=false;if(b.layered)me.userData.layered=b.layered;out.push(me)}this.ch.clear();const all=batches(out);for(const me of all)if(!me.userData.layered?.pots&&!me.userData.layered?.money)sunIndex(me,dir);return all}
 }
 G.Kit=Kit;
 }
