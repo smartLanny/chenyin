@@ -121,6 +121,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 初始画面与重试 | `loading`（延迟字体、启动脚本与样式断线、短屏重试和旧档） |
 | 断角与报晓翎 | `xuan_rings`（两城归钟、两处佩戴位置、致命一击、重读和复生） |
 | 悬关归渡 | `xuan_home`（保留绝技能量、回义庄和刷新） |
+| 声绝时重载 | `death_reload`（分别在悬关和 `CITY=que` 的阕城核对复生、饰物、落魂和纸人） |
 | 三角形数量 | `perf` |
 
 `fb` 是电脑模拟的玩家打头目：`node test/fb.js <头目> <角色> <水平 0 到 1> <等级> <场数>`。头目代号：`hounds` 二郎，`mu` 穆，`heng` 衡，`shades` 五影，`xiao` 骁，`feng` 皋，`robe` 百衣，`bell` 抱钟人，`bandit` 掘冢客·伍。悬关的五丁·末用 `node test/xuan_boss.js ding xun .7 9 3`，悬棺匠·楔把 `ding` 换成 `xie`。同一套设定每次的胜负会有出入，看几场的平均。
