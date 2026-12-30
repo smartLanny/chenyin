@@ -11,7 +11,7 @@ const FIT={
  shi:{A:1.72,yt:.742,ys:.742,yb:.622,tk:.70,cap:.030,hip:.552,tas:[[1.20,1.95]],th:.400,cop:1},
  jiang:{A:1.25,yt:.780,ys:.790,yb:.630,tk:.80,cap:.016,hip:.588,tas:[[.74,1.95]],th:.462,brace:1},
  du:{A:.76,yt:.782,ys:.800,yb:.650,tk:.80,cap:.016,hip:.612,tas:[[1.02,2.05]],th:.452,greave:1,brace:1},
- zhu:{A:.80,yt:.772,ys:.782,yb:.672,tk:0,cap:.060,hip:.655,tas:[[.17,.72]],th:.528,e:.007}};
+ zhu:{A:.80,yt:.772,ys:.806,yb:.672,tk:0,cap:.060,hip:.655,tas:[[.17,.72]],th:.528,e:.007}};
 // ---------- the form of everything worn so far, seen from the middle of the trunk: how far out it reaches at an angle and a height, and how much it goes with the legs
 const shape=(s,h,o)=>{const b=s.k.single,H=h.H,C=72,y0=o.y0*H,y1=o.y1*H,dy=.0065*H,R=Math.ceil((y1-y0)/dy)+1,r=new Float32Array(C*R),w=new Float32Array(C*R),cz=o.cz,P=b.p,I=b.ix,W=s.b,ok=new Int8Array(b.n).fill(-1),lg=new Float32Array(b.n);
   const good=i=>{if(ok[i]>=0)return ok[i];let q=1,l=0;const b0=W[i*3],b1=W[i*3+1],f=W[i*3+2],m=b.c[i*4+3]>>4;for(const[a,k]of[[b0,1-f],[b1,f]]){if(o.head?a!==2&&a!==1&&k>.05:(a>2&&a<9||a>14)&&k>.3)q=0;if(a>8&&a<15)l+=k}if(!o.head&&(b0===2||b1===2))q=0;if(!o.head&&(m===11||m===12))q=0;lg[i]=l;return ok[i]=q};
@@ -54,7 +54,7 @@ const body=(s,id,p,h)=>{const f=FIT[id],H=h.H,c=h.o.c,heavy=p.bd===2,wT=h.wt(1,{
         at=(t,k,x)=>{const da=Math.cos(t)*k*r/rr*H,yy=y+Math.sin(t)*k*r*H,g=x<0?RT(a0-da,yy):lerp(RT(a0-da,yy),D0/Math.cos(da),flat);return on(a0-da,yy,g-RT(a0-da,yy)+e0+e+x)},pr=[[1.0,-.002],[1.0,.006],[.90,.010],[.84,.006],[.55,.012],[.22,.016],[.001,.017]];
       const w0=wC(on(a0,y,e0));h.grid(16,pr.length-1,(u,v,i,j)=>at(u*TAU,pr[j][0],pr[j][1]),{close:true,flip:false,bone:w0,c:(u,v)=>{const j=Math.round(v*6);return j<3?col(TRIM).map(q=>q*(j===0?.5:1)):mul(IRON,j===3?.62:1+.06*(j-3))},mat:M.metal,uv:DULL,ao:.95});
       const L=[];for(let i=0;i<bs;i++){const t=(i+.5)/bs*TAU,q=at(t,.66,.0105);L.push([q,nz([Math.cos(a0),0,Math.sin(a0)]),w0])}studs(s,L,.0055,mul(IRON,1.25));return at};
-    const single=id==='jiang',yb=id==='zhu'||id==='du'?.746:id==='jiang'?.745:.752,dx=id==='xun'?.60:id==='zhu'?.44:.40,r=id==='xun'?.037:id==='du'||id==='zhu'?.027:.036;
+    const single=id==='jiang'||id==='zhu',yb=id==='zhu'?.730:id==='du'?.746:id==='jiang'?.745:.752,dx=id==='xun'?.60:.40,r=id==='xun'?.037:id==='du'?.027:id==='zhu'?.030:.036;
     if(id==='shi')disc(0,.668*H,.040,.004,10);else if(single)disc(0,yb*H,r,.003,10);else{for(const q of[1,-1])disc(q*dx,yb*H,r,.004,8);disc(0,(id==='xun'?.678:.692)*H,id==='xun'?.030:.024,.004,8)}
     const cord=(Q,w=.0052)=>{const P=[];for(let i=0;i<Q.length;i++)P.push(on(PI2+Q[i][0],Q[i][1]*H,e0+.006));h.lock(P,()=>w,{c:(u,v)=>mul(CORD,.78+.34*((v*Q.length*3+u)%1)),mat:M.skin,uv:null,d:.9,m:4,n:Q.length*3,bone:wC})};
     if(id==='shi'){for(const q of[1,-1])cord([[q*.24,.690],[q*.7,.706],[q*1.2,.712],[q*1.68,.716]]);cord([[0,.742],[0,.725],[0,.708]])}
